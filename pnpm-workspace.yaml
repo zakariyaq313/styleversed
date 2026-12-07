@@ -1,0 +1,5 @@
+# Single-package repo; this file only holds pnpm settings.
+peerDependencyRules:
+  allowedVersions:
+    # jsx-a11y 6.10.2 (Oct 2024) declares eslint ≤ 9 but runs correctly on ESLint 10 (checked 2026-12-07).
+    eslint-plugin-jsx-a11y>eslint: '10'
