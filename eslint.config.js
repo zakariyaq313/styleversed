@@ -5,8 +5,13 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const COLORJS_TEST_ONLY = {
+  name: 'colorjs.io',
+  message: 'colorjs.io is a test-only reference oracle.',
+};
+
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'playwright-report', 'test-results'] },
+  { ignores: ['dist', 'coverage', 'playwright-report', 'test-results', 'design-reference'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
@@ -29,12 +34,21 @@ export default tseslint.config(
     ...reactHooks.configs.flat['recommended-latest'],
   },
   {
-    // CLAUDE.md §5: the pure cores must not depend on React.
+    // CLAUDE.md §4: colorjs.io is the test oracle only; our own colour maths is the product.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.ts', 'src/**/*.test-helpers.ts'],
+    rules: { 'no-restricted-imports': ['error', { paths: [COLORJS_TEST_ONLY] }] },
+  },
+  {
+    // CLAUDE.md §5: the pure cores must not depend on React. (Repeats the colorjs rule,
+    // because a later block's rule options replace an earlier block's.)
     files: ['src/color/**', 'src/engine/**', 'src/theme/**'],
+    ignores: ['src/**/*.test.ts', 'src/**/*.test-helpers.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
+          paths: [COLORJS_TEST_ONLY],
           patterns: [
             {
               group: ['react', 'react-dom', 'react/*', 'react-dom/*'],
