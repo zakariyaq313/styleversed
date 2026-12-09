@@ -17,11 +17,11 @@ import {
   pieceRange,
   rangeGap,
 } from './metrics';
-import type { ResolvedOutfit } from './resolve';
-import { capital, hasRole, matches, pieceName as name } from './rules';
-import type { EvalContext, Rule, RuleResult } from './rules';
+import type { Piece, ResolvedOutfit } from './resolve';
+import { ALL_SLOTS, capital, hasRole, matches, pieceName as name, refSlots } from './rules';
+import type { EvalContext, Read, Rule, RuleResult, Scope } from './rules';
 
-export type { EvalContext, Rule, RuleResult, School } from './rules';
+export type { EvalContext, Read, Rule, RuleResult, School, Scope } from './rules';
 
 const pass = (ruleId: string): RuleResult => ({ ruleId, pass: true, score: 0 });
 const fail = (ruleId: string, note: string): RuleResult => ({
@@ -49,41 +49,87 @@ const DOUBLE_DENIM_GAP = CONTRAST_BALANCED;
 /** R7: pieces this many levels apart can't share an outfit. */
 const FORMALITY_GAP_MAX = 1;
 
+const scopePieces = (o: ResolvedOutfit, scope: Scope): Piece[] =>
+  scope === 'garments' ? garmentPieces(o) : clothing(o);
+const scopeReads = (scope: Scope): readonly Read[] =>
+  scope === 'garments' ? ALL_SLOTS : ['layer', 'top', 'bottom'];
+
+/** A gate that fails exactly when some pair of pieces fails; `evaluate` is derived from it. */
+function pairGate(
+  gate: Pick<Rule, 'id' | 'school' | 'ref'>,
+  scope: Scope,
+  fails: (a: Piece, b: Piece, ctx: EvalContext) => boolean,
+  note: (a: Piece, b: Piece) => string,
+): Rule {
+  return {
+    ...gate,
+    kind: 'gate',
+    reads: scopeReads(scope),
+    perPair: { scope, fails },
+    evaluate(o, ctx) {
+      const pieces = scopePieces(o, scope);
+      for (let i = 0; i < pieces.length; i++) {
+        for (let j = i + 1; j < pieces.length; j++) {
+          const a = pieces[i];
+          const b = pieces[j];
+          if (a && b && fails(a, b, ctx)) return fail(gate.id, note(a, b));
+        }
+      }
+      return pass(gate.id);
+    },
+  };
+}
+
+/** A gate that fails exactly when some single piece fails; `evaluate` is derived from it. */
+function pieceGate(
+  gate: Pick<Rule, 'id' | 'school' | 'ref'>,
+  scope: Scope,
+  fails: (p: Piece, ctx: EvalContext) => boolean,
+  note: (p: Piece, ctx: EvalContext) => string,
+): Rule {
+  return {
+    ...gate,
+    kind: 'gate',
+    reads: scopeReads(scope),
+    perPiece: { scope, value: (p, ctx) => Number(fails(p, ctx)) },
+    evaluate(o, ctx) {
+      const off = scopePieces(o, scope).find((p) => fails(p, ctx));
+      return off ? fail(gate.id, note(off, ctx)) : pass(gate.id);
+    },
+  };
+}
+
 const vetoGates: Rule[] = VETOES.map((veto) => ({
   id: `veto:${veto.id}`,
   school: veto.school,
   kind: 'gate',
   ref: 'R14',
+  reads: refSlots(veto.all),
+  allOf: [veto.all],
   evaluate(o) {
     const pieces = garmentPieces(o);
     return veto.all.every((ref) => matches(ref, pieces)) ? fail(this.id, veto.note) : pass(this.id);
   },
 }));
 
+const isAccent = (p: Piece): boolean => hasRole(p, 'accent');
+
 export const GATES: readonly Rule[] = [
   ...vetoGates,
-  {
-    id: 'two-accents',
-    school: 'heuristic',
-    kind: 'gate',
-    ref: 'R1, R6c',
-    evaluate(o) {
-      const accents = clothing(o).filter((p) => hasRole(p, 'accent'));
-      return accents.length > 1
-        ? fail(
-            this.id,
-            `${capital(accents.map(name).join(' and '))} are both statement colours; one is plenty.`,
-          )
-        : pass(this.id);
-    },
-  },
+  pairGate(
+    { id: 'two-accents', school: 'heuristic', ref: 'R1, R6c' },
+    'clothing',
+    (a, b) => isAccent(a) && isAccent(b),
+    (a, b) => `${capital(name(a))} and ${name(b)} are both statement colours; one is plenty.`,
+  ),
   {
     id: 'three-accents',
     school: 'heuristic',
     kind: 'gate',
     ref: 'R6b',
+    reads: ['layer', 'top', 'bottom'],
     evaluate(o) {
-      const coloured = clothing(o).filter((p) => hasRole(p, 'accent') || hasRole(p, 'soft-accent'));
+      const coloured = clothing(o).filter((p) => isAccent(p) || hasRole(p, 'soft-accent'));
       return coloured.length > 2
         ? fail(
             this.id,
@@ -92,86 +138,49 @@ export const GATES: readonly Rule[] = [
         : pass(this.id);
     },
   },
-  {
-    id: 'too-few-neutrals',
-    school: 'heuristic',
-    kind: 'gate',
-    ref: 'R1',
-    evaluate(o) {
-      const pieces = clothing(o);
-      const neutrals = pieces.filter((p) => hasRole(p, 'neutral')).length;
-      return neutrals < pieces.length - 1
-        ? fail(this.id, 'Neutrals should carry the outfit; here most of the clothing is colour.')
-        : pass(this.id);
+  // Neutrals should carry the clothing: fewer than all-but-one neutral means two pieces of colour.
+  pairGate(
+    { id: 'too-few-neutrals', school: 'heuristic', ref: 'R1' },
+    'clothing',
+    (a, b) => !hasRole(a, 'neutral') && !hasRole(b, 'neutral'),
+    () => 'Neutrals should carry the outfit; here most of the clothing is colour.',
+  ),
+  pairGate(
+    { id: 'double-denim-gap', school: 'heuristic', ref: 'R5' },
+    'clothing',
+    (a, b) =>
+      hasRole(a, 'denim') &&
+      hasRole(b, 'denim') &&
+      a.garment !== b.garment &&
+      deltaL(a.color, b.color) < DOUBLE_DENIM_GAP,
+    (a, b) =>
+      `The ${name(a)} and ${name(b)} are too close in shade; double denim works with a clear light-dark gap.`,
+  ),
+  pairGate(
+    { id: 'formality-gap', school: 'heuristic', ref: 'R7' },
+    'garments',
+    (a, b) => rangeGap(pieceRange(a), pieceRange(b)) > FORMALITY_GAP_MAX,
+    (a, b) => `The ${name(a)} and the ${name(b)} are too far apart in how dressed-up they are.`,
+  ),
+  pieceGate(
+    { id: 'outside-event', school: 'heuristic', ref: 'R7, Occasion' },
+    'garments',
+    (p, { occasion }) => {
+      const { window } = OCCASIONS[occasion];
+      return rangeGap(pieceRange(p), { min: window[0], max: window[1] }) > 0;
     },
-  },
-  {
-    id: 'double-denim-gap',
-    school: 'heuristic',
-    kind: 'gate',
-    ref: 'R5',
-    evaluate(o) {
-      const denim = clothing(o).filter((p) => hasRole(p, 'denim'));
-      for (let i = 0; i < denim.length; i++) {
-        for (let j = i + 1; j < denim.length; j++) {
-          const a = denim[i];
-          const b = denim[j];
-          if (a && b && a.garment !== b.garment && deltaL(a.color, b.color) < DOUBLE_DENIM_GAP) {
-            return fail(
-              this.id,
-              `The ${name(a)} and ${name(b)} are too close in shade; double denim works with a clear light-dark gap.`,
-            );
-          }
-        }
-      }
-      return pass(this.id);
-    },
-  },
-  {
-    id: 'formality-gap',
-    school: 'heuristic',
-    kind: 'gate',
-    ref: 'R7',
-    evaluate(o) {
-      const pieces = garmentPieces(o);
-      for (let i = 0; i < pieces.length; i++) {
-        for (let j = i + 1; j < pieces.length; j++) {
-          const a = pieces[i];
-          const b = pieces[j];
-          if (a && b && rangeGap(pieceRange(a), pieceRange(b)) > FORMALITY_GAP_MAX) {
-            return fail(
-              this.id,
-              `The ${name(a)} and the ${name(b)} are too far apart in how dressed-up they are.`,
-            );
-          }
-        }
-      }
-      return pass(this.id);
-    },
-  },
-  {
-    id: 'outside-event',
-    school: 'heuristic',
-    kind: 'gate',
-    ref: 'R7, Occasion',
-    evaluate(o, { occasion }) {
+    (p, { occasion }) => {
       const { window, name: occasionName } = OCCASIONS[occasion];
-      const off = garmentPieces(o).find(
-        (p) => rangeGap(pieceRange(p), { min: window[0], max: window[1] }) > 0,
-      );
-      return off
-        ? fail(
-            this.id,
-            `The ${name(off)} is too ${pieceRange(off).max < window[0] ? 'casual' : 'dressy'} for ${occasionName.toLowerCase()}.`,
-          )
-        : pass(this.id);
+      const way = pieceRange(p).max < window[0] ? 'casual' : 'dressy';
+      return `The ${name(p)} is too ${way} for ${occasionName.toLowerCase()}.`;
     },
-  },
+  ),
   {
     id: 'brown-with-black-tailoring',
     school: 'consensus',
     kind: 'gate',
     ref: 'R9',
+    reads: ['bottom', 'footwear'],
     evaluate(o) {
       const black = TAILORED_BOTTOMS.includes(o.bottom.garment.id) && o.bottom.color.id === 'black';
       return black && BROWN_SHOES.includes(o.footwear.color.id as ColorId)
@@ -187,6 +196,7 @@ export const GATES: readonly Rule[] = [
     school: 'consensus',
     kind: 'gate',
     ref: 'N6',
+    reads: ['bottom', 'footwear', 'level'],
     evaluate(o, { occasion }) {
       const dark =
         TAILORED_BOTTOMS.includes(o.bottom.garment.id) &&

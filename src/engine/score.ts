@@ -24,8 +24,17 @@ import {
   sameHueFamily,
 } from './metrics';
 import type { Piece, ResolvedOutfit } from './resolve';
-import { capital, hasRole, hasTag, matches, optionsOf, pieceName as name } from './rules';
-import type { EvalContext, Rule, RuleResult, School } from './rules';
+import {
+  ALL_SLOTS,
+  capital,
+  hasRole,
+  hasTag,
+  matches,
+  optionsOf,
+  pieceName as name,
+  refSlots,
+} from './rules';
+import type { EvalContext, Read, Rule, RuleResult, School } from './rules';
 
 /**
  * Weights (styling-rules.md, "Weights"). Tuned on 2026-12-09 against the golden fixtures and the
@@ -107,27 +116,38 @@ interface Facts {
   ctx: EvalContext;
   /** The outfit's base level (gates and level conditions read it). */
   level: number;
+  /** The level after the colour nudge (the occasion term reads it). */
+  nudged: number;
 }
 
 // ---------- Canon ----------
 
-interface CanonPair {
+interface CanonDef {
   id: string;
   /** Completes "Classic pairing: …". */
   label: string;
-  holds(o: ResolvedOutfit, f: Facts): boolean;
+  /** What `test` looks at (see Rule.reads). */
+  reads: readonly Read[];
+  allOf?: readonly (readonly string[])[];
+  test(o: ResolvedOutfit, f: Facts): boolean;
 }
 
-export const CANON: readonly CanonPair[] = [
+export interface CanonPair extends CanonDef {
+  holds(o: ResolvedOutfit, ctx: EvalContext): boolean;
+}
+
+const CANON_DEFS: readonly CanonDef[] = [
   {
     id: 'navy-jacket-with-grey-trousers',
     label: 'a navy jacket with grey trousers',
-    holds: (o) => is(oddJacket(o), ['navy']) && is(o.bottom, GREYS),
+    reads: ['layer', 'bottom'],
+    test: (o) => is(oddJacket(o), ['navy']) && is(o.bottom, GREYS),
   },
   {
     id: 'white-shirt-with-navy-or-grey-tailoring',
     label: 'a white or light-blue shirt with navy or grey tailoring',
-    holds: (o) =>
+    reads: ['layer', 'top', 'bottom'],
+    test: (o) =>
       ['dress-shirt', 'ocbd'].includes(o.top.garment.id) &&
       is(o.top, ['optic-white', 'light-blue']) &&
       clothingGarments(o).some((p) => hasTag(p, 'tailored') && is(p, ['navy', ...GREYS])),
@@ -135,7 +155,8 @@ export const CANON: readonly CanonPair[] = [
   {
     id: 'navy-with-black-or-dark-brown-shoes',
     label: 'navy with dark shoes',
-    holds: (o, { ctx, level }) =>
+    reads: ['bottom', 'footwear', 'level'],
+    test: (o, { ctx, level }) =>
       is(o.bottom, ['navy']) &&
       (dressShoe(o, DARK_BROWNS) ||
         (dressShoe(o, ['black']) && (level === 5 || optionsOf(ctx).shoeSchool === 'english'))),
@@ -143,24 +164,28 @@ export const CANON: readonly CanonPair[] = [
   {
     id: 'grey-with-brown-shoes',
     label: 'grey with mid or dark brown shoes',
-    holds: (o) =>
+    reads: ['bottom', 'footwear'],
+    test: (o) =>
       is(o.bottom, ['light-grey', 'mid-grey']) && dressShoe(o, ['tobacco', ...DARK_BROWNS]),
   },
   {
     id: 'charcoal-with-black-shoes',
     label: 'charcoal with black shoes',
-    holds: (o) => is(o.bottom, ['charcoal']) && dressShoe(o, ['black']),
+    reads: ['bottom', 'footwear'],
+    test: (o) => is(o.bottom, ['charcoal']) && dressShoe(o, ['black']),
   },
   {
     id: 'light-trousers-with-mid-brown-shoes',
     label: 'light trousers with tan or mid-brown shoes',
-    holds: (o) =>
+    reads: ['bottom', 'footwear'],
+    test: (o) =>
       is(o.bottom, ['khaki', 'stone', 'sand']) && dressShoe(o, ['tan', 'cognac', 'tobacco']),
   },
   {
     id: 'dark-jeans-with-loafers-or-white-sneakers',
     label: 'dark jeans with dark loafers or white leather sneakers',
-    holds: (o) =>
+    reads: ['bottom', 'footwear'],
+    test: (o) =>
       o.bottom.garment.id === 'jeans' &&
       is(o.bottom, ['indigo-rinse', 'dark-wash']) &&
       ((hasTag(o.footwear, 'slip-on') && is(o.footwear, [...DARK_BROWNS, 'oxblood'])) ||
@@ -169,7 +194,8 @@ export const CANON: readonly CanonPair[] = [
   {
     id: 'business-formal-template',
     label: 'the business-formal uniform',
-    holds: (o, { level }) =>
+    reads: ['layer', 'top', 'bottom', 'footwear', 'level'],
+    test: (o, { level }) =>
       level === 5 &&
       isSuit(o) &&
       is(o.bottom, ['navy', 'charcoal', 'mid-grey']) &&
@@ -181,83 +207,150 @@ export const CANON: readonly CanonPair[] = [
   {
     id: 'high-low',
     label: 'the smart-casual high-low',
-    holds: (o) => WHITELIST.some((w) => w.all.every((ref) => matches(ref, garmentPieces(o)))),
+    reads: refSlots(WHITELIST.flatMap((w) => w.all)),
+    allOf: WHITELIST.map((w) => w.all),
+    test: (o) => {
+      const pieces = garmentPieces(o);
+      return WHITELIST.some((w) => w.all.every((ref) => matches(ref, pieces)));
+    },
   },
 ];
 
-const facts = (o: ResolvedOutfit, ctx: EvalContext): Facts => ({
-  ctx,
-  level: outfitLevel(o, ctx.occasion).base,
-});
+const facts = (o: ResolvedOutfit, ctx: EvalContext): Facts => {
+  const { base, nudged } = outfitLevel(o, ctx.occasion);
+  return { ctx, level: base, nudged };
+};
+
+export const CANON: readonly CanonPair[] = CANON_DEFS.map((def) => ({
+  ...def,
+  holds: (o, ctx) => def.test(o, facts(o, ctx)),
+}));
 
 /** The ids of the canon pairs the outfit holds, in CANON order. */
 export function canonPairs(o: ResolvedOutfit, ctx: EvalContext): string[] {
   const f = facts(o, ctx);
-  return CANON.filter((pair) => pair.holds(o, f)).map((pair) => pair.id);
+  return CANON.filter((pair) => pair.test(o, f)).map((pair) => pair.id);
 }
 
 // ---------- Score terms ----------
 
-type Outcome = readonly [score: number, note: string] | null;
+/** A score and its note; a note that costs work to build is a function, called only when read. */
+type Outcome = readonly [score: number, note: string | (() => string)] | null;
+
+/** A score term, with `run` for callers that already hold the outfit's facts. */
+interface Term extends Rule {
+  run(o: ResolvedOutfit, f: Facts): RuleResult;
+}
+
+const result = (id: string, out: Outcome): RuleResult =>
+  out && out[0] !== 0
+    ? {
+        ruleId: id,
+        pass: out[0] >= 0,
+        score: out[0],
+        note: typeof out[1] === 'function' ? out[1]() : out[1],
+      }
+    : { ruleId: id, pass: true, score: 0 };
 
 function term(
   id: string,
   school: School,
   ref: string,
+  reads: readonly Read[],
   evaluate: (o: ResolvedOutfit, f: Facts) => Outcome,
-): Rule {
+  shape: Pick<Rule, 'perPiece' | 'counts'> = {},
+): Term {
+  const run = (o: ResolvedOutfit, f: Facts): RuleResult => result(id, evaluate(o, f));
   return {
     id,
     school,
     kind: 'score',
     ref,
-    evaluate(o, ctx) {
-      const out = evaluate(o, facts(o, ctx));
-      return out && out[0] !== 0
-        ? { ruleId: id, pass: out[0] >= 0, score: out[0], note: out[1] }
-        : { ruleId: id, pass: true, score: 0 };
-    },
+    reads,
+    ...shape,
+    run,
+    evaluate: (o, ctx) => run(o, facts(o, ctx)),
+    scoreOf: (o, ctx) => evaluate(o, facts(o, ctx))?.[0] ?? 0,
   };
+}
+
+/**
+ * A term that adds a score per garment (a suit once): `value` gives each piece's score and its
+ * label for the note.
+ */
+function pieceTerm(
+  id: string,
+  school: School,
+  ref: string,
+  value: (p: Piece) => readonly [score: number, label: string] | null,
+  note: (labels: readonly string[]) => string,
+): Term {
+  return term(
+    id,
+    school,
+    ref,
+    ALL_SLOTS,
+    (o) => {
+      const hits = garmentPieces(o).flatMap((p) => {
+        const v = value(p);
+        return v && v[0] !== 0 ? [v] : [];
+      });
+      return hits.length
+        ? [hits.reduce((sum, [score]) => sum + score, 0), note(hits.map(([, label]) => label))]
+        : null;
+    },
+    { perPiece: { scope: 'garments', value: (p) => value(p)?.[0] ?? 0 } },
+  );
 }
 
 const W = WEIGHTS;
 
-export const SCORE_TERMS: readonly Rule[] = [
-  term('canon', 'consensus', 'Canon', (o, f) => {
-    const held = CANON.filter((pair) => pair.holds(o, f));
-    if (!held.length) return null;
-    const label = held.length > 1 ? 'Classic pairings' : 'Classic pairing';
-    return [
-      Math.min(W.canonCap, held.length * W.canonPair),
-      `${label}: ${list(held.map((p) => p.label))}.`,
-    ];
-  }),
-  term('rare-colour', 'heuristic', 'Ranking', (o) => {
-    const rare = garmentPieces(o).filter(isRare);
-    return rare.length
-      ? [rare.length * W.rarePerPiece, `Less common colours: ${list(rare.map(name))}.`]
-      : null;
-  }),
+const canonScore = (held: number): number => Math.min(W.canonCap, held * W.canonPair);
+
+const TERMS: readonly Term[] = [
+  term(
+    'canon',
+    'consensus',
+    'Canon',
+    [...ALL_SLOTS, 'level'],
+    (o, f) => {
+      const held = CANON.filter((pair) => pair.test(o, f));
+      if (!held.length) return null;
+      const label = held.length > 1 ? 'Classic pairings' : 'Classic pairing';
+      return [canonScore(held.length), () => `${label}: ${list(held.map((p) => p.label))}.`];
+    },
+    { counts: { parts: CANON, score: canonScore } },
+  ),
+  pieceTerm(
+    'rare-colour',
+    'heuristic',
+    'Ranking',
+    (p) => (isRare(p) ? [W.rarePerPiece, name(p)] : null),
+    (labels) => `Less common colours: ${list(labels)}.`,
+  ),
   // A colour the engine never proposes: pick-only (D17), or not in the garment's lists at all,
   // which the user may still own (D31). Scored, never blocked.
-  term('pick-only-colour', 'one-school', 'D17', (o) => {
-    const odd = garmentPieces(o).filter(
-      (p) => !suggestedColors(p.garment).includes(p.color.id as ColorId),
-    );
-    if (!odd.length) return null;
-    const why = odd.map((p) =>
-      pickerColors(p.garment).includes(p.color.id as ColorId)
-        ? `Style guides rarely advise a ${name(p)}.`
-        : `${capital(p.garment.plural)} aren't usually ${p.color.name.toLowerCase()}.`,
-    );
-    return [odd.length * W.pickOnly, `${why.join(' ')} We never suggest one.`];
-  }),
-  term('restraint', 'consensus', 'R1', (o) =>
+  pieceTerm(
+    'pick-only-colour',
+    'one-school',
+    'D17',
+    (p) => {
+      if (suggestedColors(p.garment).includes(p.color.id as ColorId)) return null;
+      return [
+        W.pickOnly,
+        pickerColors(p.garment).includes(p.color.id as ColorId)
+          ? `Style guides rarely advise a ${name(p)}.`
+          : `${capital(p.garment.plural)} aren't usually ${p.color.name.toLowerCase()}.`,
+      ];
+    },
+    (labels) => `${labels.join(' ')} We never suggest one.`,
+  ),
+  term('restraint', 'consensus', 'R1', ['layer', 'top', 'bottom'], (o) =>
     clothing(o).some((p) => hasRole(p, 'accent'))
       ? null
       : [W.restraint, 'No statement colour: neutrals carry the whole outfit.'],
   ),
-  term('N10-intensity', 'consensus', 'N10', (o) => {
+  term('N10-intensity', 'consensus', 'N10', ['layer', 'top', 'bottom'], (o) => {
     const coloured = clothingGarments(o).filter((p) => isChromatic(p.color));
     if (coloured.length < 2) return null;
     const cs = coloured.map((p) => chroma(p.color));
@@ -272,34 +365,37 @@ export const SCORE_TERMS: readonly Rule[] = [
       ? [W.intensityClash, 'The colours differ a lot in intensity, so one shouts over the rest.']
       : null;
   }),
-  term('occasion', 'heuristic', 'R7, Occasion', (o, { ctx }) => {
+  term('occasion', 'heuristic', 'R7, Occasion', ['nudged'], (_o, { ctx, nudged }) => {
     const { target, name: occasion } = OCCASIONS[ctx.occasion];
     if (target === null) return null;
-    const { nudged } = outfitLevel(o, ctx.occasion);
     const off = Math.abs(nudged - target);
     const way = nudged > target ? 'dressier' : 'more casual';
     return off
-      ? [off * W.occasionPerStep, `It reads a little ${way} than ${occasion.toLowerCase()}.`]
+      ? [off * W.occasionPerStep, () => `It reads a little ${way} than ${occasion.toLowerCase()}.`]
       : null;
   }),
-  term('R1-accent-on-largest', 'heuristic', 'R1', (o) => {
+  term('R1-accent-on-largest', 'heuristic', 'R1', ['layer', 'bottom'], (o) => {
     const big = [o.bottom, ...(o.layer && !isSuit(o) ? [o.layer] : [])].find(
       (p) => hasRole(p, 'accent') && !is(p, DARK_ACCENTS),
     );
     return big
       ? [
           W.accentOnLargest,
-          `The ${name(big)} puts a statement colour on a big piece; it works better on a smaller one.`,
+          () =>
+            `The ${name(big)} puts a statement colour on a big piece; it works better on a smaller one.`,
         ]
       : null;
   }),
-  term('R2-soft-blur', 'heuristic', 'R2', (o) =>
+  term('R2-soft-blur', 'heuristic', 'R2', ['top', 'bottom'], (o) =>
     contrastBand(o.top.color, o.bottom.color) === 'soft' &&
     colorDistance(o.top.color, o.bottom.color) < SOFT_BLUR_DE
-      ? [W.softBlur, `The ${name(o.top)} and ${name(o.bottom)} are so close they blur into one.`]
+      ? [
+          W.softBlur,
+          () => `The ${name(o.top)} and ${name(o.bottom)} are so close they blur into one.`,
+        ]
       : null,
   ),
-  term('R3-temperature', 'one-school', 'R3', (o, { ctx }) => {
+  term('R3-temperature', 'one-school', 'R3', ['layer', 'top', 'bottom'], (o, { ctx }) => {
     if (!optionsOf(ctx).temperatureMatched) return null;
     const coloured = clothingGarments(o).filter((p) => isChromatic(p.color) && !isNeutral(p));
     const warm = coloured.find((p) => p.color.temperature === 'warm');
@@ -307,11 +403,12 @@ export const SCORE_TERMS: readonly Rule[] = [
     return warm && cool
       ? [
           W.temperature,
-          `The warm ${name(warm)} and cool ${name(cool)} cross temperatures (Temperature-matched is on).`,
+          () =>
+            `The warm ${name(warm)} and cool ${name(cool)} cross temperatures (Temperature-matched is on).`,
         ]
       : null;
   }),
-  term('R6a-complementary', 'heuristic', 'R6a', (o) => {
+  term('R6a-complementary', 'heuristic', 'R6a', ['layer', 'top', 'bottom'], (o) => {
     const coloured = clothingGarments(o).filter((p) => isChromatic(p.color));
     for (const a of coloured) {
       for (const b of coloured) {
@@ -322,101 +419,114 @@ export const SCORE_TERMS: readonly Rule[] = [
         ) {
           return [
             W.complementary,
-            `The ${name(a)} and ${name(b)} sit opposite each other on the colour wheel and fight for attention.`,
+            () =>
+              `The ${name(a)} and ${name(b)} sit opposite each other on the colour wheel and fight for attention.`,
           ];
         }
       }
     }
     return null;
   }),
-  term('R8-lighter-shoe', 'consensus', 'R8', (o) => {
+  term('R8-lighter-shoe', 'consensus', 'R8', ['bottom', 'footwear'], (o) => {
     const excess = lightness(o.footwear.color) - lightness(o.bottom.color) - SHOE_ALLOWANCE;
     if (excess <= 0 || (hasTag(o.footwear, 'sneaker') && is(o.footwear, LIGHT_SNEAKERS))) {
       return null;
     }
     return [
       (excess / SHOE_STEP) * W.lighterShoePer005,
-      `The ${name(o.footwear)} are much lighter than the ${name(o.bottom)}; shoes usually sit darker.`,
+      () =>
+        `The ${name(o.footwear)} are much lighter than the ${name(o.bottom)}; shoes usually sit darker.`,
     ];
   }),
-  term('R9-oxblood-with-black', 'one-school', 'R9', (o) =>
+  term('R9-oxblood-with-black', 'one-school', 'R9', ['bottom', 'footwear'], (o) =>
     is(o.footwear, ['oxblood']) && is(o.bottom, ['black'])
       ? [W.oxbloodWithBlack, 'Oxblood with black can look severe.']
       : null,
   ),
-  term('R10-black-with-country', 'one-school', 'R10', (o) =>
+  term('R10-black-with-country', 'one-school', 'R10', ['bottom', 'footwear'], (o) =>
     hasTag(o.footwear, 'smooth-leather') && is(o.footwear, ['black']) && is(o.bottom, COUNTRY)
       ? [
           W.blackWithCountry,
-          `Black leather reads business while ${o.bottom.color.name.toLowerCase()} reads country; brown shoes sit easier.`,
+          () =>
+            `Black leather reads business while ${o.bottom.color.name.toLowerCase()} reads country; brown shoes sit easier.`,
         ]
       : null,
   ),
-  term('R11-oxblood-with-light-grey', 'one-school', 'R11', (o) =>
+  term('R11-oxblood-with-light-grey', 'one-school', 'R11', ['bottom', 'footwear'], (o) =>
     is(o.footwear, ['oxblood']) && is(o.bottom, ['light-grey'])
       ? [W.oxbloodWithLightGrey, 'Oxblood with light grey divides opinion.']
       : null,
   ),
-  term('R11-oxblood-with-navy', 'one-school', 'R11', (o) =>
+  term('R11-oxblood-with-navy', 'one-school', 'R11', ['bottom', 'footwear'], (o) =>
     is(o.footwear, ['oxblood']) && is(o.bottom, ['navy'])
       ? [W.oxbloodWithNavy, 'Oxblood with navy is a go-to pairing for some.']
       : null,
   ),
-  term('R7-light-brown-at-business', 'consensus', 'R7', (o, { level }) =>
+  term('R7-light-brown-at-business', 'consensus', 'R7', ['footwear', 'level'], (o, { level }) =>
     level >= 4 && dressShoe(o, LIGHT_BROWNS)
       ? [
           W.lightBrownAtBusiness,
-          `Light browns are the least formal shoe colour, a step down for business dress.`,
+          () => `Light browns are the least formal shoe colour, a step down for business dress.`,
         ]
       : null,
   ),
-  term('R12-layer-separation', 'consensus', 'R12', (o) =>
-    o.layer && !isSuit(o) && deltaL(o.layer.color, o.top.color) < LAYER_SEPARATION && !isTonal(o)
+  term('R12-layer-separation', 'consensus', 'R12', ['layer', 'top', 'bottom'], (o) => {
+    const layer = o.layer;
+    return layer && !isSuit(o) && deltaL(layer.color, o.top.color) < LAYER_SEPARATION && !isTonal(o)
       ? [
           W.layerSeparation,
-          `The ${name(o.layer)} and ${name(o.top)} are too close to read as separate layers.`,
+          () => `The ${name(layer)} and ${name(o.top)} are too close to read as separate layers.`,
         ]
-      : null,
-  ),
-  term('R13-accent-layer', 'heuristic', 'R13', (o) =>
-    o.layer &&
-    hasRole(o.layer, 'accent') &&
-    [o.top, o.bottom].some((p) => !isNeutral(p) && !hasRole(p, 'soft-accent'))
+      : null;
+  }),
+  term('R13-accent-layer', 'heuristic', 'R13', ['layer', 'top', 'bottom'], (o) => {
+    const layer = o.layer;
+    return layer &&
+      hasRole(layer, 'accent') &&
+      [o.top, o.bottom].some((p) => !isNeutral(p) && !hasRole(p, 'soft-accent'))
       ? [
           W.accentLayer,
-          `A statement-colour ${o.layer.garment.name.toLowerCase()} wants a neutral top and bottom.`,
+          () =>
+            `A statement-colour ${layer.garment.name.toLowerCase()} wants a neutral top and bottom.`,
         ]
-      : null,
+      : null;
+  }),
+  term(
+    'N1-shirt-lighter-than-jacket',
+    'consensus',
+    'N1',
+    ['layer', 'top', 'level'],
+    (o, { level }) =>
+      level >= 4 &&
+      o.layer &&
+      hasTag(o.layer, 'tailored-jacket') &&
+      lightness(o.top.color) - lightness(o.layer.color) < SHIRT_LIGHTER
+        ? [
+            W.shirtLighter,
+            () =>
+              `In tailoring the shirt should be well lighter than the jacket; the ${name(o.top)} is too close.`,
+          ]
+        : null,
   ),
-  term('N1-shirt-lighter-than-jacket', 'consensus', 'N1', (o, { level }) =>
-    level >= 4 &&
-    o.layer &&
-    hasTag(o.layer, 'tailored-jacket') &&
-    lightness(o.top.color) - lightness(o.layer.color) < SHIRT_LIGHTER
-      ? [
-          W.shirtLighter,
-          `In tailoring the shirt should be well lighter than the jacket; the ${name(o.top)} is too close.`,
-        ]
-      : null,
-  ),
-  term('N3-odd-jacket-matches-trousers', 'consensus', 'N3', (o) => {
+  term('N3-odd-jacket-matches-trousers', 'consensus', 'N3', ['layer', 'bottom'], (o) => {
     const jacket = oddJacket(o);
     return jacket &&
       sameHueFamily(jacket.color, o.bottom.color) &&
       deltaL(jacket.color, o.bottom.color) < ODD_JACKET_SAME_FAMILY
       ? [
           W.oddJacketMatch,
-          `The ${name(jacket)} is too close to the ${name(o.bottom)}; it looks like half a suit.`,
+          () =>
+            `The ${name(jacket)} is too close to the ${name(o.bottom)}; it looks like half a suit.`,
         ]
       : null;
   }),
-  term('N4-dark-over-light', 'one-school', 'N4', (o) => {
+  term('N4-dark-over-light', 'one-school', 'N4', ['layer', 'bottom'], (o) => {
     const jacket = oddJacket(o);
     return jacket && lightness(jacket.color) < lightness(o.bottom.color)
       ? [W.darkOverLight, 'A darker jacket over lighter trousers is the easier balance.']
       : null;
   }),
-  term('N5-grey-odd-trouser', 'consensus', 'N5', (o) => {
+  term('N5-grey-odd-trouser', 'consensus', 'N5', ['layer', 'bottom'], (o) => {
     const jacket = oddJacket(o);
     if (!jacket || is(jacket, GREYS)) return null;
     if (is(o.bottom, GREYS)) {
@@ -426,45 +536,68 @@ export const SCORE_TERMS: readonly Rule[] = [
       ? [W.creamOddTrouser, 'Cream trousers go with most odd jackets.']
       : null;
   }),
-  term('N7-english-brown', 'one-school', 'N7', (o, { ctx }) =>
+  term('N7-english-brown', 'one-school', 'N7', ['bottom', 'footwear'], (o, { ctx }) =>
     optionsOf(ctx).shoeSchool === 'english' &&
     is(o.bottom, ['navy', 'charcoal']) &&
     dressShoe(o, BROWN_SHOES)
       ? [
           W.englishBrown,
-          `The English school wears black, not brown, with ${o.bottom.color.name.toLowerCase()}.`,
+          () =>
+            `The English school wears black, not brown, with ${o.bottom.color.name.toLowerCase()}.`,
         ]
       : null,
   ),
-  term('N7-continental-navy-black', 'one-school', 'N7, R11', (o, { ctx, level }) =>
-    optionsOf(ctx).shoeSchool === 'continental' &&
-    level === 5 &&
-    is(o.bottom, ['navy']) &&
-    dressShoe(o, ['black'])
-      ? [W.continentalNavyBlack, 'The Continental school reaches for dark brown with navy first.']
-      : null,
+  term(
+    'N7-continental-navy-black',
+    'one-school',
+    'N7, R11',
+    ['bottom', 'footwear', 'level'],
+    (o, { ctx, level }) =>
+      optionsOf(ctx).shoeSchool === 'continental' &&
+      level === 5 &&
+      is(o.bottom, ['navy']) &&
+      dressShoe(o, ['black'])
+        ? [W.continentalNavyBlack, 'The Continental school reaches for dark brown with navy first.']
+        : null,
   ),
-  term('D10-structured-coat-with-sneakers', 'one-school', 'Contested pairings', (o) =>
-    o.layer && hasTag(o.layer, 'structured') && hasTag(o.footwear, 'sneaker')
-      ? [W.contested, 'Some guides keep sneakers to unstructured jackets.']
-      : null,
+  term(
+    'D10-structured-coat-with-sneakers',
+    'one-school',
+    'Contested pairings',
+    ['layer', 'footwear'],
+    (o) =>
+      o.layer && hasTag(o.layer, 'structured') && hasTag(o.footwear, 'sneaker')
+        ? [W.contested, 'Some guides keep sneakers to unstructured jackets.']
+        : null,
   ),
-  term('D10-polo-under-blazer', 'one-school', 'Contested pairings', (o) =>
+  term('D10-polo-under-blazer', 'one-school', 'Contested pairings', ['layer', 'top'], (o) =>
     o.top.garment.id === 'polo' && o.layer && hasTag(o.layer, 'tailored-jacket')
       ? [W.contested, 'A pique polo under a tailored jacket divides opinion.']
       : null,
   ),
-  term('D10-black-shoes-at-smart-casual', 'one-school', 'Contested pairings', (o, { level }) =>
-    level === 3 && dressShoe(o, ['black'])
-      ? [W.blackAtSmartCasual, 'Some guides find black shoes too formal for smart casual.']
-      : null,
+  term(
+    'D10-black-shoes-at-smart-casual',
+    'one-school',
+    'Contested pairings',
+    ['footwear', 'level'],
+    (o, { level }) =>
+      level === 3 && dressShoe(o, ['black'])
+        ? [W.blackAtSmartCasual, 'Some guides find black shoes too formal for smart casual.']
+        : null,
   ),
-  term('suit-at-business-casual', 'heuristic', 'Occasion', (o, { level }) =>
-    isSuit(o) && level <= 4
-      ? [W.suitAtFour, 'A full suit is more than business casual needs; separates fit better.']
-      : null,
+  term(
+    'suit-at-business-casual',
+    'heuristic',
+    'Occasion',
+    ['layer', 'bottom', 'level'],
+    (o, { level }) =>
+      isSuit(o) && level <= 4
+        ? [W.suitAtFour, 'A full suit is more than business casual needs; separates fit better.']
+        : null,
   ),
 ];
+
+export const SCORE_TERMS: readonly Rule[] = TERMS;
 
 export interface Scored {
   outfit: ResolvedOutfit;
@@ -477,11 +610,12 @@ export interface Scored {
 
 /** Scores an outfit. It doesn't check gates: rank only outfits that pass them. */
 export function scoreOutfit(o: ResolvedOutfit, ctx: EvalContext): Scored {
-  const terms = SCORE_TERMS.map((t) => t.evaluate(o, ctx)).filter((r) => r.score !== 0);
+  const f = facts(o, ctx);
+  const terms = TERMS.map((t) => t.run(o, f)).filter((r) => r.score !== 0);
   return {
     outfit: o,
     score: terms.reduce((sum, t) => sum + t.score, 0),
     terms,
-    canon: canonPairs(o, ctx),
+    canon: CANON.filter((pair) => pair.test(o, f)).map((pair) => pair.id),
   };
 }
