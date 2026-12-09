@@ -208,3 +208,15 @@ DRAW 4 CARDS: the three outfits from prompt 1 (navy blazer + white OCBD + mid-gr
 5. Your choice for editing Bottom while a suit is selected.
 6. The approved card design, with its sizes and stat block.
 7. Anything the design changed from CLAUDE.md, so I can log it in `docs/decisions.md`.
+
+---
+
+## Prompt 6 (2026-12-10): plain garment names and "Can't find your colour?"
+
+> Update the approved StyleVersed design (step 3, pieces, and the swatch picker) for two additions. Keep everything else as approved.
+>
+> 1. **Plain names with precise terms.** Each garment now has a plain name shoppers use ("Formal shirt"), a precise term ("Dress shirt") and, for garments people confuse, a one-line "how to tell" ("A plain collar with no buttons on the tips, and smooth or slightly shiny cloth."). In the garment select, show the plain name, then the term in smaller, quieter type after it. Show the "how to tell" line for the highlighted option, on desktop and in the phone sheet. Confusable groups: formal vs casual shirt; the two formal lace-ups (closed vs open lacing); leather vs suede loafers; the Chelsea boots and the desert boot; the three jackets (suit, structured blazer, soft blazer); chinos, formal trousers and linen trousers; the sneakers. Longest plain name: "Open-lace formal shoe".
+> 2. **"Can't find your colour?"** At the end of the swatch picker, a quiet link opens a colour chooser (the platform's own is fine). After choosing, show the chosen colour exactly as picked, next to the library colour it will be judged as, with one sentence: "We'll judge this as Burgundy, the closest colour formal shirts come in." The user can accept or pick a library swatch instead. The picked colour, not the library one, appears on the outfit figure. Colour is never the only cue: both swatches are named.
+> 3. **Search hint.** The picker's search now understands family words ("green", "brown") and shop names ("wine", "mocha", "gray"). When a typed colour isn't sold for that garment, it selects the nearest one and says so in a short line under the search field.
+>
+> Show desktop and a 390 px phone, light and dark themes, and the states: name list with a highlighted option and its tell; the colour chooser open; the "We'll judge this as…" confirmation.

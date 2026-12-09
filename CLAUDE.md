@@ -14,7 +14,8 @@ The full log, with reasons, is in `docs/decisions.md`.
 - **Deterministic ranking.** The same input always gives the same results. Variety comes from visible, ranked alternatives, never from randomness. Every valid outfit stays reachable.
 - **No AI model in the product.** Research is done ahead of time and turned into data plus numeric rules that run in the browser.
 - **Styling rules come only from `docs/styling-rules.md`.** Never invent a rule. Thresholds and weights are tunable, but only with the golden fixtures and ranking tests.
-- **The catalogue is data:** `src/data/colors.ts` (48 colours) and `src/data/garments.ts` (29 garments). Components never hard-code colours or garments.
+- **The catalogue is data:** `src/data/colors.ts` (50 colours) and `src/data/garments.ts` (29 garments). Components never hard-code colours or garments.
+- **Pickable is a retail fact; suggested is an authority claim** (D17). The picker offers every colour mainstream shops sell for a garment; the engine never proposes a `pickOnlyColors` entry (a black suit, a navy formal shirt), and when the user enters one it is scored, not blocked. Garments show a plain name first and the precise term second (D28).
 - **No garment artwork in v1.** Outfits render as a **colour-block figure** (§8.3): honest flat colour. Garment photos are stretch, and everything renders through one `OutfitView`, so the upgrade is a single swap.
 - **The theme comes from the outfit**, not a palette picker. Surface, text, borders and accents are generated from the current outfit's colours, and the outfit stays the hero.
 - **The outfit card is in v1:** a designed, collectible image drawn on a canvas by our own code.
@@ -133,7 +134,7 @@ export interface RankedOutfit {
 
 ## 7. Pairing engine
 Pure functions, deterministic, no React. The rules, weights, canon, occasions, ranking tests and golden fixtures are specified in `docs/styling-rules.md`.
-1. **Candidates:** for each free slot, take every garment whose formality fits the occasion window and is within one step of every pinned piece (R7). Colours come from `pickerColors(garment)`, minus `customOnlyColors`; a pinned colour narrows this. The layer can also be "none". A suit fills Bottom too.
+1. **Candidates:** for each free slot, take every garment whose formality fits the occasion window and is within one step of every pinned piece (R7). Colours come from `suggestedColors(garment)` (the picker's colours minus `pickOnlyColors`); a pinned piece may be any colour the garment is sold in. The layer can also be "none". A suit fills Bottom too.
 2. **Prune early:** precompute the pairwise gates (vetoes, R9, N6, formality steps) as lookup tables. Enumerate slot by slot, dropping a partial outfit as soon as a pair fails. Then apply the whole-outfit gates (R1 counts, R6 accents, occasion window).
 3. **Score:** add the weighted score terms (canon bonus first). Every term records its rule id so the explanation can cite it.
 4. **Rank:** sort by score, then the fixed tie-break (non-tonal first, darker shoe, common before rare, library order). Never a hash.
@@ -182,7 +183,7 @@ A stylised figure built from flat colour blocks in a fixed-ratio box (no layout 
 
 ### 8.4 Screens and interactions (the approved design is the layout spec; see `design-reference/design-handoff.md`)
 - **Steps:** full-screen, one question each: path (three radio cards), event (grouped radio cards, each showing its level), pieces (rows of garment `<select>` + colour button; jacket optional via "+ Add"). Back and Continue; Continue is `aria-disabled` until the step is answered, and its label says what happens next ("Show outfits", "Check my outfit").
-- **Swatch picker:** a popover (desktop) or bottom sheet (phone) for one garment: "Any colour" (find path only), then *Usual for a …* and *Less common*, each light to dark. Selected shown by a ring and a check badge, not colour alone; roving-tabindex grid; type-to-search by name or alias.
+- **Swatch picker:** a popover (desktop) or bottom sheet (phone) for one garment: "Any colour" (find path only), then *Usual for a …* and *Less common*, each light to dark. Selected shown by a ring and a check badge, not colour alone; roving-tabindex grid; type-to-search by name, alias or family word (`searchColors`); a name the garment isn't sold in selects the nearest colour it is, and says so (`findColorFor`). **Can't find your colour?** (D30, needs a design): pick any colour; the app shows it as picked and judges it as the nearest library colour (`nearestColorFor`), naming it ("We'll judge this as Burgundy").
 - **Result:** stage on the left (figure panel, rank line, name, italic reason, seal, rule tags, Save, Share), six alternative cards under it, the editor on the right (event select, piece rows, Style options, Start over). On phones the stage comes first, alternatives become a sideways rail, the editor follows, and Swap opens a bottom sheet.
 - **Check result:** verdict heading, the checks list (pass ring or issue mark, text, italic source), and fix cards in place of alternatives.
 - **Overlays:** See all, Lookbook (grid on desktop, list on phones, empty state), shortcut sheet; toasts bottom-left with at most one action besides Undo.
@@ -194,13 +195,13 @@ A stylised figure built from flat colour blocks in a fixed-ratio box (no layout 
 A designed, collectible image of one outfit, the kind people keep. It is not a screenshot.
 - `layout.ts` turns a `RankedOutfit` plus theme into a **draw list** (rects, text runs, positions) at a fixed card size. This is pure and unit-tested: text fits, contrast passes, and nothing overflows with the longest names.
 - `draw.ts` paints the list on a canvas. It gamut-maps every colour with `src/color/`, converts to sRGB for the canvas (and Display P3 where supported), and waits for fonts through `FontFace.load()`.
-- **Honest stats only, no raw numbers on the face.** Formality level; contrast band (top-to-bottom ΔL: < 0.15 Soft, < 0.30 Balanced, else High); intensity (area-weighted chroma ÷ 0.131 × 100, worded quiet, moderate or vivid); classic pairs held. A colour band shows the outfit's colours by area. A stable card number (FNV-1a of the outfit key); the link reads `[your domain]/c/NNNN` until the domain is set.
+- **Honest stats only, no raw numbers on the face.** Formality level; contrast band (top-to-bottom ΔL: < 0.15 Soft, < 0.30 Balanced, else High); intensity (area-weighted chroma ÷ the library's highest chroma × 100, worded quiet, moderate or vivid; read from the data, never hard-coded, D24); classic pairs held. A colour band shows the outfit's colours by area. A stable card number (FNV-1a of the outfit key); the link reads `[your domain]/c/NNNN` until the domain is set.
 - `share.ts`: `canvas.toBlob` → Web Share API with files on phones (`navigator.canShare`), a download link elsewhere. The file name carries the outfit's strategy and colours.
 - The card's look comes from its approved design (the *Outfit card* page; see `design-reference/design-handoff.md`).
 
 ### 8.6 Design system documentation (Storybook)
 The repo's design documentation is Storybook, not the design export.
-- **Foundations (MDX):** each token role and how `deriveTheme` solves it, with a live outfit control that shows the theme and contrast ratios updating; the type scale (Fraunces, DM Sans, IBM Plex Mono); the focus ring; the 48-colour library with roles and aliases; the accessibility guarantees.
+- **Foundations (MDX):** each token role and how `deriveTheme` solves it, with a live outfit control that shows the theme and contrast ratios updating; the type scale (Fraunces, DM Sans, IBM Plex Mono); the focus ring; the colour library with roles, shopper families and aliases; the accessibility guarantees.
 - **Components:** a story per state from the approved component sheet (default, hover, selected, pressed, disabled, keyboard focus), under at least a light, a dark and a saturated outfit theme.
 - **Quality:** the a11y add-on runs axe on every story in CI; stories feed the screenshot review loop.
 - Published from CI next to the app, at `/styleversed/storybook/`.
@@ -257,7 +258,7 @@ The repo's design documentation is Storybook, not the design export.
 - If a task balloons (more than one session over budget), stop, log it under Stretch, and ship the simpler version.
 - Never weaken an accessibility requirement to make something look nicer.
 
-## 13. Roadmap (about 2 h/day; 22 sessions, roughly 5 weeks)
+## 13. Roadmap (about 2 h/day; 23 sessions, roughly 5 weeks)
 The design phase runs in parallel with the engine work. The UI sessions start only after the matching design is approved.
 
 **Phase 1: foundations**
@@ -269,6 +270,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 **Phase 2: engine (no design needed)**
 5. Resolved outfit, colour metrics (ΔL, hue family, chroma) and the gates as labelled data; the "bad" golden fixtures. ✅ 2026-12-09 (all 9 good fixtures pass every gate; the 7 gate-based bad fixtures fail theirs; B1 and B3 are score-based and land in session 6)
 6. Score terms, canon and weights; the tie-break; the golden fixtures against a threshold; the ten ranking tests. Weights tuned here. ✅ 2026-12-09
+6b. Catalogue retail audit applied (D17–D30): pick vs suggest, burgundy formal shirts, Mid Blue and Red, aliases and colour search, plain garment names. ✅ 2026-12-10
 7. Enumeration with pairwise pruning; the full ranked list; perf test.
 8. Diversity selection, paging, swaps, strategies, explanations, empty-result reasons.
 9. URL encode/decode with Zod, step-3 conflicts, the check verdict and fixes, the whole-outfit seeding, the worker wrapper.
@@ -294,7 +296,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 1. **Garment visuals via photo recolouring.** Light-coloured real garments, photographed by the owner, recoloured in a WebGL shader in linear light (`out = targetLinear × (Y_pixel / Y_median)`; measured ΔEok < 0.001 in a prototype). Plugs into `OutfitView`.
 2. An `outer` slot, so the overcoat can go over a suit and reach level 5.
 3. Photo upload + an accessible magnifier eyedropper.
-4. Later garments (from the research): knit polo, roll-neck, linen shirt, camp-collar shirt, henley, V-neck, quarter-zip, hoodie; corduroy, drawstring trousers; overshirt, Harrington, field jacket, cardigan, trench, peacoat, parka, leather jacket; monk strap, tassel loafer, work boot, boat shoe, espadrille. Pale yellow (D15).
+4. Later garments (from the research): knit polo, roll-neck, linen shirt, camp-collar shirt, henley, V-neck, quarter-zip, hoodie; corduroy, drawstring trousers; overshirt, Harrington, field jacket, cardigan, trench, peacoat, parka, leather jacket; monk strap, tassel loafer, work boot, boat shoe, espadrille; cargo trousers (D29). Brights: pale yellow (D15), royal blue, purple, fuchsia, orange, clear yellow, emerald, turquoise, peach, mint (D26).
 5. Patterns via `SurfaceSpec.pattern`.
 6. Womenswear catalogue (new slots, `covers`).
 7. Non-Western catalogues, with separately researched rule packs.
@@ -305,7 +307,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 - **Contrast against generated surfaces:** solved, not designed: binary search plus an outline guard, with an invariant enforced across the whole combination space.
 - **Deterministic ranking at scale:** exhaustive enumeration with pairwise gate tables in a Web Worker, a fixed visible tie-break, diversity on the first screen, and full reachability by paging.
 - **Rules as labelled data:** consensus vs one school vs heuristic, every threshold checked against named pairs, and golden plus ranking tests as the spec.
-- **Research to data:** a sourced catalogue (48 colours, 29 garments) with honest evidence tiers and an excluded-conventions list.
+- **Research to data:** a sourced catalogue (50 colours, 29 garments) with honest evidence tiers and an excluded-conventions list; retail evidence decides what can be picked, style authorities what is suggested.
 - **The card:** a pure layout model drawn to canvas from OKLCH, because screenshot tools can't read modern CSS colour.
 - **URL design:** encode results, not seeds, so links survive rule changes; aliases keep old links working.
 - **Theming without re-renders:** custom properties written in a layout effect, `@property` transitions, zero CLS.

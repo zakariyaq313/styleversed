@@ -29,7 +29,7 @@ Menswear colour "rules" are **conventions, not science**. The strongest sources 
 | Gate | The find and whole-outfit paths never suggest an outfit that fails it. The check path reports it, with a fix. |
 | Score | Adds to or subtracts from the outfit's score (weights below) |
 
-Every threshold was re-tuned on 2026-12-08 against the new 48-colour library. The values each threshold was checked against are noted with it.
+Every threshold was re-tuned on 2026-12-08 against the then 48-colour library. Mid Blue and Red (added 2026-12-10, D23–D24) are accents and change no threshold's checked pairs. The values each threshold was checked against are noted with it.
 
 ---
 
@@ -210,7 +210,6 @@ Implemented in `src/engine/gates.ts`; each `VETOES` entry is the gate `veto:<id>
 | `formality-gap` | R7: two pieces two or more levels apart | Heuristic |
 | `outside-event` | R7: a piece whose range doesn't reach the occasion's window | Heuristic |
 | `too-few-neutrals` | R1 | Heuristic |
-| `custom-only-colour` | a garment in one of its `customOnlyColors` (never suggested, and not offered in the v1 picker) | Heuristic |
 
 ## Contested pairings (D10)
 - **Suit + leather sneaker:** never suggested (veto); the check path names both schools.
@@ -297,6 +296,7 @@ Implemented in `src/engine/score.ts` (`WEIGHTS`). Tuned against the golden fixtu
 |---|---|
 | Canon pair | +4 each, capped at +8 |
 | Rare colour | −0.5 per piece (the old "versatility +1 per common slot" measured the same fact and was folded in) |
+| Pick-only colour (D17: sold, but the sources advise against it; never suggested) | −2 per piece |
 | Restraint (no accent in the clothing; pastels allowed) | +1 |
 | N10 intensity harmony | +1 / −2 |
 | Occasion distance (nudged level) | −2 per step from target |
@@ -354,6 +354,7 @@ An outfit takes the first matching strategy in this order. The top pick is label
 7. Coral dress shirt + sand wool trousers + chocolate Derbies (level 4: the owner's example)
 8. Pale-pink dress shirt + mid-grey wool trousers + espresso Derbies (D1)
 9. Mid-wash denim jacket + white tee + indigo jeans + white canvas sneakers (double denim)
+10. Burgundy formal shirt + light-grey wool trousers + black Oxfords (level 4: the owner's outfit, D18)
 
 **Bad** (must fail a gate or score below the threshold):
 1. Khaki chinos + black penny loafers (R10)
@@ -381,6 +382,7 @@ Inference assembled from sourced pieces. Default options (Continental, Temperatu
 | 8 | Navy sport coat + white OCBD, level 4, choose bottom | mid-grey > charcoal > stone > navy |
 | 9 | Light-blue OCBD + espresso loafers, choose bottom | navy chinos > burgundy chinos |
 | 10 | Level 4 | OCBD + wool trousers + Derby > OCBD + jeans + loafer |
+| 11 | Burgundy formal shirt + light-grey wool trousers, level 4, choose shoes | espresso ≈ chocolate Oxford > black Oxford (D18) |
 
 "≈" means within 0.5 points; the test asserts that both rank above the next item. Pieces the table leaves open are fixed to the plainest choice (a white shirt, espresso Derbies); see `src/engine/rank.test.ts`.
 
