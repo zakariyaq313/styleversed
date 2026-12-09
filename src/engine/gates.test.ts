@@ -147,14 +147,14 @@ describe('gates', () => {
     ).toEqual([]);
   });
 
-  it('never suggests a Custom-only colour', () => {
+  it('lets a pick-only colour through: it is scored, not gated (D17)', () => {
     expect(
       fails({
         top: ['ocbd', 'black'],
         bottom: ['chinos', 'stone'],
         footwear: ['penny-loafer', 'espresso'],
       }),
-    ).toContain('custom-only-colour');
+    ).toEqual([]);
   });
 
   it('explains every failure in a sentence', () => {
@@ -165,7 +165,7 @@ describe('gates', () => {
       footwear: ['canvas-sneaker', 'optic-white'],
     } as const;
     const results = failedGates(resolve(ids), { occasion: 'business-formal' });
-    expect(results.length).toBeGreaterThan(3);
+    expect(results.length).toBeGreaterThanOrEqual(3);
     for (const r of results) expect(r.note, r.ruleId).toMatch(/^[A-Z].*\.$/);
   });
 });

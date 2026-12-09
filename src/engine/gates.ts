@@ -202,20 +202,6 @@ export const GATES: readonly Rule[] = [
         : pass(this.id);
     },
   },
-  {
-    id: 'custom-only-colour',
-    school: 'heuristic',
-    kind: 'gate',
-    ref: 'Colour-dependent gates',
-    evaluate(o) {
-      const odd = garmentPieces(o).find((p) =>
-        (p.garment.customOnlyColors ?? []).includes(p.color.id as ColorId),
-      );
-      return odd
-        ? fail(this.id, `A ${name(odd)} is unusual enough that we never suggest it.`)
-        : pass(this.id);
-    },
-  },
 ];
 
 /** Every gate the outfit fails, in GATES order. */

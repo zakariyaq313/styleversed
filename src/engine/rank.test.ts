@@ -49,6 +49,7 @@ const TESTS: readonly RankingTest[] = (() => {
   const t7 = shoesWith(whiteOcbd, ['jeans', 'indigo-rinse']);
   const t8 = (bottom: string) =>
     outfit(whiteOcbd, ['wool-trousers', bottom], espressoDerby, ['sport-coat', 'navy']);
+  const t11 = shoesWith(['dress-shirt', 'burgundy'], ['wool-trousers', 'light-grey']);
   const t9 = (bottom: string) =>
     outfit(['ocbd', 'light-blue'], ['chinos', bottom], ['penny-loafer', 'espresso']);
   return [
@@ -130,6 +131,14 @@ const TESTS: readonly RankingTest[] = (() => {
       name: '9 light-blue OCBD and espresso loafers, choose bottom',
       occasion: 'any',
       order: [[t9('navy')], [t9('burgundy')]],
+    },
+    {
+      name: '11 burgundy dress shirt and light-grey wool trousers, choose shoes',
+      occasion: 'business-casual',
+      order: [
+        [t11(['oxford', 'espresso']), t11(['oxford', 'chocolate'])],
+        [t11(['oxford', 'black'])],
+      ],
     },
     {
       name: '10 wool trousers and Derbies over jeans and loafers',

@@ -35,6 +35,7 @@ export const WEIGHTS = {
   canonPair: 4,
   canonCap: 8,
   rarePerPiece: -0.5,
+  pickOnly: -2,
   restraint: 1,
   intensityHarmony: 1,
   intensityClash: -2,
@@ -235,6 +236,17 @@ export const SCORE_TERMS: readonly Rule[] = [
     const rare = garmentPieces(o).filter(isRare);
     return rare.length
       ? [rare.length * W.rarePerPiece, `Less common colours: ${list(rare.map(name))}.`]
+      : null;
+  }),
+  term('pick-only-colour', 'one-school', 'D17', (o) => {
+    const odd = garmentPieces(o).filter((p) =>
+      (p.garment.pickOnlyColors ?? []).includes(p.color.id as ColorId),
+    );
+    return odd.length
+      ? [
+          odd.length * W.pickOnly,
+          `Style guides rarely advise ${list(odd.map((p) => `a ${name(p)}`))}; we never suggest one.`,
+        ]
       : null;
   }),
   term('restraint', 'consensus', 'R1', (o) =>

@@ -6,7 +6,7 @@
  */
 import { COLOR_BY_ID } from '../data/colors';
 import type { ColorId, FabricColor } from '../data/colors';
-import { GARMENTS, SLOTS, coveredSlots } from '../data/garments';
+import { GARMENTS, SLOTS, coveredSlots, pickerColors } from '../data/garments';
 import type { GarmentDef, SlotId } from '../data/garments';
 
 export type PieceIds = readonly [garmentId: string, colorId: string];
@@ -43,12 +43,7 @@ function piece(slot: SlotId, [garmentId, colorId]: PieceIds): Piece {
     throw new Error(`${garment.name} doesn't go in the ${slot} slot.`);
   }
   const color = COLOR_BY_ID.get(colorId as ColorId);
-  const sold = [
-    ...garment.colors,
-    ...(garment.rareColors ?? []),
-    ...(garment.customOnlyColors ?? []),
-  ];
-  if (!color || !sold.includes(color.id as ColorId)) {
+  if (!color || !pickerColors(garment).includes(color.id as ColorId)) {
     throw new Error(`${garment.name} doesn't come in "${colorId}".`);
   }
   return { slot, garment, color };
