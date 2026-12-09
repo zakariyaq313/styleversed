@@ -7,3 +7,7 @@ test-results
 *.md
 src/data/colors.ts
 src/data/garments.ts
+src/data/occasions.ts
+
+# The approved Claude Design export: a reference, kept exactly as exported.
+docs/design/

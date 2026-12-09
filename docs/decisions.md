@@ -35,3 +35,103 @@ One platform for code, CI and hosting, with no extra account. The app keeps its 
 
 **2026-12-07 · Toolchain: Node 26.14 LTS, pnpm 12, TypeScript 6.0, ESLint 10.**
 typescript-eslint 8.74 supports TypeScript only up to 6.0, so TypeScript 7 waits. ESLint 9 is end-of-life. jsx-a11y 6.10.2 still declares ESLint ≤ 9 but was checked to report correctly on ESLint 10, so its peer range is allowed in `pnpm-workspace.yaml`.
+
+**2026-12-07 · v1 is a complete, usable product, not a beta.**
+Everything in v1 ships finished. A wider scope means a longer roadmap, not a thinner v1.
+
+**2026-12-07 · Deterministic ranking replaces weighted randomness; alternatives are visible.**
+For the same input the app always gives the same best match. Variety comes from showing the ranked alternatives, not from rolling dice. The owner's reasoning: a lookup like "what goes with this shirt?" should give one consistent best answer; random picks erode trust and hide that one option scored better. App research backs it up: users of Whering and Cladwell complain about random or repetitive suggestions they can't steer. Rules:
+- Show a main pick plus ranked alternatives on screen, never hidden behind a button. The agent chooses how many and how they're laid out.
+- Limiting what's shown must never cut results: every valid candidate stays reachable (for example, "show more" pages through the full ranked list).
+- The visible set should be diverse, so near-identical options don't crowd it.
+- Ties break by a fixed rule. The RNG, Efraimidis–Spirakis sampling, the 20-item history ring and the URL seed are dropped.
+- Golden tests grow into ranking tests (A must rank above B).
+
+**2026-12-07 · No AI model in the product.**
+The research is done ahead of time and turned into data plus numeric rules that run in the browser. That keeps results consistent, traceable to sources and testable, keeps the contrast guarantees provable, and needs no backend, keys or running cost. AI may help with research at build time, with the owner reviewing it. A runtime model may be reconsidered after v1.
+
+**2026-12-07 · The outfit card (downloadable image) moves into v1, next to the share link.**
+Share offers both: Copy link (opens the live, editable outfit) and Download card (a designed image). On phones the card can go through the native share sheet. The card is a designed, collectible object, not a screenshot of the screen; the owner compares it to the game and Pokémon cards people collect, and wants them for himself. It's drawn on a canvas by our own code, since screenshot libraries such as html2canvas can't parse `oklch()`. The card gets its own design brief.
+
+**2026-12-07 · The catalogue widens, backed by deeper research.**
+The v1 catalogue (8 garments, 32 colours) can't express ordinary requests such as a coral dress shirt with light beige formal trousers, and limited garments and colours are a top complaint about competing apps. New research covers garments, colours, rules and ranking, with better sources than retailer blogs. Additions still follow the rule in `styling-rules.md`: no rule without a source.
+
+**2026-12-08 · Catalogue decisions D1–D16 accepted as recommended.**
+The owner accepted every recommendation in `docs/reports/Menswear catalogue and pairing rules.md` and delegated the styling details. In short:
+- **D1** Pastels (pale pink, lavender) get a `soft-accent` role: they count as neither a neutral nor the one accent, so "pink shirt + grey trousers" passes R1.
+- **D2** An **English / Continental** shoe-school option (charcoal and navy at level 5: black first, or black ≈ dark brown). The Temperature-matched option stays, opt-in and labelled weakly sourced.
+- **D3** The suit is **one garment** that covers Layer and Bottom. What the UI does when Bottom is edited with a suit selected is a design question.
+- **D4** The "oxblood bridge" and the *Navy Bridge* strategy are dropped. Oxblood with navy or indigo stays as one school; oxblood with light grey or black is soft-penalised.
+- **D5** The full catalogue: 27 garments and 48 colours (29 garments with D6).
+- **D6** Suede as separate garment ids: `chukka` (suede by default), `suede-loafer`, `suede-chelsea`, with a `suede` colour role.
+- **D7** Add `tan`; keep both chocolate and espresso.
+- **D8** Pale pink and lavender have formality bias 0.
+- **D9** Tonal is an equal peer strategy; within one strategy, ties prefer non-tonal.
+- **D10** Suit + leather sneaker is Custom-only; sport coat + sneaker and polo under a blazer are score penalties; black shoes at smart casual are a soft penalty.
+- **D11** The overcoat ships capped at formality 4, worn over a top; an `outer` slot is stretch.
+- **D12** Ranking: hard gates, then a weighted sum in which the canon bonus outweighs any single stylistic rule, then a fixed tie-break. The ten ranking pairs become tests.
+- **D13** Renames before any URL is public: ink → navy, heather-grey → light-grey, oxford-blue → light-blue. Colours gain `aliases`.
+- **D14** 60/30/10 is removed from the rule text.
+- **D15** Pale yellow is deferred.
+- **D16** Navy at level 5: black ≈ dark brown (the shoe-school option breaks the tie), then oxblood, cognac last.
+The blocked sources (Permanent Style, MR PORTER, Emily Post, Debrett's) are cited as "excerpt, unverified" until someone reads them in a browser.
+
+**2026-12-08 · Thresholds re-tuned against the new 48-colour library.**
+The old thresholds were set against the old colour values, and several broke on the new ones. Each change is checked against named pairs in `docs/styling-rules.md`:
+- **R1:** "at least 2 neutrals" became "at least n − 1 of n clothing slots". The old count failed every accent shirt with neutral trousers, including the owner's coral-shirt example.
+- **R2:** low contrast is a peer called **Soft**, no longer allowed only as Tonal. Coral shirt + sand trousers (ΔL 0.079) is plainly two different colours. Soft pairs that blur together (ΔE < 0.08) are penalised instead.
+- **R5:** double-denim gap 0.20 → 0.15, so mid wash over indigo (one library step) passes.
+- **R8:** shoe margin 0.10 → 0.13, now a score. Navy + chocolate, a canon pair, failed by 0.007. The hard case, tan or cognac with dark tailoring, is the N6 gate. That keeps cognac with indigo jeans ranked (low) rather than hidden, as ranking test 7 requires.
+- **N1:** shirt-over-jacket gap 0.25 → 0.20, so light blue under camel passes.
+The scoring weights are still starting values; the engine session tunes them against the golden and ranking tests.
+
+**2026-12-08 · Data model: the suit moves `covers` onto the garment; colour lists gain tiers.**
+`covers` moved from `SlotDef` to `GarmentDef`. The `tier` field is gone (everything in the file is v1). Each garment now has `colors` (common), `rareColors` (proposed, ranked lower), `customOnlyColors` (never proposed, such as a black suit) and `peakColors` (the only colours that reach the garment's top formality). Shoes use two colour roles, `leather` for smooth and `suede`; sneakers take their colours from their lists. Colours gain `aliases`, and `resolveColorName()` maps retired ids and retailer names (ink, heather-grey, oxford-blue, beige, French blue…) to library ids.
+
+**2026-12-09 · The design is approved in Claude Design; build from the v2 pages.**
+The canvas is the StyleVersed Claude Design project. Build from the pages *New flow (v2)*, *States (v2)*, *Phone (v2)*, *Component sheet (v2)* and *Outfit card*. Pages marked "superseded" are kept for reference only; the token roles and type scale on *Foundations* still apply. `docs/design-handoff.md` maps each page to what it specifies.
+
+**2026-12-09 · Typefaces: Fraunces, DM Sans, IBM Plex Mono.**
+Fraunces for display and for the italic reasons; DM Sans for the interface; IBM Plex Mono for ranks, tags and small data. All three are on `@fontsource`. The design direction is the "Editorial" one, with the stage, the editor and the alternatives each kept as one cohesive unit.
+
+**2026-12-09 · A guided start replaces the prefilled first load.**
+The owner's review found the prefilled result confusing: a result only means something relative to what you own and where you're going. The app now opens on three short full-screen steps:
+1. **What do you need?** Find what goes with something I own · Check an outfit I've put together · Suggest a whole outfit.
+2. **Where are you going?** Twelve everyday events in three groups (Work, Social, Everyday), each mapped to a formality level and showing it, plus "No particular event" (Any).
+3. **What do you have / what are you wearing?** Top, bottom and shoes, each a garment and a colour; a jacket is optional. Skipped on the whole-outfit path.
+The 15-second test now means: a first-time visitor understands the three choices and reaches a result in three taps.
+
+**2026-12-09 · Custom Mode becomes "Check my outfit".**
+A separate Guided/Custom switch asked people to understand a mode before they had a result. Checking a complete outfit is what Custom Mode was for, so it becomes the second path. The result is a verdict ("This works", "Two things to look at"), one line per check with its source and evidence tier, and computed fixes: for each failing piece, the nearest garment that fits the event, keeping the colour where it can; brown for black shoes with khaki, stone or sand; and "both changes" when there are several. Applying a fix re-checks at once and offers to go back. Custom colours outside the library are not exposed in v1; `ColorRef.custom` stays in the model for the eyedropper (stretch).
+
+**2026-12-09 · Pins are removed from the interface.**
+Choosing a garment or colour keeps it; "Not decided" and "Any colour" let the app suggest. The engine's `Pin` stays, derived from what was chosen. Nothing else needs a pin toggle.
+
+**2026-12-09 · Result layout: stage left, editor right, compact alternatives below.**
+The editor lists every piece as *Yours* (Change goes back to step 3 on that piece) or *Suggested* (Swap opens its ranked list, best five first with "Show all N"). The jacket is optional and listed last. The alternatives are six small cards (on stage included) that lead with the pieces that differ, then rank and strategy; pieces identical in every card are left out. "See all N" opens the full ranked list with a contrast filter.
+
+**2026-12-09 · Cut from the app: the palette strip, OKLCH values, repeated captions on the figure and "less common" notes.**
+They were noise to the people the app is for. Colour names stay visible next to their chips in the editor, so colour is still never the only cue (1.4.1), and the figure keeps accessible names. Rank and rule tags stay. The colour science is the engineering story; it lives in the README case study and the component sheet, not on the main screen.
+
+**2026-12-09 · Conflicts are caught on step 3, before a results page.**
+When chosen pieces share no formality level, or one sits outside the event's level, the step flags those rows, explains in one sentence per conflict, keeps Continue off and offers "Change the event". The engine's empty-result reasons still exist for gates beyond formality.
+
+**2026-12-09 · Suit: release, don't block, with Undo (D3 resolved).**
+Choosing a suit fills Bottom with its trousers. "Wear separate trousers" removes the suit, opens Bottom, and offers Undo in a toast. In the result, a suit is one editor row.
+
+**2026-12-09 · Focus ring, share, card.**
+- **Focus ring:** two 2 px rings, near-white `[0.99, 0.005, hue]` and near-black `[0.16, 0.01, hue]`; the tone nearer the surface sits inside. Worst case across the 48 colours: 4.57:1.
+- **Share:** a two-item menu on desktop (Copy link, Download card); on phones one button calls the Web Share API with the card PNG and the link, falling back to the menu where files can't be shared.
+- **Card:** no raw numbers on the face. The colour band shows the outfit's colours top to bottom, sized by area. Stats: formality level (1–5); contrast band from the top-to-bottom ΔL (< 0.15 Soft, < 0.30 Balanced, else High); intensity = area-weighted chroma ÷ the library's maximum chroma (0.131) × 100, worded quiet, moderate or vivid; classic pairs = canon pairs held. The link reads `[your domain]/c/NNNN` until a domain is chosen; NNNN is FNV-1a of the outfit key.
+
+**2026-12-09 · Theme settings tuned in the design; the design is exported to `docs/design/`.**
+While designing, the surface moved to L 0.95 (light, band 0.92–0.97) and L 0.20 (dark, band 0.17–0.24), with a raised surface 0.035 / 0.05 above, and an inverted figure panel (L 0.915 on dark pages, 0.255 on light). `CLAUDE.md` §8.2 now uses these. The whole design is exported to `docs/design/`: a screenshot of every board, an offline prototype that renders the design files, and the sources (templates, `flow_logic.js`, `theme.js`, sample data). It is a reference only: the sample results in it are hand-made, and the app is rebuilt in React.
+
+**2026-12-09 · Contrast bands follow the design: High from ΔL 0.30.**
+The approved prototype and card use High ≥ 0.30, Balanced 0.15–0.30, Soft < 0.15, while `styling-rules.md` R2 said 0.35. Both were heuristics, and the bands are equal peers, so the cut-off changes labels and the See-all filter, not the ranking. One definition now serves the engine, the filter and the card: 0.30. Also from the design: the colour picker offers `colors` and `rareColors` on every path (`guidedColors()` is renamed `pickerColors()`), and the occasion comes from one of twelve events, listed in `styling-rules.md`.
+
+**2026-12-09 · Formality allows one level of give (owner decision).**
+The design's step 3 blocked pieces sharing no formality level, while R7 allowed pieces one level apart. That would have blocked ordinary outfits such as an ecru tee, indigo jeans and espresso loafers, or a tee at dinner (YouGov: about half count a plain tee as smart casual). The owner chose the looser test: pieces two or more levels apart conflict, and a piece conflicts with an event only when its range misses the occasion's window (target ± 1). Near misses are allowed and ranked lower. Step 3 keeps the design's look and wording. Also, N6 now applies only to dress shoes: sneakers with dark tailoring are left to the vetoes and the D10 penalties.
+
+**2026-12-09 · The agent commits and opens pull requests; the owner merges.**
+Committing by hand cost the owner time for little gain: the tests and CI check behaviour, and his real need is being able to explain the project, which is better served by per-session summaries, a deep read of the modules he'll talk about, and a walkthrough before applying. Each session now gets a short-lived branch and a pull request whose description is the review. Commits carry the `Co-Authored-By: Claude` trailer, matching the README's openness about how the app was built. A permanent `dev` branch was considered and rejected: it either grows one unreadable PR or drifts from `main`.

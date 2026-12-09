@@ -1,130 +1,473 @@
 # Styling rules (the engine's source of truth)
 
-Menswear colour "rules" are **conventions, not science**. Every rule below carries a label:
+Rewritten 2026-12-08 from `docs/reports/Menswear catalogue and pairing rules.md`, with owner decisions D1–D16 (see `docs/decisions.md`).
 
-- **Consensus**: most reputable sources agree.
-- **One school**: a real position, but sources disagree. The engine exposes it as a style choice or a tag, never as truth.
-- **Product heuristic**: a number or threshold *we* chose to turn a convention into code. It is ours, not a source's; tune it with golden tests.
+Menswear colour "rules" are **conventions, not science**. The strongest sources explain them mainly through **formality codes** (black shoes read business, brown reads country, warm colours read relaxed) and **intensity harmony** (pieces of similar saturation sit well together), with hue relationships a distant third. Every rule below carries a label:
 
-**Rule for agents:** do not add, remove or reword a styling rule unless it is backed by a source added to the Sources list. Thresholds may be tuned, but only with golden tests (see CLAUDE.md → Testing).
+- **Consensus:** two or more independent reputable sources agree.
+- **One school:** a named source or camp holds it and others dispute it. The engine exposes it as a style option, a tag or a score, never as truth.
+- **Heuristic:** a number or threshold *we* chose to turn a convention into code. It is ours, not a source's.
 
-All ΔL values are OKLCH lightness differences (0–1 scale). "Chromatic" means C ≥ 0.02.
+**Rules for agents**
+- Don't add, remove or reword a rule unless it is backed by a source in the Sources list.
+- Thresholds may be tuned, but only together with the golden fixtures and ranking tests at the end of this file.
+- Sources marked *(excerpt)* were read only as search-engine extracts, because the site blocked automated reads. Their wording is unverified until someone reads the page in a browser. Don't quote them in UI copy until then.
+
+## Terms
+
+| Term | Meaning |
+|---|---|
+| L, C, h | OKLCH lightness (0–1), chroma and hue of a library colour |
+| ΔL | Absolute difference in L |
+| ΔE | `deltaEOK`, the distance in OKLab |
+| Chromatic | C ≥ 0.02. Anything less is achromatic (white, the greys, black). |
+| Hue family | Chromatic colours whose hues are within 25° of each other. All achromatic colours form one family. |
+| Clothing | The filled top, bottom and layer slots. A suit fills two slots and counts twice. Footwear is not clothing. |
+| Dark tailoring | `wool-trousers` or `suit` in a colour with L < 0.40 |
+| Brown shoe | Footwear in tan, snuff, cognac, tobacco, chocolate or espresso |
+| Dark brown | Chocolate or espresso |
+| Gate | The find and whole-outfit paths never suggest an outfit that fails it. The check path reports it, with a fix. |
+| Score | Adds to or subtracts from the outfit's score (weights below) |
+
+Every threshold was re-tuned on 2026-12-08 against the new 48-colour library. The values each threshold was checked against are noted with it.
 
 ---
 
-## R1 · Neutral anchoring: Consensus
-Neutrals carry an outfit; colour goes on fewer, smaller pieces. Menswear neutrals include navy, grey, brown, khaki and olive as well as black and white, and the boldest colour should be the smallest piece. A common proportion guide is roughly 60/30/10.
-Sources: Real Men Real Style; Sartorial Lab.
-**Engine:** at least 2 of the visible clothing garments (top, bottom, layer if present) have role `neutral`. At most 1 garment has role `accent`. The accent may not sit on the largest-area slot (bottom, or layer when present) unless it is a dark accent (`DARK_ACCENTS`).
+## R1 · Neutral anchoring: Consensus core, heuristic counts
+Neutrals carry an outfit; colour goes on fewer, smaller pieces. Menswear neutrals include navy, grey, brown, khaki and olive as well as black and white. Let one colour predominate.
+Sources: Real Men Real Style; Derek Guy (MR PORTER *(excerpt)*); Permanent Style 2018 *(excerpt)*; MR PORTER bold colour *(excerpt)*.
+**Engine:**
+- **Gate:** at most one `accent` among clothing.
+- **Gate:** at least *n − 1* of the *n* clothing slots are `neutral`. Pastels (`soft-accent`: pale pink, lavender) count as neither a neutral nor the accent (D1), so "pale pink shirt + grey trousers" passes.
+- **Score:** an accent on the largest-area slot (the bottom, or the layer when present) is penalised unless it is a dark accent (`DARK_ACCENTS`).
+- *Re-tuned:* the old count was "at least 2 neutrals", which failed every accent shirt worn with neutral trousers, including the owner's coral-shirt example.
+- The 60/30/10 proportion was removed (D14). It comes from interior decorating (Livingetc), not menswear.
 
-## R2 · Lightness contrast: Consensus that contrast is the default; thresholds are a Product heuristic
-Pair a light piece with a mid or dark one (light top, dark bottom, or the reverse). High contrast (navy with beige, charcoal with cream) reads crisp; low contrast (navy with charcoal, beige with olive) reads soft.
-Sources: Effortless Gent; Selected Homme; Stedford.
-**Engine:** classify top vs bottom by ΔL:
-- `ΔL ≥ 0.35` → **High Contrast**
-- `0.15 ≤ ΔL < 0.35` → **Balanced**
-- `ΔL < 0.15` → **Tonal**, allowed only when R4's conditions hold.
+## R2 · Lightness contrast: One school; High, Balanced and Soft are peers
+Pairing a light piece with a dark one reads crisp; low contrast reads soft. Sources treat this as taste (and, for Flusser, complexion), not quality.
+Sources: Effortless Gent; Flusser via a review (secondary); Permanent Style 2025 *(excerpt)*.
+**Engine (heuristic):** classify the top against the bottom by ΔL:
+- `ΔL ≥ 0.30` → **High contrast**
+- `0.15 ≤ ΔL < 0.30` → **Balanced**
+- `ΔL < 0.15` → **Soft**. A Soft outfit is named *Tonal* only when R4 holds.
+- **Score:** a Soft pair with `ΔE < 0.08` is penalised, because the pieces blur into one block. Checked against: ecru/stone 0.052 and navy/indigo 0.049 are penalised; pale pink/light grey 0.091 and coral/sand 0.127 pass.
+- *Re-tuned:* the old rule allowed `ΔL < 0.15` only as Tonal, which rejected coral shirt + sand trousers (ΔL 0.079, but clearly different colours).
 
-## R3 · Warm vs cool: One school (sources disagree)
-One view says to keep undertones all warm or all cool. Another says a warm/cool contrast (grey suit with brown shoes, navy with brown) is what makes an outfit interesting.
-Sources: The VOU (match undertones); Mille885 and Real Men Real Style (navy + brown is a safe pairing).
-**Engine (default):** allow one warm/cool crossing when one side has temperature `neutral` or role `neutral`. Penalise two **chromatic accents** of opposite temperature. Offer a *Temperature-matched* style toggle that forbids crossings, for the stricter school.
+## R3 · Temperature: formality signal by default; matching is opt-in
+Permanent Style treats outfit temperature as a formality signal, not a clash. Navy with brown shoes is accepted by Derek Guy and many others. "Match undertones" rests on one retailer blog.
+Sources: Permanent Style 2018 *(excerpt)*; Derek Guy on X; The VOU (match undertones; retailer).
+**Engine:**
+- Default: no temperature rule. Temperature feeds R7 through N9.
+- **Option, Temperature-matched** (off by default; labelled *weakly sourced*): penalise two chromatic accents of opposite temperature, and any warm/cool crossing where neither side is neutral.
 
-## R4 · Tonal / monochrome stacking: One school (sources disagree)
-Some advise beginners to avoid tonal outfits as an advanced concept. Others recommend a light, medium and dark version of one colour ("quiet luxury").
-Sources: Effortless Gent (advanced, avoid early); Sartorial Lab and Linen Trail (endorse). Selected Homme warns tonal looks can collapse into one flat block.
-**Engine:** tonal is a named strategy (*Tonal Earth*, *Tonal Navy*). Its lightest and darkest garments must span `ΔL ≥ 0.25`, and chromatic garments must stay within a 25° hue spread.
+## R4 · Tonal dressing: Consensus that it is legitimate; one school on beginners
+Permanent Style publishes tonal outfit studies, and Flusser prescribes tonal dressing for low-contrast colouring. Some guides call it advanced. Solid colours can't show the texture tonal outfits rely on, so a clear lightness step matters more.
+Sources: Permanent Style *(excerpt)*; Flusser (secondary); Effortless Gent; Selected Homme (warns of flat blocks).
+**Engine (heuristic):** an outfit is **Tonal** when its chromatic clothing sits in one hue family and its clothing spans `ΔL ≥ 0.25` from lightest to darkest. Tonal is an equal peer of the other strategies (D9). Within one strategy, ties prefer non-tonal.
 
-## R5 · Denim as a neutral: Consensus; double denim is One school
-Denim behaves like a neutral and pairs with neutrals, navy and khaki. Double denim is contested: some say dark shades work well together, others say avoid it.
-Sources: Sartorial Lab; FashionBeans (for); Ape to Gentleman (against, with stonewash).
-**Engine:** role `denim` counts as neutral for R1. Denim-on-denim is allowed only with `ΔL ≥ 0.20` between the pieces, and is tagged **Double Denim**.
+## R5 · Denim: Consensus as a neutral; double denim is endorsed by one strong school
+Denim behaves like a neutral. Permanent Style has a dedicated double-denim guide and wears light-on-light denim; others say avoid it.
+Sources: Sartorial Lab; FashionBeans; Permanent Style 2024 and 2025 *(excerpt)*; Ape to Gentleman (against, with stonewash).
+**Engine:**
+- Role `denim` counts as neutral for R1.
+- **Gate:** two different clothing pieces in denim colours need `ΔL ≥ 0.15` between them; the outfit is tagged **Double denim**. Checked against: light wash/mid wash 0.192 and mid wash/indigo 0.164 pass; mid wash/dark wash 0.108 fails.
+- *Re-tuned* from 0.20, which failed mid wash over indigo, one library step apart.
 
-## R6 · Colour-wheel pairings to avoid: Consensus on muting; the list is a Product heuristic
-Standard colour wheels show oversaturated hues, not the muted tones real menswear uses. Complementary schemes work in menswear when muted (navy + brown, grey + burgundy). Black can look cheap against bright colours (one school).
-Sources: Westwood Hart; Real Men Real Style; Sartorial Lab (black + brights).
-**Engine (avoid in Guided Mode):**
-- (a) two chromatic garments of complementary hue (Δh 150–210°) at similar area;
-- (b) three chromatic garments;
-- (c) two accents;
-- (d) an accent with C > 0.14 on the largest garment (no v1 library colour exceeds 0.13; keep the check for custom colours).
+## R6 · Hue and intensity: Consensus on muting; the list is heuristic
+Colour-wheel schemes work in menswear only when muted (navy + brown, grey + burgundy).
+Sources: Westwood Hart; Real Men Real Style.
+**Engine:**
+- **Gate:** three chromatic accents (b).
+- **Gate:** two accents (c). This is the same as R1's gate.
+- **Score:** two chromatic clothing garments of complementary hue (Δh 150–210°) at similar area (a).
+- The old clause (d), "accent with C > 0.14 on the largest garment", is replaced by N10.
 
-Soft penalty: black with an accent of C > 0.10.
-
-## R7 · Formality compatibility: Product heuristic
-Every pair of garments must have overlapping formality ranges, or ranges within 1 step. Outfit formality is the median of the chosen points, nudged by colour `formalityBias` (black and indigo rinse push up; light wash and pastels push down). Shoe colour sets formality, from black at the top through dark brown, burgundy, mid-brown and tan, down to suede and white trainers (wdrobe guide; one source).
+## R7 · Formality: Consensus on the order; heuristic numbers
+Shoe formality runs black > dark brown > cordovan > … > tan, and calf > suede > canvas. The order of garments (suit > sport coat > odd jacket; Oxford > Derby > loafer > sneaker) is consensus. Navy suits take black Oxfords because that was the uniform of London businessmen.
+Sources: Bespoke Unit; Art of Manliness; Put This On; Gentleman's Gazette; Derek Guy on X.
+**Engine:**
+- Each garment's range comes from `garments.ts`. A colour outside `peakColors` tops out at `max − 1`.
+- **Gate (`formality-gap`):** every pair of pieces must have overlapping ranges, or ranges one level apart. Two or more levels apart is blocked. *Owner decision 2026-12-09:* one level of give, so an ecru tee with indigo jeans and espresso loafers is allowed.
+- Outfit formality = the median of each piece's level nearest the occasion's target (with no target, nearest the median of the pieces' midpoints). Gates read this *base* level. Scores read it *nudged* by half the mean `formalityBias` (±0.5 at most), clamped to 1–5.
+- The event's occasion (below) gates and scores against it.
 
 ## R8 · Darker trousers → darker shoes: Consensus
-The darker the trousers, the darker the shoes: chocolate or mahogany with navy or raw denim; tan or caramel with beige and khaki. Tan shoes don't suit anything darker than mid grey.
-Sources: Ape to Gentleman; Caprice Bespoke.
-**Engine:** require `L(shoe) ≤ L(trouser) + 0.10`, except white or ecru sneakers (casual exception).
+Shoes "should be darker than the trousers really". Choose brown shoes darker than the suit. Tan or caramel with beige and khaki.
+Sources: Permanent Style 2011 *(excerpt)*; Gentleman's Gazette; Ape to Gentleman.
+**Engine (score; the hard case is N6):**
+- Penalise `L(shoe) − L(bottom) > 0.13`, growing with the excess. Sneakers in white, ecru or light grey are exempt (casual exception).
+- Checked against: navy/chocolate 0.107 and navy/oxblood 0.128 pass; charcoal/cognac 0.135 is penalised.
+- *Re-tuned* from 0.10, which failed navy + chocolate, a canon pairing.
+- **One school** (Permanent Style 2025 *(excerpt)*): with pale trousers, shoes a shade lighter than the trousers are fine. That is already covered, since nothing in the library is lighter than cream.
 
-## R9 · Black trousers → black shoes: One school (sources disagree)
-Strict view: no brown with black tailored trousers. Looser view: dark brown works in casual outfits.
-Sources: Ape to Gentleman (strict); Sartoro and Julius Marlow (allow dark brown casually).
-**Engine:** at formality ≥ 4, black bottoms take black or oxblood shoes only. At ≤ 3, dark brown (espresso, tobacco) is allowed and tagged.
+## R9 · Black trousers and black suits
+- **Consensus:** no brown shoes with a black suit or black tailored trousers. (Gentleman's Gazette; Ape to Gentleman.) **Gate.**
+- **One school:** dark brown with black *casual* trousers or jeans. (Gentleman's Gazette allows it; Gentleman's Journal doesn't.) Allowed and tagged.
+- Oxblood with black is soft-penalised ("too severe", Ape to Gentleman; D4).
 
-## R10 · Khaki/olive with black shoes: One school (strong)
-Black is the strongest "avoid" with tan, khaki and earth tones.
-Source: Sartoro.
-**Engine:** heavy penalty in Guided Mode; allowed in Custom Mode with a note.
+## R10 · Khaki, stone and olive with black shoes: a formality mismatch (one school, medium weight)
+No authority calls it a colour clash. Black shoes read business; khaki, stone and olive read country or casual. Ape to Gentleman calls black with beige chinos "too much of a contrast"; Gentleman's Gazette bans black shoes from smart casual as "too formal".
+**Engine:** score penalty (medium) for black smooth leather with a bottom in khaki, stone, sand, olive or moss.
 
-## R11 · Navy flexibility and the oxblood bridge
-- **Navy is the most flexible** (Consensus): it takes dark brown, cognac, oxblood and black. Sources: Sartoro; Julius Marlow; Mille885.
-- **Oxblood as a bridge shoe** (One school): underused, works with navy, charcoal and greys. Source: Caprice Bespoke.
+## R11 · Navy is the most flexible colour: Consensus, with one-school edges
+- **Consensus:** navy takes black and dark brown. (Permanent Style; Derek Guy; Sartoro; Julius Marlow.)
+- **One school:** mid brown (tobacco) with navy.
+- **One school:** oxblood with navy and with indigo denim (Ape to Gentleman: "excellent, go-to"; Gentleman's Gazette "cordovan"). It is soft-penalised with light grey (Ape to Gentleman; Bespoke Unit disagrees).
+- **Avoid:** tan with a navy suit; it "has never been considered traditional or in good taste" (Derek Guy). Enforced by N6.
+- The "oxblood bridge" and the *Navy Bridge* strategy are dropped (D4): no authority supports them.
+- **Navy at level 5 (D16):** black ≈ dark brown, broken by the shoe-school option; oxblood next; cognac last.
 
-**Engine:** small positive score for these pairings; powers the *Navy Bridge* strategy.
+## R12 · Layer separation: Consensus core
+Navy odd trousers "too easily look like one half of a suit"; "make it obvious that top and bottom are separated".
+Sources: Permanent Style 2014 *(excerpt)*; Gentleman's Gazette (Spezzato).
+**Engine (score):**
+- The layer reads as its own plane: `ΔL(layer, top) ≥ 0.12`. Otherwise the outfit is penalised, unless it is Tonal (R4).
+- The odd-jacket and trouser relationship is N3. With the suit now a single garment, no "suit-like near match" ever passes for odd pieces.
 
-## R12 · Outer layer separation: Product heuristic (informed by Stedford's three-zone idea)
-- The layer must read as a separate plane: `ΔL(layer, top) ≥ 0.12`, or tag the outfit Tonal if the hue families match.
-- The layer and bottom should either contrast (`ΔL ≥ 0.15`) or near-match (`ΔL < 0.05` and `Δh < 15°`, a suit-like read).
-- Penalise the "almost matching" band (`0.05–0.15` in the same hue family).
+## R13 · Accent on the layer: Heuristic
+Outerwear defaults are neutral (navy, brown, olive; Permanent Style's coat capsule *(excerpt)*), and a layer is visually large.
+**Engine (score):** an accent may sit on the layer only if top and bottom are neutral or soft-accent.
 
-## R13 · Accent on the layer: Product heuristic (loosely from R1)
-An accent colour may sit on the layer only if top and bottom are both neutral, because a layer is visually large.
+## R14 · Garment vetoes and the high-low whitelist: Heuristic, with sourced entries
+Garment-combination vetoes live in `src/data/garments.ts` (`VETOES`), each with its own label:
+- tailored jacket + athletic piece (consensus: Gentleman's Gazette)
+- dress shoe + sweatpants
+- suit + canvas sneaker (consensus: Gentleman's Gazette, The Rake)
+- suit + leather sneaker (one school; D10)
+- Oxford + jeans (one school)
+- Oxford + shorts
+- overcoat over full athleisure
+- the three-way spread
 
-## R14 · Vetoes and the high-low whitelist: Product heuristic
-Hard vetoes and the explicit **high-low** whitelist (blazer + jeans + leather sneaker; one school, widely shown) live in `src/data/garments.ts`. Guided Mode never produces a vetoed outfit. Custom Mode allows it with an informational note.
+They are gates. The **high-low** whitelist (unstructured blazer + jeans or chinos + leather sneaker) gets the canon bonus.
 
 ---
 
-## Strategies (what Guided Mode generates)
-| id | Name shown | Core conditions |
+## N1 · Shirt lighter than jacket in tailoring: Consensus
+Sources: Gentleman's Gazette (business attire); Derek Guy; Flusser (unverified scan).
+**Engine (score, formality ≥ 4):** `L(top) − L(layer) ≥ 0.20` when the layer is tailored. Checked against: light blue/camel 0.232 passes; sky blue/mid grey 0.189 and pale pink/light grey 0.082 are penalised. *Re-tuned* from 0.25, which failed light blue under camel.
+
+## N2 · The business-formal template: Consensus (black or dark brown shoes); one school (mid brown)
+At level 5: a navy, charcoal or mid-grey suit, a white or light-blue shirt, and black or dark-brown smooth shoes. Derek Guy: "This is the only correct answer".
+Sources: Gentleman's Gazette (dress code primer); Derek Guy on X.
+**Engine:** at level 5, outfits matching the template get the canon bonus. Pale pink and cream shirts are allowed (`peakColors`) but don't get the bonus.
+
+## N3 · An odd jacket must not match its trousers: Consensus
+Sources: Permanent Style 2014 and 2016 *(excerpt)*; Gentleman's Gazette (Spezzato); Bond Suits.
+**Engine (score):**
+- A non-suit tailored layer and the bottom need `ΔL ≥ 0.12` or different hue families.
+- In the same hue family they need `ΔL ≥ 0.20`.
+- Checked against: navy jacket/charcoal trousers pass (different families); camel/khaki (0.096, same family) is penalised.
+
+## N4 · A dark jacket over lighter trousers is easier: One school
+Derek Guy is for it; Permanent Style 2025 *(excerpt)* argues the reverse works too.
+**Engine:** a small bonus when `L(layer) < L(bottom)`. No penalty for the reverse.
+
+## N5 · Grey is the universal odd trouser: Consensus, with a conflict
+Permanent Style ranks mid grey, light grey and charcoal first *(excerpt)*; an older Permanent Style ranking put cream first.
+**Engine:** a versatility bonus for grey bottoms under a non-grey odd jacket. Cream gets half of it.
+
+## N6 · No tan or light shoes with dark tailoring: Consensus
+"Tan shoes look cheap with dark suits" (Permanent Style); "tan should be avoided at all costs" with a navy suit (MR PORTER *(excerpt)*); Derek Guy.
+**Engine (gate):** with dark tailoring (L < 0.40), a dress shoe needs `L ≤ 0.42`. When the outfit's base level is 4 or below, mid brown up to `L ≤ 0.48` is allowed as one school. Sneakers are left to the vetoes and D10 scores.
+- Checked against: navy + chocolate (0.395) and navy + oxblood (0.416) pass; tobacco (0.468) passes only at ≤ 4; cognac (0.522) and tan (0.592) always fail.
+
+## N7 · Charcoal and black take black shoes: One school (English); brown with mid and light grey is consensus
+Permanent Style: charcoal "demands black calf" *(excerpt)*. Gentleman's Gazette accepts dark brown "with reddish or burgundy undertones" with charcoal.
+**Engine:** the **shoe-school option** (D2):
+- **Continental** (default):
+  - charcoal: black ≈ dark brown;
+  - navy at level 5: dark brown first.
+- **English:**
+  - charcoal: black first, brown penalised;
+  - navy at level 5: black first.
+- Either way, mid and light grey take brown first (consensus).
+
+## N8 · Suede sits below smooth calf: Consensus (mostly retailer, plus Bespoke Unit)
+Suede is "inherently more casual" (Bespoke Unit). A dark suede chukka suits business casual.
+**Engine:** encoded in data. The suede garments top out at 4, and only dark suede (L < 0.50) reaches 4 (`peakColors`). Light suede caps at 3.
+
+## N9 · Outfit temperature tracks formality: single author (Permanent Style *(excerpt)*), uncontested
+Warm and chromatic colours read relaxed; dark, cool colours read formal.
+**Engine:** encoded in `formalityBias` (+1 for dark, low-chroma suiting colours; −1 for colours sources place in casual garments). Used by R7.
+
+## N10 · Intensity harmony: Consensus (Derek Guy and Gentleman's Gazette, independently)
+"When everything has a similar intensity, the colours feel right with each other, even if they contrast." Black and brown work when they "harmonize in terms of intensity and formality".
+**Engine (score):** the chroma spread among chromatic clothing: ≤ 0.07 earns a bonus; > 0.10 is penalised.
+
+---
+
+## Gates beyond `VETOES`
+Implemented in `src/engine/gates.ts`; each `VETOES` entry is the gate `veto:<id>`.
+| id | Fires on | Label |
 |---|---|---|
-| `high-contrast-anchor` | High-Contrast Neutral Anchor | R1, R2 High Contrast |
-| `balanced-neutral` | Balanced Neutral | R1, R2 Balanced |
-| `tonal` | Tonal Earth / Tonal Navy / Tonal Grey (named by family) | R4 |
-| `navy-bridge` | Navy Bridge | navy present + R11 shoe |
+| `brown-with-black-tailoring` | black suit or black wool trousers + brown shoe | Consensus (R9) |
+| `light-shoe-dark-tailoring` | N6 | Consensus |
+| `two-accents` | R1, R6c | Heuristic |
+| `three-accents` | three accent or soft-accent clothing slots (R6b) | Heuristic |
+| `double-denim-gap` | R5 | Heuristic |
+| `formality-gap` | R7: two pieces two or more levels apart | Heuristic |
+| `outside-event` | R7: a piece whose range doesn't reach the occasion's window | Heuristic |
+| `too-few-neutrals` | R1 | Heuristic |
+| `custom-only-colour` | a garment in one of its `customOnlyColors` (never suggested, and not offered in the v1 picker) | Heuristic |
+
+## Contested pairings (D10)
+- **Suit + leather sneaker:** never suggested (veto); the check path names both schools.
+- **Structured sport coat + sneaker:** score penalty. Gentleman's Gazette allows dress sneakers only with an unstructured jacket.
+- **Pique polo under a blazer:** score penalty. Gentleman's Gazette bans it; Men's Wearhouse allows a knit polo.
+- **Black shoes at smart casual (level 3):** soft penalty (Gentleman's Gazette, one school).
+
+## Style options
+| Option | Values | Default | Affects |
+|---|---|---|---|
+| Shoe school | Continental, English | Continental | N7, R11 navy at level 5 |
+| Temperature-matched | off, on | off | R3 (labelled *weakly sourced*) |
+
+---
+
+## Occasion
+Each event the user picks maps to an occasion, and each occasion to a formality level. The middle of the scale is genuinely fuzzy: Wikipedia calls smart casual "ambiguously defined", and Emily Post calls business casual "pretty ambiguous" *(excerpt)*. So each occasion accepts a window.
+
+| Occasion | Target | Accepts | Notes |
+|---|---|---|---|
+| Lounge | 1 | 1–2 | No dress shoes (veto) |
+| Casual | 2 | 1–3 | White sneakers rank high; loafers allowed at the top edge |
+| Smart casual | 3 | 2–4 | Jeans allowed but rank below chinos; black leather shoes soft-penalised |
+| Business casual | 4 | 3–5 | No tees, sneakers or shorts; dark jeans only as a low-ranked fringe; a full suit ranks below separates (YouGov: 59% say a suit and tie isn't smart casual) |
+| Business formal | 5 | 4–5 | Suit in navy, charcoal or mid grey; white or light-blue shirt first; black or dark-brown smooth shoes; no cognac with charcoal |
+| Any | — | 1–5 | No occasion term; the outfit is ranked on everything else |
+
+**Events** (from the approved design; product mapping, not sourced):
+
+| Group | Event | Occasion |
+|---|---|---|
+| Work | Everyday office | Business casual |
+| Work | Client meeting | Business formal |
+| Work | Job interview | Business formal |
+| Work | Relaxed workplace | Smart casual |
+| Social | Wedding guest | Business formal |
+| Social | Evening party | Business casual |
+| Social | Dinner out | Smart casual |
+| Social | Drinks with friends | Smart casual |
+| Everyday | Family gathering | Casual |
+| Everyday | Weekend out | Casual |
+| Everyday | Travel day | Casual |
+| Everyday | At home | Lounge |
+| Or | No particular event | Any |
+
+- **Gate (`outside-event`):** every piece's range reaches into the window. Step 3 flags pieces that don't.
+- **Score:** distance from the target (weight below).
+- YouGov's smart-casual polling: chinos 95%, button-up shirt 92%, loafers 90%, jeans 74%, plain tee 53%, trainers 51%, suit and tie 38%. It informs the Smart casual notes.
+- Cocktail, black tie and white tie are above 5 and out of scope.
+
+---
+
+## Ranking (D12)
+Deterministic. The same input always gives the same order.
+1. **Gates.** Drop anything that fails a gate above or a `VETOES` entry.
+2. **Weighted score.** Add up the score terms. The canon bonus outweighs any single stylistic rule.
+3. **Tie-break.** Fixed and visible, never a hash:
+   1. non-tonal before tonal (D9);
+   2. darker shoe first;
+   3. common colours before rare;
+   4. library order of slot garments, then colours, in `SLOTS` order.
+
+### Canon (bonus per pair present)
+Sources say "navy and grey are the kings of colour", "navy blazer and grey trousers is the classic separates outfit", and a shirt wardrobe should "revolve around basic whites and light blues". *(Permanent Style 2013 and 2016 (excerpt); Put This On.)*
+
+| Canon pair | Basis |
+|---|---|
+| Navy tailored layer + grey bottom (light, mid or charcoal) | Permanent Style |
+| White or light-blue shirt (dress shirt or OCBD) + navy or grey tailoring | Put This On; Gentleman's Gazette |
+| Navy bottom or suit + black or dark-brown shoe | Permanent Style; Derek Guy |
+| Mid- or light-grey bottom or suit + mid or dark brown shoe (tobacco, chocolate, espresso) | Permanent Style 2009 *(excerpt)* |
+| Charcoal bottom or suit + black shoe | Permanent Style 2010 *(excerpt)* |
+| Khaki, stone or sand bottom + tan, cognac or tobacco shoe | Ape to Gentleman |
+| Indigo or dark-wash jeans + dark-brown or oxblood loafer, or a white leather sneaker | Ape to Gentleman |
+| The N2 business-formal template at level 5 | Gentleman's Gazette; Derek Guy |
+| Whitelisted high-low | R14 |
+
+### Initial weights (heuristic; tune only with the tests below)
+These are starting values. They have not yet been run against the golden fixtures and ranking tests; the engine session that implements scoring tunes them until every test passes, and records the final values here.
+
+| Term | Weight |
+|---|---|
+| Canon pair | +4 each, capped at +8 |
+| Versatility (common colour in its garment) | +1 per slot |
+| Restraint (no accent at all) | +1 |
+| N10 intensity harmony | +1 / −2 |
+| Occasion distance | −2 per step from target |
+| R1 accent on largest slot | −3 |
+| R2 Soft blur | −2 |
+| R3 (Temperature-matched only) | −2 |
+| R6a complementary | −2 |
+| R8 lighter shoe | −1 per 0.05 of excess |
+| R9 oxblood with black | −1 |
+| R10 black shoe with country colours | −3 |
+| R11 oxblood with light grey | −1 |
+| R12, N1, N3 separation | −2 each |
+| R13 accent layer | −2 |
+| N4 dark over light | +0.5 |
+| N5 grey odd trouser | +1 (cream +0.5) |
+| N7 English: brown with charcoal | −2 |
+| Rare colour | −0.5 per piece |
+| Contested pairing (D10) | −2 (black shoes at smart casual −1) |
+| Suit at level 4 | −1 |
+
+---
+
+## Strategies (names for ranked outfits, and diversity groups)
+| id | Name shown | Condition |
+|---|---|---|
+| `business-classic` | Business Classic | N2 template |
+| `high-contrast` | High Contrast | R2 High |
+| `balanced` | Balanced Neutrals | R2 Balanced |
+| `soft-contrast` | Soft Contrast | R2 Soft, not Tonal |
+| `tonal` | Tonal Navy / Tonal Earth / Tonal Grey (named by family) | R4 |
 | `high-low` | Smart Casual High-Low | R14 whitelist |
-| `denim-anchor` | Denim Anchor | R5 denim bottom, neutral top |
+| `denim-anchor` | Denim Anchor | denim bottom with a neutral top |
+| `colour-pop` | Colour Pop | exactly one accent, everything else neutral |
 
-**Explanations:** one italic sentence per outfit, built from a template plus the top 1–2 scoring rules, always naming colours by library name. For example:
-- *High-Contrast Neutral Anchor:* "Light ecru over dark indigo; the espresso loafers keep darker trousers with darker shoes."
+An outfit takes the first matching strategy in this order. The top pick is labelled **The Classic Choice** when it holds a canon pair; alternatives are described as bolder or softer, not worse.
+
+**Explanations.** One sentence per outfit: a template plus the top one or two scoring terms, naming colours by library name and, where it helps, giving the reason in the sources' own terms. Examples:
+- *Business Classic:* "A charcoal suit with a light-blue shirt and black Oxfords: the city uniform, with the shirt well lighter than the jacket."
+- *Colour Pop:* "The coral shirt is the only colour; sand wool trousers and chocolate derbies keep everything around it quiet."
 - *Tonal Earth:* "Stone, camel and tobacco step down in lightness, so the look reads as one warm family without going flat."
-- *Navy Bridge:* "Navy sits happily with both cool greys and warm browns, so the cognac loafers add warmth without a clash."
+- *Denim Anchor:* "Indigo jeans work like a neutral; espresso loafers are darker than the denim, as they should be."
 
-## Golden fixtures (seed list; extend over time)
-Good (must score above threshold): navy blazer + white OCBD + mid-wash jeans + white sneakers · ecru tee + indigo-rinse jeans + espresso loafers · oxford-blue OCBD + khaki chinos + cognac loafers · charcoal knit + stone chinos + oxblood loafers.
-Bad (must be vetoed or score below threshold): khaki chinos + black loafers (R10) · burgundy chinos + rust tee (R6c) · stone chinos + black loafers + chore jacket in black (R10, R12) · mustard tee + forest chinos + oxblood loafers (R6b, R6c) · blazer over athletic shorts (veto; stretch garment).
+---
+
+## Golden fixtures
+**Good** (must pass every gate and score above the threshold):
+1. Navy unstructured blazer + white OCBD + mid-wash jeans + white leather sneakers
+2. Ecru tee + indigo-rinse jeans + espresso penny loafers
+3. Light-blue OCBD + khaki chinos + cognac penny loafers
+4. Charcoal crewneck + stone chinos + oxblood penny loafers
+5. Navy suit + white dress shirt + black Oxfords (level 5)
+6. Charcoal suit + light-blue dress shirt + black Oxfords (level 5)
+7. Coral dress shirt + sand wool trousers + chocolate Derbies (level 4: the owner's example)
+8. Pale-pink dress shirt + mid-grey wool trousers + espresso Derbies (D1)
+9. Mid-wash denim jacket + white tee + indigo jeans + white canvas sneakers (double denim)
+
+**Bad** (must fail a gate or score below the threshold):
+1. Khaki chinos + black penny loafers (R10)
+2. Burgundy chinos + rust tee (two accents)
+3. Stone chinos + black loafers + black chore jacket (R10, R12)
+4. Mustard tee + forest chinos + oxblood loafers (two accents)
+5. Sport coat over sweatpants (veto)
+6. Navy suit + white dress shirt + cognac Oxfords (N6)
+7. Black suit + white dress shirt + espresso Oxfords (black-suit gates)
+8. Mid-wash denim jacket + mid-wash jeans (R5)
+9. Navy suit + canvas sneakers (veto)
+
+## Ranking tests ("A must rank above B")
+Inference assembled from sourced pieces. Default options (Continental, Temperature-matched off) unless stated.
+
+| # | Fixed input | Required order |
+|---|---|---|
+| 1 | Coral dress shirt, level 4, choose bottom | navy wool > mid-grey wool > stone chinos > olive chinos |
+| 2 | White OCBD, level 4, choose bottom | mid-grey ≈ navy wool > stone chinos > olive chinos > burgundy chinos |
+| 3 | Mid-grey wool trousers, level 4, choose shoes | espresso Derby > oxblood Derby ≈ black Derby > cognac loafer |
+| 4 | Charcoal wool trousers, level 5, choose shoes | black > espresso > oxblood > cognac (cognac gated) |
+| 5 | Navy wool trousers, level 4, choose shoes | espresso > oxblood > black > cognac (cognac gated); English: black > espresso |
+| 6 | Khaki chinos, level 3, choose shoes | cognac or tobacco loafer > espresso loafer > white sneaker > black loafer |
+| 7 | Indigo jeans, level 3, choose shoes | espresso or oxblood loafer ≈ white leather sneaker > cognac loafer > black loafer |
+| 8 | Navy sport coat + white OCBD, level 4, choose bottom | mid-grey > charcoal ≈ stone > navy |
+| 9 | Light-blue OCBD + espresso loafers, choose bottom | navy chinos > burgundy chinos |
+| 10 | Level 4 | OCBD + wool trousers + Derby > OCBD + jeans + loafer |
+
+"≈" means within 0.5 points; the test asserts that both rank above the next item.
+
+---
+
+## Excluded conventions (recorded so nobody re-adds them as rules)
+| Convention | Why it's out | Colour-only stand-in |
+|---|---|---|
+| Complexion-matched contrast (Flusser) | v1 doesn't personalise | The user picks the contrast they like from the alternatives |
+| Skin-tone flattery | Same | — |
+| Time of day (light grey suits by day; Derek Guy) | No context input | — |
+| Leather sheen, texture and pattern | Solid colours only | Larger ΔL requirements |
+| "No brown in town" | Dated by consensus (Gentleman's Gazette: gone by the 1950s), though still alive in parts of the City (Telegraph 2019 *(excerpt)*) | The English shoe school |
+| 60/30/10 | Interior decorating (D14) | R1 counts |
 
 ---
 
 ## Sources
+**Read in full**
+- Gentleman's Gazette (publisher with a shop):
+  - https://www.gentlemansgazette.com/spezzato-how-divide-suit/
+  - https://www.gentlemansgazette.com/business-casual-men-attire/
+  - https://www.gentlemansgazette.com/dress-code-business-attire/
+  - https://www.gentlemansgazette.com/the-dress-code-primer/
+  - https://www.gentlemansgazette.com/how-to-wear-brown-shoes-boots-men/
+  - https://www.gentlemansgazette.com/smart-casual-dress-code/
+  - https://www.gentlemansgazette.com/11-bad-mens-style-rules-to-ignore/
+  - https://www.gentlemansgazette.com/must-have-dress-shirts/
+  - https://www.gentlemansgazette.com/dress-sneakers-for-men/
+  - https://www.gentlemansgazette.com/polo-shirt-guide/
+  - https://www.gentlemansgazette.com/overshirt-shacket-guide/
+- Put This On:
+  - https://putthison.com/?p=23878
+  - https://putthison.com/?p=850
+  - https://putthison.com/?p=54726
+- Ape to Gentleman:
+  - https://www.apetogentleman.com/trousers-shoes-matching/
+  - https://www.apetogentleman.com/what-to-wear-denim-jeans-colours/
+- Art of Manliness:
+  - https://www.artofmanliness.com/style/shoes/the-mens-dress-shoe-hierarchy/
+  - https://www.artofmanliness.com/style/clothing/mans-guide-overcoats/
+- Bespoke Unit: https://bespokeunit.com/shoes/formality
+- Crockett & Jones (shoemaker):
+  - https://eu.crockettandjones.com/blogs/the-article/summer-colour-dark-brown-suede
+  - https://www.crockettandjones.com/pages/material-guide
+- Drake's: https://www.drakes.com/editorial/the-right-pair-of-trousers
+- The Armoury: https://thearmoury.com/journal/building-a-basic-trouser-wardrobe
+- The Rake: https://therake.com/stories/how-to-wear-sneakers-with-tailoring/therakemagazine
+- Proper Cloth: https://propercloth.com/business-shirt-guide
+- The Modest Man: https://www.themodestman.com/dress-shirt-colors/
+- Wikipedia, Smart casual: https://en.wikipedia.org/wiki/Smart_casual
+- YouGov: https://yougov.com/en-gb/articles/47780-what-counts-as-smart-casual-for-mens-and-womens-attire
 - Real Men Real Style: https://www.realmenrealstyle.com/color-wheel-menswear/
-- Sartorial Lab: https://www.sartorialab.co.uk/styling-advice-for-men/a-guide-for-men-on-how-to-put-colours-together-in-an-outfit
+- Livingetc (60/30/10 origin): https://www.livingetc.com/advice/is-the-60-30-10-rule-outdated
+- Derek Guy on X (primary, informal):
+  - https://x.com/dieworkwear/status/1824305040523399595
+  - https://x.com/dieworkwear/status/1776110754514845856
+  - https://x.com/dieworkwear/status/1914532278103167140
+  - https://x.com/dieworkwear/status/1950404523106959480
+
+**Excerpt only (blocked; verify in a browser before quoting)**
+- Permanent Style:
+  - https://www.permanentstyle.com/2018/04/wearing-warm-and-cold-colours.html
+  - https://www.permanentstyle.com/2024/11/how-to-do-double-denim-and-mixing-rough-and-smooth.html
+  - https://www.permanentstyle.com/2025/02/a-contrasting-view-mixing-dark-trousers-and-light-tops.html
+  - https://www.permanentstyle.com/2025/10/wearing-shoes-a-shade-lighter-than-trousers.html
+  - https://www.permanentstyle.com/2011/06/five-tips-on-shoes.html
+  - https://www.permanentstyle.com/2014/03/trouser-colours-to-wear-with-odd-jackets.html
+  - https://www.permanentstyle.com/2018/04/filling-the-gaps-six-pairs-of-odd-trousers.html
+  - https://www.permanentstyle.com/2009/07/how-to-wear-brown-shoes.html
+  - https://www.permanentstyle.com/2010/09/wear-charcoal-with-black.html
+  - https://www.permanentstyle.com/2013/11/green-is-the-third-colour.html
+  - https://www.permanentstyle.com/2016/05/trousers-to-wear-with-grey-jackets-reader-question.html
+  - https://www.permanentstyle.com/2021/12/if-you-only-had-five-coats-a-capsule-collection.html
+  - https://www.permanentstyle.com/2023/09/if-you-only-had-five-shirts-a-capsule-collection
+- MR PORTER:
+  - https://www.mrporter.com/en-us/journal/fashion/derek-guy-colour-25029222
+  - https://www.mrporter.com/en-us/journal/fashion/how-to-wear-bold-colour-770058
+  - https://www.mrporter.com/journal/fashion/what-colour-shoes-should-you-wear-with-your-suit-673710
+- Emily Post: https://emilypost.com/advice/business-casual-attire-guide
+- Telegraph via PressReader: https://pressreader.com/uk/the-daily-telegraph/20190410/282260961841624
+
+**Retailer and style-blog sources** (weaker; kept where nothing better exists)
 - Effortless Gent: https://effortlessgent.com/clothing-color-combos/
+- Sartorial Lab: https://www.sartorialab.co.uk/styling-advice-for-men/a-guide-for-men-on-how-to-put-colours-together-in-an-outfit
 - Selected Homme: https://www.selectedhomme.in/blogs/styling/how-to-style-neutral-colours-like-a-pro
-- Stedford: https://stedford.com/blogs/style-guides/the-neutral-color-guide-for-men-how-to-build-an-old-money-palette
 - The VOU: https://thevou.com/blog/tonal-dressing-style-guide-men/
-- Mille885: https://mille885.com/en/blogs/blog-seo/che-scarpe-abbinare-allabito-guida-per-colore
-- Linen Trail: https://linentrail.com/blogs/the-pure-linen-journal/colour-combination-for-men
 - FashionBeans: https://www.fashionbeans.com/article/what-to-wear-with-denim/
-- Ape to Gentleman (denim): https://www.apetogentleman.com/what-to-wear-denim-jeans-colours/
-- Ape to Gentleman (trousers & shoes): https://www.apetogentleman.com/trousers-shoes-matching/
 - Westwood Hart: https://westwoodhart.com/blogs/westwood-hart/mens-fashion-color-combinations-guide-pairing-colours
-- wdrobe: https://wdrobe.app/blog/mens-outfit-color-combinations
-- Caprice Bespoke: https://capricebespoke.com/blogs/mens-style-guides-italian-elegance/matching-shoes-to-your-suit
 - Sartoro: https://sartoro.co/blogs/sartorial/how-to-match-shoes-with-pants
 - Julius Marlow: https://juliusmarlow.com.au/blogs/news/colour-coordination-for-mens-formal-shoes
+- Men's Wearhouse: https://www.menswearhouse.com/o/knit-polos-to-wear-under-a-blazer
+- Suitsupply: https://suitsupply.com/en-us/men/trousers
 
-Most of these are retailer or style-blog content, several with commercial interests. That is why every rule carries a label.
+No book was consulted directly. Flusser appears only through secondary summaries.

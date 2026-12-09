@@ -1,0 +1,60 @@
+/**
+ * Occasions and the events that map to them (docs/styling-rules.md, "Occasion").
+ *
+ * Each occasion accepts its target level ± 1 (the authorities call the middle of the scale
+ * fuzzy). The twelve events come from the approved design; their mapping to an occasion is a
+ * product decision, not a sourced rule.
+ */
+import type { Formality } from './garments';
+
+export type Occasion =
+  | 'lounge'
+  | 'casual'
+  | 'smart-casual'
+  | 'business-casual'
+  | 'business-formal'
+  | 'any';
+
+export interface OccasionDef {
+  name: string;
+  /** null for "any": no target, nothing is scored for distance. */
+  target: Formality | null;
+  window: readonly [lo: Formality, hi: Formality];
+}
+
+export const OCCASIONS: Readonly<Record<Occasion, OccasionDef>> = {
+  lounge: { name: 'Lounge', target: 1, window: [1, 2] },
+  casual: { name: 'Casual', target: 2, window: [1, 3] },
+  'smart-casual': { name: 'Smart casual', target: 3, window: [2, 4] },
+  'business-casual': { name: 'Business casual', target: 4, window: [3, 5] },
+  'business-formal': { name: 'Business formal', target: 5, window: [4, 5] },
+  any: { name: 'Any occasion', target: null, window: [1, 5] },
+};
+
+export type EventGroup = 'Work' | 'Social' | 'Everyday' | 'Or';
+
+export interface EventDef {
+  id: string;
+  name: string;
+  hint: string;
+  group: EventGroup;
+  occasion: Occasion;
+}
+
+export const EVENTS: readonly EventDef[] = [
+  { id: 'office', name: 'Everyday office', hint: 'Desk days and team meetings', group: 'Work', occasion: 'business-casual' },
+  { id: 'client', name: 'Client meeting', hint: 'Presenting, pitching, important visitors', group: 'Work', occasion: 'business-formal' },
+  { id: 'interview', name: 'Job interview', hint: 'A careful first impression', group: 'Work', occasion: 'business-formal' },
+  { id: 'creative', name: 'Relaxed workplace', hint: 'Studios, start-ups, casual offices', group: 'Work', occasion: 'smart-casual' },
+  { id: 'wedding', name: 'Wedding guest', hint: 'Ceremony and reception', group: 'Social', occasion: 'business-formal' },
+  { id: 'party', name: 'Evening party', hint: 'Cocktails, a celebration', group: 'Social', occasion: 'business-casual' },
+  { id: 'dinner', name: 'Dinner out', hint: 'A good restaurant, a date', group: 'Social', occasion: 'smart-casual' },
+  { id: 'drinks', name: 'Drinks with friends', hint: 'A bar, a casual get-together', group: 'Social', occasion: 'smart-casual' },
+  { id: 'family', name: 'Family gathering', hint: 'Lunch, birthdays, holidays', group: 'Everyday', occasion: 'casual' },
+  { id: 'weekend', name: 'Weekend out', hint: 'Errands, coffee, a walk', group: 'Everyday', occasion: 'casual' },
+  { id: 'travel', name: 'Travel day', hint: 'Airports and long journeys', group: 'Everyday', occasion: 'casual' },
+  { id: 'home', name: 'At home', hint: 'Lounging, working from the sofa', group: 'Everyday', occasion: 'lounge' },
+  { id: 'none', name: 'No particular event', hint: 'Just show me what goes together, at any level of dress', group: 'Or', occasion: 'any' },
+];
+
+export const EVENT_BY_ID: ReadonlyMap<string, EventDef> = new Map(EVENTS.map((e) => [e.id, e]));
