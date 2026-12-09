@@ -20,7 +20,7 @@ The full log, with reasons, is in `docs/decisions.md`.
 - **The outfit card is in v1:** a designed, collectible image drawn on a canvas by our own code.
 - **Static app.** No backend, no login, no paid APIs. Persistence lives in LocalStorage.
 - **Photo upload and eyedropper are stretch**, not v1.
-- **The design is approved** (2026-12-09). Build from the v2 pages of the Claude Design project, exported to `docs/design/` (screenshots, a working offline prototype and the sources); `docs/design-handoff.md` says which page specifies what. No pins, no Guided/Custom switch, no palette strip, no OKLCH values in the app.
+- **The design is approved** (2026-12-09). Build from the v2 pages of the Claude Design project, exported to `design-reference/` (screenshots, a working offline prototype and the sources). That folder is **local only and git-ignored**: a build reference, not part of the repo. `design-reference/design-handoff.md` says which page specifies what. The repo's design documentation is Storybook (§8.6). No pins, no Guided/Custom switch, no palette strip, no OKLCH values in the app.
 - **UI is design-first.** No UI work (layout, components, tokens, typography, visual styling) starts until the owner has designed and approved it in Claude Design. The agent implements approved designs; it doesn't invent UI. Logic, data, tests and infrastructure need no design.
 - **The agent commits; the owner merges.** Each session gets a short-lived branch off `main` (e.g. `session-6-scoring`). The agent commits with the `Co-Authored-By: Claude` trailer, pushes, and opens a pull request whose description says what changed and why, plus what's worth being able to explain. CI runs on the PR; the owner merges, which deploys. If the previous PR isn't merged yet, the new branch stacks on it and the PR says so. The agent never merges or pushes to `main`.
 
@@ -37,7 +37,8 @@ The full log, with reasons, is in `docs/decisions.md`.
 10. **Accessibility:** WCAG 2.2 AA; everything in §9 passes, and axe reports no violations.
 11. **Keyboard:** full keyboard operation, with a shortcut sheet behind `?`.
 12. **Responsive:** desktop-first, usable on a 360 px phone.
-13. **Shipped:** deployed, with a README case study (architecture, colour maths, ranking, accessibility, how it was built with an agent).
+13. **Design system:** Storybook documents the foundations (token roles and how each is derived from the outfit, type scale, focus ring, colour library, accessibility guarantees) and every component in every state, with axe on each story. Published at `/styleversed/storybook/`.
+14. **Shipped:** deployed, with a README case study (architecture, colour maths, ranking, accessibility, how it was built with an agent).
 
 ## 3. Not in v1 (cut list)
 Garment illustrations, 3D or photos · photo upload and colour extraction · patterns · accessories (belts, socks, ties, watches) · an `outer` slot (overcoat over a suit) · accounts and sync · back views · animation beyond colour transitions · any AI or ML feature · i18n · personalisation to skin tone or face.
@@ -55,6 +56,7 @@ Garment illustrations, 3D or photos · photo upload and colour extraction · pat
 - **Toolchain:** Node 26 LTS (`.nvmrc`), pnpm 12. **TypeScript stays below 6.1** until typescript-eslint supports TS 7. jsx-a11y 6.10.2 declares ESLint ≤ 9 but was verified on 10; its peer warning is allowed in `pnpm-workspace.yaml`.
 - **Fonts:** Fraunces (display, italic reasons), DM Sans (interface), IBM Plex Mono (ranks, tags, data). Self-host via `@fontsource/*` with `font-display: swap`. The card renderer loads the same fonts through `FontFace` before drawing.
 - **Deploy:** GitHub Pages at `/styleversed/` (Vite `base`). `.github/workflows/ci.yml` runs typecheck, lint, format check, unit tests, and e2e plus axe on every push and PR, and deploys `main` to Pages.
+- **Design system:** Storybook (React + Vite builder) with the accessibility add-on; MDX pages for the foundations. Check its support for Vite 8, React 19, TypeScript 6 and ESLint 10 before installing, and pin the version.
 - **Ask before adding any dependency** not listed here.
 
 ## 5. Repo layout
@@ -67,11 +69,14 @@ src/
   theme/         deriveTheme.ts, applyTheme.ts
   card/          layout.ts (pure: outfit → draw list), draw.ts (canvas), share.ts
   state/         store.ts, actions.ts, url.ts, persistence.ts
-  ui/            components (one folder each: Component.tsx + Component.module.css)
+  ui/            components (one folder each: Component.tsx, Component.module.css, Component.stories.tsx)
+  docs/          Storybook MDX: foundations (tokens, type, colour library, focus, accessibility)
   styles/        tokens.css, base.css, fonts.css
-docs/            styling-rules.md, decisions.md (append-only), design-handoff.md, design-prompts.md,
+docs/            styling-rules.md, decisions.md (append-only), design-prompts.md (history),
                  reports/ and research_notes/ (the catalogue research)
 tests/e2e/       Playwright specs + screenshot review script
+.storybook/      Storybook config
+design-reference/  local only, git-ignored: the Claude Design export
 ```
 `color/`, `engine/`, `theme/` and `card/layout.ts` must not import React.
 
@@ -126,7 +131,7 @@ export interface RankedOutfit {
 
 ## 7. Pairing engine
 Pure functions, deterministic, no React. The rules, weights, canon, occasions, ranking tests and golden fixtures are specified in `docs/styling-rules.md`.
-1. **Candidates:** for each free slot, take every garment whose formality fits the occasion window and is within one step of every pinned piece (R7). Colours come from `guidedColors(garment)`, minus `customOnlyColors`; a pinned colour narrows this. The layer can also be "none". A suit fills Bottom too.
+1. **Candidates:** for each free slot, take every garment whose formality fits the occasion window and is within one step of every pinned piece (R7). Colours come from `pickerColors(garment)`, minus `customOnlyColors`; a pinned colour narrows this. The layer can also be "none". A suit fills Bottom too.
 2. **Prune early:** precompute the pairwise gates (vetoes, R9, N6, formality steps) as lookup tables. Enumerate slot by slot, dropping a partial outfit as soon as a pair fails. Then apply the whole-outfit gates (R1 counts, R6 accents, occasion window).
 3. **Score:** add the weighted score terms (canon bonus first). Every term records its rule id so the explanation can cite it.
 4. **Rank:** sort by score, then the fixed tie-break (non-tonal first, darker shoe, common before rare, library order). Never a hash.
@@ -159,7 +164,7 @@ Goals: the outfit is the most chromatic thing on screen; text ≥ 4.5:1; outfit 
 4. **Text:** same hue, C ≈ 0.02, L solved by binary search for ≥ 4.5:1 (aim for 7:1 on body copy). `textMuted` must also reach ≥ 4.5:1.
 5. **Accent:** the most chromatic garment colour, gamut-mapped, with L solved for ≥ 3:1 (controls). `accentText` is solved for ≥ 4.5:1.
    **Focus ring:** two 2 px rings, near-white `[0.99, 0.005, hue]` and near-black `[0.16, 0.01, hue]`, the tone nearer the surface inside.
-   The prototype's implementation is `docs/design/source/theme.js`; rebuild it test-first here.
+   The prototype's implementation is `design-reference/source/theme.js`; rebuild it test-first here.
 6. **Cache:** both modes, per outfit key.
 7. **Apply:**
    - Write custom properties on `documentElement` in `useLayoutEffect`, outside React state, so nothing structural re-renders.
@@ -173,7 +178,7 @@ The token *roles* are fixed by the approved design; the derivation above produce
 ### 8.3 The outfit figure (`OutfitView`)
 A stylised figure built from flat colour blocks in a fixed-ratio box (no layout shift). It has a top block, an optional layer framing it, a bottom split into legs, and footwear. The layer is told apart by shape, never by altering its colour. A suit draws its layer and bottom in the same colour. The figure carries no captions (cut as repetition); every piece is named in the editor beside its chip, and the figure has an accessible name listing the pieces, so **colour is never the only cue**. The exact shapes come from the approved design. The component reads a `ResolvedOutfit` and nothing else.
 
-### 8.4 Screens and interactions (the approved design is the layout spec; see `docs/design-handoff.md`)
+### 8.4 Screens and interactions (the approved design is the layout spec; see `design-reference/design-handoff.md`)
 - **Steps:** full-screen, one question each: path (three radio cards), event (grouped radio cards, each showing its level), pieces (rows of garment `<select>` + colour button; jacket optional via "+ Add"). Back and Continue; Continue is `aria-disabled` until the step is answered, and its label says what happens next ("Show outfits", "Check my outfit").
 - **Swatch picker:** a popover (desktop) or bottom sheet (phone) for one garment: "Any colour" (find path only), then *Usual for a …* and *Less common*, each light to dark. Selected shown by a ring and a check badge, not colour alone; roving-tabindex grid; type-to-search by name or alias.
 - **Result:** stage on the left (figure panel, rank line, name, italic reason, seal, rule tags, Save, Share), six alternative cards under it, the editor on the right (event select, piece rows, Style options, Start over). On phones the stage comes first, alternatives become a sideways rail, the editor follows, and Swap opens a bottom sheet.
@@ -189,7 +194,14 @@ A designed, collectible image of one outfit, the kind people keep. It is not a s
 - `draw.ts` paints the list on a canvas. It gamut-maps every colour with `src/color/`, converts to sRGB for the canvas (and Display P3 where supported), and waits for fonts through `FontFace.load()`.
 - **Honest stats only, no raw numbers on the face.** Formality level; contrast band (top-to-bottom ΔL: < 0.15 Soft, < 0.30 Balanced, else High); intensity (area-weighted chroma ÷ 0.131 × 100, worded quiet, moderate or vivid); classic pairs held. A colour band shows the outfit's colours by area. A stable card number (FNV-1a of the outfit key); the link reads `[your domain]/c/NNNN` until the domain is set.
 - `share.ts`: `canvas.toBlob` → Web Share API with files on phones (`navigator.canShare`), a download link elsewhere. The file name carries the outfit's strategy and colours.
-- The card's look comes from its approved design (the *Outfit card* page; see `docs/design-handoff.md`).
+- The card's look comes from its approved design (the *Outfit card* page; see `design-reference/design-handoff.md`).
+
+### 8.6 Design system documentation (Storybook)
+The repo's design documentation is Storybook, not the design export.
+- **Foundations (MDX):** each token role and how `deriveTheme` solves it, with a live outfit control that shows the theme and contrast ratios updating; the type scale (Fraunces, DM Sans, IBM Plex Mono); the focus ring; the 48-colour library with roles and aliases; the accessibility guarantees.
+- **Components:** a story per state from the approved component sheet (default, hover, selected, pressed, disabled, keyboard focus), under at least a light, a dark and a saturated outfit theme.
+- **Quality:** the a11y add-on runs axe on every story in CI; stories feed the screenshot review loop.
+- Published from CI next to the app, at `/styleversed/storybook/`.
 
 ## 9. Accessibility (WCAG 2.2 AA, enforced)
 - **1.4.1:** colour is never the only cue; every swatch and block is named.
@@ -230,6 +242,7 @@ A designed, collectible image of one outfit, the kind people keep. It is not a s
 - **Golden fixtures and ranking tests** from `styling-rules.md`. They are the spec for weights.
 - **Performance:** a Node test that the worst-case one-pin ranking stays inside a generous bound.
 - **E2E:** core flows plus axe on each state.
+- **Stories:** every component state has a story; the a11y add-on runs axe on each in CI, and stories double as interaction tests where useful.
 - **Visual review loop (required for UI work):**
   - A Playwright script screenshots each step, the find and check results and the card at 1440, 1024, 768 and 390 px, in light and dark, with at least three outfits: one light, one dark and one saturated.
   - Look at the screenshots before calling a UI task done. Past exploration showed most visual defects appear in only one theme, width or colour.
@@ -242,7 +255,7 @@ A designed, collectible image of one outfit, the kind people keep. It is not a s
 - If a task balloons (more than one session over budget), stop, log it under Stretch, and ship the simpler version.
 - Never weaken an accessibility requirement to make something look nicer.
 
-## 13. Roadmap (about 2 h/day; 21 sessions, roughly 4–5 weeks)
+## 13. Roadmap (about 2 h/day; 22 sessions, roughly 5 weeks)
 The design phase runs in parallel with the engine work. The UI sessions start only after the matching design is approved.
 
 **Phase 1: foundations**
@@ -259,10 +272,10 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 9. URL encode/decode with Zod, step-3 conflicts, the check verdict and fixes, the whole-outfit seeding, the worker wrapper.
 10. `deriveTheme` and the contrast invariant suite.
 
-**Phase 3: design (owner, in Claude Design, alongside phase 2):** ✅ approved 2026-12-09. Build from the pages listed in `docs/design-handoff.md`; prompts 1–5 in `docs/design-prompts.md` are history.
+**Phase 3: design (owner, in Claude Design, alongside phase 2):** ✅ approved 2026-12-09. Build from the pages listed in `design-reference/design-handoff.md` (local only); prompts 1–5 in `docs/design-prompts.md` are history.
 
 **Phase 4: interface (after approval)**
-11. `tokens.css`, fonts, app shell (desktop and mobile skeleton).
+11. `tokens.css`, fonts, Storybook set-up with the Foundations docs, app shell (desktop and mobile skeleton). From here on, every UI session ships its components' stories and docs.
 12. The three steps: path, events, pieces with garment select and swatch picker (search), conflicts.
 13. `OutfitView`, the result layout (stage, alternatives, See all) and the editor.
 14. Swaps, explanation, rule tags, the check result with fixes, suit release with Undo.
@@ -272,7 +285,8 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 18. Lookbook and persistence.
 19. Shortcuts, shortcut sheet, mobile sheets.
 20. Accessibility audit and fixes (axe clean, manual screen-reader pass).
-21. First-load polish, README case study, final deploy.
+21. Design-system polish: complete the Storybook docs, publish at `/styleversed/storybook/` from CI.
+22. First-load polish, README case study, final deploy.
 
 **Stretch, in priority order**
 1. **Garment visuals via photo recolouring.** Light-coloured real garments, photographed by the owner, recoloured in a WebGL shader in linear light (`out = targetLinear × (Y_pixel / Y_median)`; measured ΔEok < 0.001 in a prototype). Plugs into `OutfitView`.

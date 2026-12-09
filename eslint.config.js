@@ -11,7 +11,7 @@ const COLORJS_TEST_ONLY = {
 };
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'playwright-report', 'test-results', 'docs/design'] },
+  { ignores: ['dist', 'coverage', 'playwright-report', 'test-results', 'design-reference'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,

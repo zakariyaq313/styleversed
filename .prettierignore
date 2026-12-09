@@ -9,5 +9,5 @@ src/data/colors.ts
 src/data/garments.ts
 src/data/occasions.ts
 
-# The approved Claude Design export: a reference, kept exactly as exported.
-docs/design/
+# The approved Claude Design export: local only, kept exactly as exported.
+design-reference/

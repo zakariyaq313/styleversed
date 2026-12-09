@@ -9,3 +9,6 @@ tests/e2e/__screenshots__/review
 .DS_Store
 *.local
 .env*
+
+# The Claude Design export: a local build reference, not part of the repo.
+design-reference/

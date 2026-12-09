@@ -1,6 +1,6 @@
 # Claude Design prompts
 
-> **History (2026-12-09).** The design these prompts produced is approved and exported to `docs/design/`, and it changed several things these prompts describe (a three-step start, no pins, no Guided/Custom switch, no palette strip). Build from `docs/design-handoff.md`, not from this file.
+> **History (2026-12-09).** The design these prompts produced is approved and exported to the local, git-ignored `design-reference/`, and it changed several things these prompts describe (a three-step start, no pins, no Guided/Custom switch, no palette strip). Build from `design-reference/design-handoff.md`, not from this file.
 
 Rewritten 2026-12-08 for deterministic ranking, visible alternatives, the occasion control, the 48-colour / 29-garment catalogue and the outfit card.
 
