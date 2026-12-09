@@ -96,6 +96,15 @@ export const GOOD: readonly GoldenFixture[] = [
       footwear: ['canvas-sneaker', 'optic-white'],
     },
   },
+  {
+    name: 'G10 burgundy dress shirt, light-grey wool trousers, black Oxfords (the owner’s outfit)',
+    occasion: 'business-casual',
+    ids: {
+      top: ['dress-shirt', 'burgundy'],
+      bottom: ['wool-trousers', 'light-grey'],
+      footwear: ['oxford', 'black'],
+    },
+  },
 ];
 
 /** Must fail the named gate. */

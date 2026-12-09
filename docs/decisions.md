@@ -154,3 +154,18 @@ The score terms, canon and tie-break are implemented (`src/engine/score.ts`, `sr
 - *Threshold:* a good fixture scores above −1.5, the middle of the gap between the weakest good fixture and the strongest bad one.
 
 Two ranking tests asked for orders no rule supports, so the tests changed, not the rules. In test 1, stone and olive chinos under a coral shirt may come in either order (N10 prefers olive). In test 8, charcoal now ranks above stone, because canon and N5 put grey first under a navy jacket. The tie-break and the ranking tests moved from session 7 to session 6, since tuning weights needs them. Session 7 keeps enumeration, pruning and the performance test.
+
+**2026-12-10 · Catalogue retail audit: D17–D29 accepted, D30 added.**
+The owner's burgundy formal shirt couldn't be entered: no garment list had it, because the lists were built from style authorities and doubled as the "can pick" list. A retail audit across the UK, US, Europe and India (`docs/reports/Menswear catalogue retail audit.md`; strongest for the UK, where shop pages could be read in full) separated the two questions. The owner accepted every proposal on 2026-12-10, after asking that his own shirt not skew the research. It didn't: burgundy is widely stocked but a small share of range (M&S formal shirts: red and purple 12 of about 465), so it went to "Less common", and the bigger changes rest on larger counts (black suits 100 vs navy 122 at M&S).
+- **D17 Pick vs suggest.** `customOnlyColors` became `pickOnlyColors`, a subset of the sold colours: the picker offers them, the engine never proposes them, and an outfit that contains one scores −2 instead of failing a gate. The old gate would have emptied every result for someone who owns a black suit.
+- **D18** Burgundy formal shirts (less common, suggested, up to level 4). The owner's outfit is golden fixture G10; ranking test 11 puts dark brown Oxfords above his black pair, as the grey-with-brown canon says.
+- **D19–D20** Navy, black and dark-green formal shirts, black casual shirts, and black suits and blazers are pickable but never suggested.
+- **D21** Black became a usual colour for formal trousers, chinos, linen trousers, sweaters and overcoats.
+- **D22** Smaller per-garment tier changes (table in the report). Black penny loafers stay rare, to keep ranking test 7.
+- **D23–D24** Two new colours: Mid Blue (an accent; pick-only on tailoring) and Red (pick-only everywhere). Both hex values are estimates until product photos are sampled. Red's chroma is above the old maximum, so the card's intensity now divides by the library's highest chroma.
+- **D25** Mahogany, maroon and grey denim map to existing colours; olive gains the suede role.
+- **D26** Other brights stay deferred with pale yellow.
+- **D27** About 60 aliases; "gray" reads as "grey"; "mid blue" now means Mid Blue, not the denim wash; shopper families make words like "green" searchable; a name a garment isn't sold in selects the nearest colour it is.
+- **D28** Plain garment names first ("Formal shirt"), the precise term second ("Dress shirt"), and a one-line "how to tell" for confusable garments. Ids are unchanged, so links keep working. Showing the term and tell needs a design.
+- **D29** No new garments in v1; cargo trousers join Stretch.
+- **D30 "Can't find your colour?"** (owner request, 2026-12-10): pick any colour; the app shows it as picked and judges it as the nearest colour the garment is sold in, saying which. The engine side (`nearestColorFor`) is built; the UI needs a design.

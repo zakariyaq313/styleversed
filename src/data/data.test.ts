@@ -4,9 +4,17 @@
 import { describe, expect, it } from 'vitest';
 import { hexToSrgb, oklchToSrgb, srgbToHex } from '../color/convert.ts';
 import { inSrgbGamut } from '../color/gamut.ts';
-import { COLORS, COLOR_BY_ID, DARK_ACCENTS, resolveColorName } from './colors.ts';
+import { COLORS, COLOR_BY_ID, DARK_ACCENTS, SHOPPER_FAMILIES, resolveColorName } from './colors.ts';
 import type { ColorId, FabricColor } from './colors.ts';
-import { GARMENTS, SLOTS, VETOES, WHITELIST, coveredSlots, pickerColors } from './garments.ts';
+import {
+  GARMENTS,
+  SLOTS,
+  VETOES,
+  WHITELIST,
+  coveredSlots,
+  pickerColors,
+  suggestedColors,
+} from './garments.ts';
 import type { Formality } from './garments.ts';
 
 /** Widened so array methods accept any role, not just the literal roles of one colour. */
@@ -16,6 +24,13 @@ const garmentIds = new Set(GARMENTS.map((g) => g.id));
 const garmentTags = new Set(GARMENTS.flatMap((g) => g.tags));
 
 describe('colour library', () => {
+  it('has 50 colours, each in one shopper family (D23, D24, D27)', () => {
+    expect(COLORS).toHaveLength(50);
+    for (const { id, shopperFamily } of LIBRARY) {
+      expect.soft(SHOPPER_FAMILIES, id).toContain(shopperFamily);
+    }
+  });
+
   it('has unique ids', () => {
     expect(new Set(COLORS.map((c) => c.id)).size).toBe(COLORS.length);
   });
@@ -103,6 +118,21 @@ describe('resolveColorName', () => {
     expect(resolveColorName('oxford-blue')).toBe('light-blue');
   });
 
+  it('folds the US spelling "gray" to "grey"', () => {
+    expect(resolveColorName('Light Gray')).toBe('light-grey');
+    expect(resolveColorName('dark gray')).toBe('charcoal');
+    expect(resolveColorName('gray')).toBe('mid-grey');
+  });
+
+  it('knows the retail names from the audit (D25, D27)', () => {
+    expect(resolveColorName('mid blue')).toBe('mid-blue');
+    expect(resolveColorName('medium wash')).toBe('mid-wash');
+    expect(resolveColorName('Bordeaux')).toBe('burgundy');
+    expect(resolveColorName('mahogany')).toBe('chocolate');
+    expect(resolveColorName('navy blue')).toBe('navy');
+    expect(resolveColorName('off white')).toBe('cream');
+  });
+
   it('returns undefined for unknown names', () => {
     expect(resolveColorName('chartreuse')).toBeUndefined();
     expect(resolveColorName('')).toBeUndefined();
@@ -123,9 +153,16 @@ describe('garment taxonomy', () => {
     expect(garment.colors.length).toBeGreaterThanOrEqual(3);
 
     const rare = garment.rareColors ?? [];
-    const customOnly = garment.customOnlyColors ?? [];
-    const all: ColorId[] = [...garment.colors, ...rare, ...customOnly];
+    const all: ColorId[] = [...garment.colors, ...rare];
     expect(new Set(all).size, 'colour lists overlap or repeat').toBe(all.length);
+    for (const colorId of garment.pickOnlyColors ?? []) {
+      expect.soft(all, `${garment.id} pick-only → ${colorId} isn't sold`).toContain(colorId);
+      expect
+        .soft(garment.peakColors ?? [], `${garment.id} pick-only → ${colorId} is a peak colour`)
+        .not.toContain(colorId);
+    }
+    expect(garment.name, 'plain name').toMatch(/^[A-Z]/);
+    expect(garment.term, 'precise term').toMatch(/^[A-Z]/);
 
     for (const colorId of all) {
       const color = COLOR_BY_ID.get(colorId);
@@ -147,13 +184,21 @@ describe('garment taxonomy', () => {
     }
   });
 
-  it('keeps Custom-only colours out of the picker and suggestions', () => {
+  it('offers every sold colour in the picker but never suggests a pick-only one (D17)', () => {
     for (const garment of GARMENTS) {
-      const guided = pickerColors(garment);
-      for (const colorId of garment.customOnlyColors ?? []) {
-        expect.soft(guided, `${garment.id} → ${colorId}`).not.toContain(colorId);
+      const sold = [...garment.colors, ...(garment.rareColors ?? [])];
+      expect(pickerColors(garment)).toEqual(sold);
+      const suggested = suggestedColors(garment);
+      for (const colorId of sold) {
+        const pickOnly = (garment.pickOnlyColors ?? []).includes(colorId);
+        expect.soft(suggested.includes(colorId), `${garment.id} → ${colorId}`).toBe(!pickOnly);
       }
     }
+  });
+
+  it('can represent the owner’s burgundy formal shirt (D18)', () => {
+    const shirt = GARMENTS.find((g) => g.id === 'dress-shirt');
+    expect(shirt && suggestedColors(shirt)).toContain('burgundy');
   });
 
   it('covers every formality level in every slot, so no occasion has a gap', () => {

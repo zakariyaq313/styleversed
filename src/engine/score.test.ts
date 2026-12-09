@@ -168,6 +168,17 @@ describe('colour and garment terms', () => {
     expect(term(ids, 'rare-colour')).toBe(2 * W.rarePerPiece);
   });
 
+  it('D17: charge a pick-only colour, so the check path names it but never blocks it', () => {
+    const ids = outfit(['ocbd', 'black'], ['chinos', 'stone'], ['penny-loafer', 'espresso']);
+    expect(term(ids, 'pick-only-colour')).toBe(W.pickOnly);
+    expect(
+      term(
+        outfit(shirt('optic-white'), ['chinos', 'stone'], ['derby', 'tobacco']),
+        'pick-only-colour',
+      ),
+    ).toBe(0);
+  });
+
   it('reward restraint: no accent in the clothing', () => {
     expect(
       term(outfit(shirt('optic-white'), ['chinos', 'stone'], ['derby', 'tobacco']), 'restraint'),
