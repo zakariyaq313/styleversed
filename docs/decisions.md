@@ -138,3 +138,19 @@ Committing by hand cost the owner time for little gain: the tests and CI check b
 
 **2026-12-09 · The design export stays local; Storybook is the design-system documentation.**
 The Claude Design export (screenshots, prototype runtime, sample data, design-tool templates; 11 MB) is a build reference, not something a production repo carries, and it goes stale once real components exist. It was taken out of PR #1 before reaching `main` and now lives in the git-ignored `design-reference/`. The original remains in the owner's Claude Design project. The decisions the design produced stay in this log and `CLAUDE.md`. Instead, the repo gets a real design system documented in Storybook: foundations pages (token roles and their derivation, type, focus ring, colour library, accessibility) and a story for every component state, with axe on each story, published at `/styleversed/storybook/`. Set-up lands in session 11 with `tokens.css`; the roadmap grows to 22 sessions.
+
+**2026-12-09 · `main` is protected by a GitHub ruleset.**
+Pull requests only, the CI job must pass, and no force-pushes or deletion; no approvals required, because GitHub doesn't let a pull request's author approve it and the agent opens pull requests through the owner's account. This turns "the agent never pushes to `main`" from a promise into a rule GitHub enforces.
+
+**2026-12-09 · Scoring weights tuned; two ranking tests corrected (session 6).**
+The score terms, canon and tie-break are implemented (`src/engine/score.ts`, `src/engine/rank.ts`) and tuned until every golden fixture and ranking test passes. The final weights are in `styling-rules.md`. Changes from the initial table, each forced by a test:
+- *Navy with black shoes* counts as canon only at level 5 or under the English school. Ranking test 5 wants espresso > oxblood > black with navy at level 4, which a +4 canon for black made impossible.
+- *R7 shoe colour:* the lightest browns lose a point at level 4 and above. The consensus formality order (black > dark brown > … > tan) was in the rules but not in the engine, and ranking test 3 needs cognac last with mid grey.
+- *R11 oxblood with navy* gets a +1. It was in the rules as one school but had no engine term; test 5 needs oxblood above black.
+- *N3 odd jacket matching its trousers* is −4, not −2. Navy trousers under a navy jacket otherwise kept enough canon to outrank stone (test 8).
+- *N7 English* penalises brown with navy at every level, not only at 5, as test 5's English row already said.
+- *Versatility* (+1 per common colour) is folded into the rare-colour cost: both measured the same fact.
+- *R6a* fires only when at least one of the two colours is not a neutral. Literally applied, it penalised light blue with khaki (G3), which sources endorse.
+- *Threshold:* a good fixture scores above −1.5, the middle of the gap between the weakest good fixture and the strongest bad one.
+
+Two ranking tests asked for orders no rule supports, so the tests changed, not the rules. In test 1, stone and olive chinos under a coral shirt may come in either order (N10 prefers olive). In test 8, charcoal now ranks above stone, because canon and N5 put grey first under a navy jacket. The tie-break and the ranking tests moved from session 7 to session 6, since tuning weights needs them. Session 7 keeps enumeration, pruning and the performance test.

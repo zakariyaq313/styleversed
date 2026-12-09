@@ -1,0 +1,472 @@
+/**
+ * Score terms and canon: how outfits that pass every gate are ranked (docs/styling-rules.md,
+ * "Ranking"). Each term records its rule id and a one-sentence note, so the explanation and the
+ * check verdict can cite it. Pure; no React.
+ */
+import type { ColorId } from '../data/colors';
+import { DARK_ACCENTS } from '../data/colors';
+import { WHITELIST } from '../data/garments';
+import { OCCASIONS } from '../data/occasions';
+import { BROWN_SHOES } from './gates';
+import {
+  chroma,
+  clothing,
+  colorDistance,
+  contrastBand,
+  deltaL,
+  garmentPieces,
+  hueDistance,
+  isChromatic,
+  isRare,
+  isTonal,
+  lightness,
+  outfitLevel,
+  sameHueFamily,
+} from './metrics';
+import type { Piece, ResolvedOutfit } from './resolve';
+import { hasRole, hasTag, matches, optionsOf, pieceName as name } from './rules';
+import type { EvalContext, Rule, RuleResult, School } from './rules';
+
+/**
+ * Weights (styling-rules.md, "Weights"). Tuned on 2026-12-09 against the golden fixtures and the
+ * ranking tests; change one only with those tests.
+ */
+export const WEIGHTS = {
+  canonPair: 4,
+  canonCap: 8,
+  rarePerPiece: -0.5,
+  restraint: 1,
+  intensityHarmony: 1,
+  intensityClash: -2,
+  occasionPerStep: -2,
+  accentOnLargest: -3,
+  softBlur: -2,
+  temperature: -2,
+  complementary: -2,
+  lighterShoePer005: -1,
+  oxbloodWithBlack: -1,
+  blackWithCountry: -3,
+  oxbloodWithLightGrey: -1,
+  oxbloodWithNavy: 1,
+  lightBrownAtBusiness: -1,
+  layerSeparation: -2,
+  shirtLighter: -2,
+  oddJacketMatch: -4,
+  accentLayer: -2,
+  darkOverLight: 0.5,
+  greyOddTrouser: 1,
+  creamOddTrouser: 0.5,
+  englishBrown: -2,
+  continentalNavyBlack: -0.5,
+  contested: -2,
+  blackAtSmartCasual: -1,
+  suitAtFour: -1,
+} as const;
+
+/**
+ * Good golden fixtures score above this; the score-based bad ones below it. It sits in the gap
+ * between the weakest good fixture (G7, +0.17) and the strongest bad one (B3, −3.5), so neither
+ * side passes by a hair.
+ */
+export const GOOD_THRESHOLD = -1.5;
+
+// Thresholds (heuristic; each is checked against named pairs in styling-rules.md).
+const SOFT_BLUR_DE = 0.08; // R2
+const INTENSITY_HARMONY = 0.07; // N10
+const INTENSITY_CLASH = 0.1; // N10
+const COMPLEMENTARY_DEG = 150; // R6a: hue 150–210° apart
+const SHOE_ALLOWANCE = 0.13; // R8
+const SHOE_STEP = 0.05; // R8: one penalty step per 0.05 past the allowance
+const LAYER_SEPARATION = 0.12; // R12
+const SHIRT_LIGHTER = 0.2; // N1
+const ODD_JACKET_SAME_FAMILY = 0.2; // N3
+
+const GREYS: readonly ColorId[] = ['light-grey', 'mid-grey', 'charcoal'];
+const DARK_BROWNS: readonly ColorId[] = ['chocolate', 'espresso'];
+const COUNTRY: readonly ColorId[] = ['khaki', 'stone', 'sand', 'olive', 'moss']; // R10
+const LIGHT_BROWNS: readonly ColorId[] = ['tan', 'snuff', 'cognac']; // R7 order: lightest browns
+const LIGHT_SNEAKERS: readonly ColorId[] = ['optic-white', 'ecru', 'light-grey']; // R8 exemption
+
+const is = (p: Piece | null | undefined, ids: readonly ColorId[]): boolean =>
+  !!p && ids.includes(p.color.id as ColorId);
+const isSuit = (o: ResolvedOutfit): boolean => !!o.layer && o.layer.garment === o.bottom.garment;
+/** A tailored jacket that isn't half of a suit. */
+const oddJacket = (o: ResolvedOutfit): Piece | null =>
+  o.layer && hasTag(o.layer, 'tailored-jacket') && !isSuit(o) ? o.layer : null;
+const dressShoe = (o: ResolvedOutfit, ids: readonly ColorId[]): boolean =>
+  hasTag(o.footwear, 'dress-shoe') && is(o.footwear, ids);
+/** Each clothing garment once (a suit once). */
+const clothingGarments = (o: ResolvedOutfit): Piece[] =>
+  garmentPieces(o).filter((p) => p !== o.footwear);
+const isNeutral = (p: Piece): boolean => hasRole(p, 'neutral');
+const list = (xs: readonly string[]): string =>
+  xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1) ?? ''}` : (xs[0] ?? '');
+
+interface Facts {
+  ctx: EvalContext;
+  /** The outfit's base level (gates and level conditions read it). */
+  level: number;
+}
+
+// ---------- Canon ----------
+
+interface CanonPair {
+  id: string;
+  /** Completes "Classic pairing: …". */
+  label: string;
+  holds(o: ResolvedOutfit, f: Facts): boolean;
+}
+
+export const CANON: readonly CanonPair[] = [
+  {
+    id: 'navy-jacket-with-grey-trousers',
+    label: 'a navy jacket with grey trousers',
+    holds: (o) => is(oddJacket(o), ['navy']) && is(o.bottom, GREYS),
+  },
+  {
+    id: 'white-shirt-with-navy-or-grey-tailoring',
+    label: 'a white or light-blue shirt with navy or grey tailoring',
+    holds: (o) =>
+      ['dress-shirt', 'ocbd'].includes(o.top.garment.id) &&
+      is(o.top, ['optic-white', 'light-blue']) &&
+      clothingGarments(o).some((p) => hasTag(p, 'tailored') && is(p, ['navy', ...GREYS])),
+  },
+  {
+    id: 'navy-with-black-or-dark-brown-shoes',
+    label: 'navy with dark shoes',
+    holds: (o, { ctx, level }) =>
+      is(o.bottom, ['navy']) &&
+      (dressShoe(o, DARK_BROWNS) ||
+        (dressShoe(o, ['black']) && (level === 5 || optionsOf(ctx).shoeSchool === 'english'))),
+  },
+  {
+    id: 'grey-with-brown-shoes',
+    label: 'grey with mid or dark brown shoes',
+    holds: (o) =>
+      is(o.bottom, ['light-grey', 'mid-grey']) && dressShoe(o, ['tobacco', ...DARK_BROWNS]),
+  },
+  {
+    id: 'charcoal-with-black-shoes',
+    label: 'charcoal with black shoes',
+    holds: (o) => is(o.bottom, ['charcoal']) && dressShoe(o, ['black']),
+  },
+  {
+    id: 'light-trousers-with-mid-brown-shoes',
+    label: 'light trousers with tan or mid-brown shoes',
+    holds: (o) =>
+      is(o.bottom, ['khaki', 'stone', 'sand']) && dressShoe(o, ['tan', 'cognac', 'tobacco']),
+  },
+  {
+    id: 'dark-jeans-with-loafers-or-white-sneakers',
+    label: 'dark jeans with dark loafers or white leather sneakers',
+    holds: (o) =>
+      o.bottom.garment.id === 'jeans' &&
+      is(o.bottom, ['indigo-rinse', 'dark-wash']) &&
+      ((hasTag(o.footwear, 'slip-on') && is(o.footwear, [...DARK_BROWNS, 'oxblood'])) ||
+        (o.footwear.garment.id === 'leather-sneaker' && is(o.footwear, ['optic-white']))),
+  },
+  {
+    id: 'business-formal-template',
+    label: 'the business-formal uniform',
+    holds: (o, { level }) =>
+      level === 5 &&
+      isSuit(o) &&
+      is(o.bottom, ['navy', 'charcoal', 'mid-grey']) &&
+      o.top.garment.id === 'dress-shirt' &&
+      is(o.top, ['optic-white', 'light-blue']) &&
+      hasTag(o.footwear, 'smooth-leather') &&
+      is(o.footwear, ['black', ...DARK_BROWNS]),
+  },
+  {
+    id: 'high-low',
+    label: 'the smart-casual high-low',
+    holds: (o) => WHITELIST.some((w) => w.all.every((ref) => matches(ref, garmentPieces(o)))),
+  },
+];
+
+const facts = (o: ResolvedOutfit, ctx: EvalContext): Facts => ({
+  ctx,
+  level: outfitLevel(o, ctx.occasion).base,
+});
+
+/** The ids of the canon pairs the outfit holds, in CANON order. */
+export function canonPairs(o: ResolvedOutfit, ctx: EvalContext): string[] {
+  const f = facts(o, ctx);
+  return CANON.filter((pair) => pair.holds(o, f)).map((pair) => pair.id);
+}
+
+// ---------- Score terms ----------
+
+type Outcome = readonly [score: number, note: string] | null;
+
+function term(
+  id: string,
+  school: School,
+  ref: string,
+  evaluate: (o: ResolvedOutfit, f: Facts) => Outcome,
+): Rule {
+  return {
+    id,
+    school,
+    kind: 'score',
+    ref,
+    evaluate(o, ctx) {
+      const out = evaluate(o, facts(o, ctx));
+      return out && out[0] !== 0
+        ? { ruleId: id, pass: out[0] >= 0, score: out[0], note: out[1] }
+        : { ruleId: id, pass: true, score: 0 };
+    },
+  };
+}
+
+const W = WEIGHTS;
+
+export const SCORE_TERMS: readonly Rule[] = [
+  term('canon', 'consensus', 'Canon', (o, f) => {
+    const held = CANON.filter((pair) => pair.holds(o, f));
+    if (!held.length) return null;
+    const label = held.length > 1 ? 'Classic pairings' : 'Classic pairing';
+    return [
+      Math.min(W.canonCap, held.length * W.canonPair),
+      `${label}: ${list(held.map((p) => p.label))}.`,
+    ];
+  }),
+  term('rare-colour', 'heuristic', 'Ranking', (o) => {
+    const rare = garmentPieces(o).filter(isRare);
+    return rare.length
+      ? [rare.length * W.rarePerPiece, `Less common colours: ${list(rare.map(name))}.`]
+      : null;
+  }),
+  term('restraint', 'consensus', 'R1', (o) =>
+    clothing(o).some((p) => hasRole(p, 'accent'))
+      ? null
+      : [W.restraint, 'No statement colour: neutrals carry the whole outfit.'],
+  ),
+  term('N10-intensity', 'consensus', 'N10', (o) => {
+    const coloured = clothingGarments(o).filter((p) => isChromatic(p.color));
+    if (coloured.length < 2) return null;
+    const cs = coloured.map((p) => chroma(p.color));
+    const spread = Math.max(...cs) - Math.min(...cs);
+    if (spread <= INTENSITY_HARMONY) {
+      return [
+        W.intensityHarmony,
+        'The colours share a similar intensity, so they sit well together.',
+      ];
+    }
+    return spread > INTENSITY_CLASH
+      ? [W.intensityClash, 'The colours differ a lot in intensity, so one shouts over the rest.']
+      : null;
+  }),
+  term('occasion', 'heuristic', 'R7, Occasion', (o, { ctx }) => {
+    const { target, name: occasion } = OCCASIONS[ctx.occasion];
+    if (target === null) return null;
+    const { nudged } = outfitLevel(o, ctx.occasion);
+    const off = Math.abs(nudged - target);
+    const way = nudged > target ? 'dressier' : 'more casual';
+    return off
+      ? [off * W.occasionPerStep, `It reads a little ${way} than ${occasion.toLowerCase()}.`]
+      : null;
+  }),
+  term('R1-accent-on-largest', 'heuristic', 'R1', (o) => {
+    const big = [o.bottom, ...(o.layer && !isSuit(o) ? [o.layer] : [])].find(
+      (p) => hasRole(p, 'accent') && !is(p, DARK_ACCENTS),
+    );
+    return big
+      ? [
+          W.accentOnLargest,
+          `The ${name(big)} puts a statement colour on a big piece; it works better on a smaller one.`,
+        ]
+      : null;
+  }),
+  term('R2-soft-blur', 'heuristic', 'R2', (o) =>
+    contrastBand(o.top.color, o.bottom.color) === 'soft' &&
+    colorDistance(o.top.color, o.bottom.color) < SOFT_BLUR_DE
+      ? [W.softBlur, `The ${name(o.top)} and ${name(o.bottom)} are so close they blur into one.`]
+      : null,
+  ),
+  term('R3-temperature', 'one-school', 'R3', (o, { ctx }) => {
+    if (!optionsOf(ctx).temperatureMatched) return null;
+    const coloured = clothingGarments(o).filter((p) => isChromatic(p.color) && !isNeutral(p));
+    const warm = coloured.find((p) => p.color.temperature === 'warm');
+    const cool = coloured.find((p) => p.color.temperature === 'cool');
+    return warm && cool
+      ? [
+          W.temperature,
+          `The warm ${name(warm)} and cool ${name(cool)} cross temperatures (Temperature-matched is on).`,
+        ]
+      : null;
+  }),
+  term('R6a-complementary', 'heuristic', 'R6a', (o) => {
+    const coloured = clothingGarments(o).filter((p) => isChromatic(p.color));
+    for (const a of coloured) {
+      for (const b of coloured) {
+        if (
+          a !== b &&
+          !(isNeutral(a) && isNeutral(b)) &&
+          hueDistance(a.color, b.color) >= COMPLEMENTARY_DEG
+        ) {
+          return [
+            W.complementary,
+            `The ${name(a)} and ${name(b)} sit opposite each other on the colour wheel and fight for attention.`,
+          ];
+        }
+      }
+    }
+    return null;
+  }),
+  term('R8-lighter-shoe', 'consensus', 'R8', (o) => {
+    const excess = lightness(o.footwear.color) - lightness(o.bottom.color) - SHOE_ALLOWANCE;
+    if (excess <= 0 || (hasTag(o.footwear, 'sneaker') && is(o.footwear, LIGHT_SNEAKERS))) {
+      return null;
+    }
+    return [
+      (excess / SHOE_STEP) * W.lighterShoePer005,
+      `The ${name(o.footwear)} are much lighter than the ${name(o.bottom)}; shoes usually sit darker.`,
+    ];
+  }),
+  term('R9-oxblood-with-black', 'one-school', 'R9', (o) =>
+    is(o.footwear, ['oxblood']) && is(o.bottom, ['black'])
+      ? [W.oxbloodWithBlack, 'Oxblood with black can look severe.']
+      : null,
+  ),
+  term('R10-black-with-country', 'one-school', 'R10', (o) =>
+    hasTag(o.footwear, 'smooth-leather') && is(o.footwear, ['black']) && is(o.bottom, COUNTRY)
+      ? [
+          W.blackWithCountry,
+          `Black leather reads business while ${o.bottom.color.name.toLowerCase()} reads country; brown shoes sit easier.`,
+        ]
+      : null,
+  ),
+  term('R11-oxblood-with-light-grey', 'one-school', 'R11', (o) =>
+    is(o.footwear, ['oxblood']) && is(o.bottom, ['light-grey'])
+      ? [W.oxbloodWithLightGrey, 'Oxblood with light grey divides opinion.']
+      : null,
+  ),
+  term('R11-oxblood-with-navy', 'one-school', 'R11', (o) =>
+    is(o.footwear, ['oxblood']) && is(o.bottom, ['navy'])
+      ? [W.oxbloodWithNavy, 'Oxblood with navy is a go-to pairing for some.']
+      : null,
+  ),
+  term('R7-light-brown-at-business', 'consensus', 'R7', (o, { level }) =>
+    level >= 4 && dressShoe(o, LIGHT_BROWNS)
+      ? [
+          W.lightBrownAtBusiness,
+          `Light browns are the least formal shoe colour, a step down for business dress.`,
+        ]
+      : null,
+  ),
+  term('R12-layer-separation', 'consensus', 'R12', (o) =>
+    o.layer && !isSuit(o) && deltaL(o.layer.color, o.top.color) < LAYER_SEPARATION && !isTonal(o)
+      ? [
+          W.layerSeparation,
+          `The ${name(o.layer)} and ${name(o.top)} are too close to read as separate layers.`,
+        ]
+      : null,
+  ),
+  term('R13-accent-layer', 'heuristic', 'R13', (o) =>
+    o.layer &&
+    hasRole(o.layer, 'accent') &&
+    [o.top, o.bottom].some((p) => !isNeutral(p) && !hasRole(p, 'soft-accent'))
+      ? [
+          W.accentLayer,
+          `A statement-colour ${o.layer.garment.name.toLowerCase()} wants a neutral top and bottom.`,
+        ]
+      : null,
+  ),
+  term('N1-shirt-lighter-than-jacket', 'consensus', 'N1', (o, { level }) =>
+    level >= 4 &&
+    o.layer &&
+    hasTag(o.layer, 'tailored-jacket') &&
+    lightness(o.top.color) - lightness(o.layer.color) < SHIRT_LIGHTER
+      ? [
+          W.shirtLighter,
+          `In tailoring the shirt should be well lighter than the jacket; the ${name(o.top)} is too close.`,
+        ]
+      : null,
+  ),
+  term('N3-odd-jacket-matches-trousers', 'consensus', 'N3', (o) => {
+    const jacket = oddJacket(o);
+    return jacket &&
+      sameHueFamily(jacket.color, o.bottom.color) &&
+      deltaL(jacket.color, o.bottom.color) < ODD_JACKET_SAME_FAMILY
+      ? [
+          W.oddJacketMatch,
+          `The ${name(jacket)} is too close to the ${name(o.bottom)}; it looks like half a suit.`,
+        ]
+      : null;
+  }),
+  term('N4-dark-over-light', 'one-school', 'N4', (o) => {
+    const jacket = oddJacket(o);
+    return jacket && lightness(jacket.color) < lightness(o.bottom.color)
+      ? [W.darkOverLight, 'A darker jacket over lighter trousers is the easier balance.']
+      : null;
+  }),
+  term('N5-grey-odd-trouser', 'consensus', 'N5', (o) => {
+    const jacket = oddJacket(o);
+    if (!jacket || is(jacket, GREYS)) return null;
+    if (is(o.bottom, GREYS)) {
+      return [W.greyOddTrouser, 'Grey trousers go with almost any odd jacket.'];
+    }
+    return is(o.bottom, ['cream'])
+      ? [W.creamOddTrouser, 'Cream trousers go with most odd jackets.']
+      : null;
+  }),
+  term('N7-english-brown', 'one-school', 'N7', (o, { ctx }) =>
+    optionsOf(ctx).shoeSchool === 'english' &&
+    is(o.bottom, ['navy', 'charcoal']) &&
+    dressShoe(o, BROWN_SHOES)
+      ? [
+          W.englishBrown,
+          `The English school wears black, not brown, with ${o.bottom.color.name.toLowerCase()}.`,
+        ]
+      : null,
+  ),
+  term('N7-continental-navy-black', 'one-school', 'N7, R11', (o, { ctx, level }) =>
+    optionsOf(ctx).shoeSchool === 'continental' &&
+    level === 5 &&
+    is(o.bottom, ['navy']) &&
+    dressShoe(o, ['black'])
+      ? [W.continentalNavyBlack, 'The Continental school reaches for dark brown with navy first.']
+      : null,
+  ),
+  term('D10-structured-coat-with-sneakers', 'one-school', 'Contested pairings', (o) =>
+    o.layer && hasTag(o.layer, 'structured') && hasTag(o.footwear, 'sneaker')
+      ? [W.contested, 'Some guides keep sneakers to unstructured jackets.']
+      : null,
+  ),
+  term('D10-polo-under-blazer', 'one-school', 'Contested pairings', (o) =>
+    o.top.garment.id === 'polo' && o.layer && hasTag(o.layer, 'tailored-jacket')
+      ? [W.contested, 'A pique polo under a tailored jacket divides opinion.']
+      : null,
+  ),
+  term('D10-black-shoes-at-smart-casual', 'one-school', 'Contested pairings', (o, { level }) =>
+    level === 3 && dressShoe(o, ['black'])
+      ? [W.blackAtSmartCasual, 'Some guides find black shoes too formal for smart casual.']
+      : null,
+  ),
+  term('suit-at-business-casual', 'heuristic', 'Occasion', (o, { level }) =>
+    isSuit(o) && level <= 4
+      ? [W.suitAtFour, 'A full suit is more than business casual needs; separates fit better.']
+      : null,
+  ),
+];
+
+export interface Scored {
+  outfit: ResolvedOutfit;
+  score: number;
+  /** The terms that moved the score, in SCORE_TERMS order. */
+  terms: RuleResult[];
+  /** Canon pair ids held: the outfit can be "The Classic Choice". */
+  canon: readonly string[];
+}
+
+/** Scores an outfit. It doesn't check gates: rank only outfits that pass them. */
+export function scoreOutfit(o: ResolvedOutfit, ctx: EvalContext): Scored {
+  const terms = SCORE_TERMS.map((t) => t.evaluate(o, ctx)).filter((r) => r.score !== 0);
+  return {
+    outfit: o,
+    score: terms.reduce((sum, t) => sum + t.score, 0),
+    terms,
+    canon: canonPairs(o, ctx),
+  };
+}

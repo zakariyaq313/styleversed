@@ -22,7 +22,7 @@ The full log, with reasons, is in `docs/decisions.md`.
 - **Photo upload and eyedropper are stretch**, not v1.
 - **The design is approved** (2026-12-09). Build from the v2 pages of the Claude Design project, exported to `design-reference/` (screenshots, a working offline prototype and the sources). That folder is **local only and git-ignored**: a build reference, not part of the repo. `design-reference/design-handoff.md` says which page specifies what. The repo's design documentation is Storybook (§8.6). No pins, no Guided/Custom switch, no palette strip, no OKLCH values in the app.
 - **UI is design-first.** No UI work (layout, components, tokens, typography, visual styling) starts until the owner has designed and approved it in Claude Design. The agent implements approved designs; it doesn't invent UI. Logic, data, tests and infrastructure need no design.
-- **The agent commits; the owner merges.** Each session gets a short-lived branch off `main` (e.g. `session-6-scoring`). The agent commits with the `Co-Authored-By: Claude` trailer, pushes, and opens a pull request whose description says what changed and why, plus what's worth being able to explain. CI runs on the PR; the owner merges, which deploys. If the previous PR isn't merged yet, the new branch stacks on it and the PR says so. The agent never merges or pushes to `main`.
+- **The agent commits; the owner merges.** Each session gets a short-lived branch off `main` (e.g. `session-6-scoring`). The agent commits with the `Co-Authored-By: Claude` trailer, pushes, and opens a pull request whose description says what changed and why, plus what's worth being able to explain. CI runs on the PR; the owner merges, which deploys. If the previous PR isn't merged yet, the new branch stacks on it and the PR says so. The agent never merges or pushes to `main`; a GitHub ruleset enforces it (pull requests only, CI must pass, no force-push).
 
 ## 2. v1 definition of done
 1. **Guided start:** three full-screen steps (path, event, pieces) with Back, Continue and visible progress. Twelve everyday events plus "No particular event", each mapped to a formality level. Conflicting pieces are flagged on step 3 with the reason and a way out.
@@ -62,9 +62,9 @@ Garment illustrations, 3D or photos · photo upload and colour extraction · pat
 ## 5. Repo layout
 ```
 src/
-  data/          colors.ts, garments.ts (catalogue), canon.ts, occasions.ts
+  data/          colors.ts, garments.ts (catalogue), occasions.ts
   color/         convert.ts, gamut.ts, contrast.ts, mix.ts            ← pure, unit + property tested
-  engine/        resolve.ts, metrics.ts, rules.ts, score.ts, enumerate.ts,
+  engine/        resolve.ts, metrics.ts, rules.ts, gates.ts, score.ts (terms, canon, weights), enumerate.ts,
                  rank.ts, diversify.ts, swaps.ts, strategies.ts, explain.ts, worker.ts
   theme/         deriveTheme.ts, applyTheme.ts
   card/          layout.ts (pure: outfit → draw list), draw.ts (canvas), share.ts
@@ -110,17 +110,19 @@ export interface OutfitInput {          // what the user asked for
 }
 
 export interface RuleResult { ruleId: string; pass: boolean; score: number; note?: string; tags?: string[] }
+export interface EvalContext { occasion: Occasion; options?: StyleOptions }   // see src/engine/rules.ts
 export interface Rule {
-  id: string;                           // 'N6-light-shoe-dark-tailoring'
+  id: string;                           // 'light-shoe-dark-tailoring', 'R8-lighter-shoe'
   school: 'consensus' | 'one-school' | 'heuristic';
   kind: 'gate' | 'score';
-  evaluate(o: ResolvedOutfit, opts: StyleOptions): RuleResult;
+  ref: string;                          // the styling-rules.md entry
+  evaluate(o: ResolvedOutfit, ctx: EvalContext): RuleResult;
 }
 export interface RankedOutfit {
   outfit: ResolvedOutfit; score: number; rank: number;
   strategyId: string; classic: boolean;  // holds a canon pair
   terms: RuleResult[];                   // for the explanation and the check verdict
-  key: string;                           // canonical slot:garment.colour string; also the tie-break's last resort
+  key: string;                           // canonical slot:garment.colour string (URLs, caching)
 }
 ```
 - A suit is one garment with `covers: ['layer','bottom']`. `ResolvedOutfit` gives both slots the suit's colour, and the bottom slot is then not free.
@@ -266,8 +268,8 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 
 **Phase 2: engine (no design needed)**
 5. Resolved outfit, colour metrics (ΔL, hue family, chroma) and the gates as labelled data; the "bad" golden fixtures. ✅ 2026-12-09 (all 9 good fixtures pass every gate; the 7 gate-based bad fixtures fail theirs; B1 and B3 are score-based and land in session 6)
-6. Score terms, canon and weights; the "good" golden fixtures.
-7. Enumeration with pairwise pruning, ranking and tie-break; the ten ranking tests; perf test. Weights tuned here.
+6. Score terms, canon and weights; the tie-break; the golden fixtures against a threshold; the ten ranking tests. Weights tuned here. ✅ 2026-12-09
+7. Enumeration with pairwise pruning; the full ranked list; perf test.
 8. Diversity selection, paging, swaps, strategies, explanations, empty-result reasons.
 9. URL encode/decode with Zod, step-3 conflicts, the check verdict and fixes, the whole-outfit seeding, the worker wrapper.
 10. `deriveTheme` and the contrast invariant suite.

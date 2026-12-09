@@ -63,7 +63,7 @@ Sources: Permanent Style 2018 *(excerpt)*; Derek Guy on X; The VOU (match undert
 ## R4 · Tonal dressing: Consensus that it is legitimate; one school on beginners
 Permanent Style publishes tonal outfit studies, and Flusser prescribes tonal dressing for low-contrast colouring. Some guides call it advanced. Solid colours can't show the texture tonal outfits rely on, so a clear lightness step matters more.
 Sources: Permanent Style *(excerpt)*; Flusser (secondary); Effortless Gent; Selected Homme (warns of flat blocks).
-**Engine (heuristic):** an outfit is **Tonal** when its chromatic clothing sits in one hue family and its clothing spans `ΔL ≥ 0.25` from lightest to darkest. Tonal is an equal peer of the other strategies (D9). Within one strategy, ties prefer non-tonal.
+**Engine (heuristic):** an outfit is **Tonal** when all its clothing sits in one hue family (all-achromatic counts as one, *Tonal Grey*) and spans `ΔL ≥ 0.25` from lightest to darkest. Tonal is an equal peer of the other strategies (D9). Within one strategy, ties prefer non-tonal.
 
 ## R5 · Denim: Consensus as a neutral; double denim is endorsed by one strong school
 Denim behaves like a neutral. Permanent Style has a dedicated double-denim guide and wears light-on-light denim; others say avoid it.
@@ -79,7 +79,7 @@ Sources: Westwood Hart; Real Men Real Style.
 **Engine:**
 - **Gate:** three chromatic accents (b).
 - **Gate:** two accents (c). This is the same as R1's gate.
-- **Score:** two chromatic clothing garments of complementary hue (Δh 150–210°) at similar area (a).
+- **Score:** two chromatic clothing garments of complementary hue (Δh 150–210°) at similar area (a), when at least one of them is not a neutral. Muted pairs that happen to sit opposite (light blue with khaki, navy with brown) are exactly what the sources endorse, so they pass.
 - The old clause (d), "accent with C > 0.14 on the largest garment", is replaced by N10.
 
 ## R7 · Formality: Consensus on the order; heuristic numbers
@@ -88,7 +88,8 @@ Sources: Bespoke Unit; Art of Manliness; Put This On; Gentleman's Gazette; Derek
 **Engine:**
 - Each garment's range comes from `garments.ts`. A colour outside `peakColors` tops out at `max − 1`.
 - **Gate (`formality-gap`):** every pair of pieces must have overlapping ranges, or ranges one level apart. Two or more levels apart is blocked. *Owner decision 2026-12-09:* one level of give, so an ecru tee with indigo jeans and espresso loafers is allowed.
-- Outfit formality = the median of each piece's level nearest the occasion's target (with no target, nearest the median of the pieces' midpoints). Gates read this *base* level. Scores read it *nudged* by half the mean `formalityBias` (±0.5 at most), clamped to 1–5.
+- Outfit formality = the median of each piece's level nearest the occasion's target (with no target, nearest the median of the pieces' midpoints). Gates, and the level conditions of score terms ("at level 5"), read this *base* level. The occasion score term reads it *nudged* by half the mean `formalityBias` (±0.5 at most), clamped to 1–5.
+- **Score (shoe colour):** the consensus order black > dark brown > cordovan > … > tan also holds for colour. At base level 4 and above, the lightest browns (tan, snuff, cognac) lose a point.
 - The event's occasion (below) gates and scores against it.
 
 ## R8 · Darker trousers → darker shoes: Consensus
@@ -112,10 +113,11 @@ No authority calls it a colour clash. Black shoes read business; khaki, stone an
 ## R11 · Navy is the most flexible colour: Consensus, with one-school edges
 - **Consensus:** navy takes black and dark brown. (Permanent Style; Derek Guy; Sartoro; Julius Marlow.)
 - **One school:** mid brown (tobacco) with navy.
-- **One school:** oxblood with navy and with indigo denim (Ape to Gentleman: "excellent, go-to"; Gentleman's Gazette "cordovan"). It is soft-penalised with light grey (Ape to Gentleman; Bespoke Unit disagrees).
+- **One school:** oxblood with navy and with indigo denim (Ape to Gentleman: "excellent, go-to"; Gentleman's Gazette "cordovan"). Small bonus with navy; with indigo jeans it is canon. It is soft-penalised with light grey (Ape to Gentleman; Bespoke Unit disagrees).
 - **Avoid:** tan with a navy suit; it "has never been considered traditional or in good taste" (Derek Guy). Enforced by N6.
 - The "oxblood bridge" and the *Navy Bridge* strategy are dropped (D4): no authority supports them.
 - **Navy at level 5 (D16):** black ≈ dark brown, broken by the shoe-school option; oxblood next; cognac last.
+- **Navy below level 5:** dark brown first, then oxblood, then black (ranking test 5). Navy with black counts as canon only at level 5 or under the English school.
 
 ## R12 · Layer separation: Consensus core
 Navy odd trousers "too easily look like one half of a suit"; "make it obvious that top and bottom are separated".
@@ -179,8 +181,7 @@ Permanent Style: charcoal "demands black calf" *(excerpt)*. Gentleman's Gazette 
   - charcoal: black ≈ dark brown;
   - navy at level 5: dark brown first.
 - **English:**
-  - charcoal: black first, brown penalised;
-  - navy at level 5: black first.
+  - charcoal and navy, at any level: black first, brown penalised.
 - Either way, mid and light grey take brown first (consensus).
 
 ## N8 · Suede sits below smooth calf: Consensus (mostly retailer, plus Bespoke Unit)
@@ -193,7 +194,7 @@ Warm and chromatic colours read relaxed; dark, cool colours read formal.
 
 ## N10 · Intensity harmony: Consensus (Derek Guy and Gentleman's Gazette, independently)
 "When everything has a similar intensity, the colours feel right with each other, even if they contrast." Black and brown work when they "harmonize in terms of intensity and formality".
-**Engine (score):** the chroma spread among chromatic clothing: ≤ 0.07 earns a bonus; > 0.10 is penalised.
+**Engine (score):** the chroma spread among chromatic clothing garments: ≤ 0.07 earns a bonus; > 0.10 is penalised. It needs two chromatic garments; with one, there is no spread to judge.
 
 ---
 
@@ -279,7 +280,7 @@ Sources say "navy and grey are the kings of colour", "navy blazer and grey trous
 |---|---|
 | Navy tailored layer + grey bottom (light, mid or charcoal) | Permanent Style |
 | White or light-blue shirt (dress shirt or OCBD) + navy or grey tailoring | Put This On; Gentleman's Gazette |
-| Navy bottom or suit + black or dark-brown shoe | Permanent Style; Derek Guy |
+| Navy bottom or suit + dark-brown shoe; black counts at level 5 or under the English school | Permanent Style; Derek Guy |
 | Mid- or light-grey bottom or suit + mid or dark brown shoe (tobacco, chocolate, espresso) | Permanent Style 2009 *(excerpt)* |
 | Charcoal bottom or suit + black shoe | Permanent Style 2010 *(excerpt)* |
 | Khaki, stone or sand bottom + tan, cognac or tobacco shoe | Ape to Gentleman |
@@ -287,30 +288,34 @@ Sources say "navy and grey are the kings of colour", "navy blazer and grey trous
 | The N2 business-formal template at level 5 | Gentleman's Gazette; Derek Guy |
 | Whitelisted high-low | R14 |
 
-### Initial weights (heuristic; tune only with the tests below)
-These are starting values. They have not yet been run against the golden fixtures and ranking tests; the engine session that implements scoring tunes them until every test passes, and records the final values here.
+"Shoe" in a canon pair means a dress shoe (leather or suede, not a sneaker); "loafer" means a slip-on. Implemented in `src/engine/score.ts` (`CANON`).
+
+### Weights (tuned 2026-12-09)
+Implemented in `src/engine/score.ts` (`WEIGHTS`). Tuned against the golden fixtures and ranking tests below; change one only together with those tests. A good fixture must score above **−1.5**, a score-based bad one below it. That threshold sits in the gap between the weakest good fixture (G7, +0.17) and the strongest bad one (B3, −3.5).
 
 | Term | Weight |
 |---|---|
 | Canon pair | +4 each, capped at +8 |
-| Versatility (common colour in its garment) | +1 per slot |
-| Restraint (no accent at all) | +1 |
+| Rare colour | −0.5 per piece (the old "versatility +1 per common slot" measured the same fact and was folded in) |
+| Restraint (no accent in the clothing; pastels allowed) | +1 |
 | N10 intensity harmony | +1 / −2 |
-| Occasion distance | −2 per step from target |
+| Occasion distance (nudged level) | −2 per step from target |
 | R1 accent on largest slot | −3 |
 | R2 Soft blur | −2 |
 | R3 (Temperature-matched only) | −2 |
 | R6a complementary | −2 |
+| R7 light-brown shoe at level ≥ 4 | −1 |
 | R8 lighter shoe | −1 per 0.05 of excess |
 | R9 oxblood with black | −1 |
 | R10 black shoe with country colours | −3 |
-| R11 oxblood with light grey | −1 |
-| R12, N1, N3 separation | −2 each |
+| R11 oxblood with light grey / with navy | −1 / +1 |
+| R12 layer separation, N1 shirt lighter | −2 each |
+| N3 odd jacket matching its trousers | −4 (consensus; outweighs the canon a navy-on-navy outfit would otherwise collect) |
 | R13 accent layer | −2 |
 | N4 dark over light | +0.5 |
 | N5 grey odd trouser | +1 (cream +0.5) |
-| N7 English: brown with charcoal | −2 |
-| Rare colour | −0.5 per piece |
+| N7 English: brown with charcoal or navy | −2 |
+| N7 Continental: black with navy at level 5 | −0.5 |
 | Contested pairing (D10) | −2 (black shoes at smart casual −1) |
 | Suit at level 4 | −1 |
 
@@ -366,18 +371,20 @@ Inference assembled from sourced pieces. Default options (Continental, Temperatu
 
 | # | Fixed input | Required order |
 |---|---|---|
-| 1 | Coral dress shirt, level 4, choose bottom | navy wool > mid-grey wool > stone chinos > olive chinos |
+| 1 | Coral dress shirt, level 4, choose bottom | navy wool > mid-grey wool > stone chinos and olive chinos (either order) |
 | 2 | White OCBD, level 4, choose bottom | mid-grey ≈ navy wool > stone chinos > olive chinos > burgundy chinos |
 | 3 | Mid-grey wool trousers, level 4, choose shoes | espresso Derby > oxblood Derby ≈ black Derby > cognac loafer |
 | 4 | Charcoal wool trousers, level 5, choose shoes | black > espresso > oxblood > cognac (cognac gated) |
 | 5 | Navy wool trousers, level 4, choose shoes | espresso > oxblood > black > cognac (cognac gated); English: black > espresso |
 | 6 | Khaki chinos, level 3, choose shoes | cognac or tobacco loafer > espresso loafer > white sneaker > black loafer |
 | 7 | Indigo jeans, level 3, choose shoes | espresso or oxblood loafer ≈ white leather sneaker > cognac loafer > black loafer |
-| 8 | Navy sport coat + white OCBD, level 4, choose bottom | mid-grey > charcoal ≈ stone > navy |
+| 8 | Navy sport coat + white OCBD, level 4, choose bottom | mid-grey > charcoal > stone > navy |
 | 9 | Light-blue OCBD + espresso loafers, choose bottom | navy chinos > burgundy chinos |
 | 10 | Level 4 | OCBD + wool trousers + Derby > OCBD + jeans + loafer |
 
-"≈" means within 0.5 points; the test asserts that both rank above the next item.
+"≈" means within 0.5 points; the test asserts that both rank above the next item. Pieces the table leaves open are fixed to the plainest choice (a white shirt, espresso Derbies); see `src/engine/rank.test.ts`.
+
+*Corrected 2026-12-09:* test 1 used to put stone above olive, and test 8 had charcoal ≈ stone. Neither had a sourced basis. N10 (consensus) prefers olive's intensity next to coral. The canon and N5 put grey trousers clearly above stone under a navy jacket.
 
 ---
 

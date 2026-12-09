@@ -1,6 +1,6 @@
 /**
  * Golden fixtures from docs/styling-rules.md ("Golden fixtures"). They are the spec for the
- * gates and, from session 6, for the weights. Keep them in step with that file.
+ * gates and the weights. Keep them in step with that file.
  */
 import type { Occasion } from '../data/occasions';
 import type { OutfitIds } from './resolve';
@@ -11,7 +11,7 @@ export interface GoldenFixture {
   ids: OutfitIds;
 }
 
-/** Must pass every gate (and, from session 6, score above the threshold). */
+/** Must pass every gate and score above GOOD_THRESHOLD (score.ts). */
 export const GOOD: readonly GoldenFixture[] = [
   {
     name: 'G1 navy blazer, white OCBD, mid-wash jeans, white sneakers',
@@ -174,7 +174,7 @@ export const BAD_GATED: readonly (GoldenFixture & { gate: string })[] = [
   },
 ];
 
-/** Pass the gates but must score below the threshold (session 6). */
+/** Pass the gates but must score below GOOD_THRESHOLD (score.ts). */
 export const BAD_SCORED: readonly GoldenFixture[] = [
   {
     name: 'B1 khaki chinos, black loafers',

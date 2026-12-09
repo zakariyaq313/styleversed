@@ -3,7 +3,10 @@ import { COLOR_BY_ID } from '../data/colors.ts';
 import type { ColorId, FabricColor } from '../data/colors.ts';
 import {
   clothing,
+  colorDistance,
   contrastBand,
+  isRare,
+  isTonal,
   isChromatic,
   outfitLevel,
   pieceRange,
@@ -99,5 +102,34 @@ describe('formality', () => {
       footwear: ['derby', 'espresso'],
     });
     expect(outfitLevel(o, 'any').base).toBe(4);
+  });
+});
+
+describe('outfit measures', () => {
+  it('measures colour distance as deltaEOK', () => {
+    expect(colorDistance(c('ecru'), c('stone'))).toBeCloseTo(0.052, 3);
+    expect(colorDistance(c('navy'), c('navy'))).toBe(0);
+  });
+
+  it('calls an outfit Tonal when its clothing is one hue family spanning ΔL ≥ 0.25 (R4)', () => {
+    const outfit = (top: string, bottom: string) =>
+      resolve({
+        top: ['ocbd', top],
+        bottom: ['chinos', bottom],
+        footwear: ['penny-loafer', 'espresso'],
+      });
+    expect(isTonal(outfit('sky-blue', 'navy'))).toBe(true); // 254° vs 266°, ΔL 0.507
+    expect(isTonal(outfit('optic-white', 'charcoal'))).toBe(true); // both achromatic
+    expect(isTonal(outfit('ecru', 'stone'))).toBe(false); // one family, but ΔL 0.052
+    expect(isTonal(outfit('optic-white', 'navy'))).toBe(false); // achromatic vs chromatic
+  });
+
+  it('marks a piece rare when its colour is in the garment’s rareColors', () => {
+    const o = resolve({
+      top: ['dress-shirt', 'coral'],
+      bottom: ['chinos', 'stone'],
+      footwear: ['penny-loafer', 'black'],
+    });
+    expect([o.top, o.bottom, o.footwear].map(isRare)).toEqual([true, false, true]);
   });
 });
