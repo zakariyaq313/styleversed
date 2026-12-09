@@ -7,7 +7,6 @@
 import type { ColorId } from '../data/colors';
 import { VETOES } from '../data/garments';
 import { OCCASIONS } from '../data/occasions';
-import type { Occasion } from '../data/occasions';
 import {
   CONTRAST_BALANCED,
   clothing,
@@ -18,30 +17,11 @@ import {
   pieceRange,
   rangeGap,
 } from './metrics';
-import type { Piece, ResolvedOutfit } from './resolve';
+import type { ResolvedOutfit } from './resolve';
+import { capital, hasRole, matches, pieceName as name } from './rules';
+import type { EvalContext, Rule, RuleResult } from './rules';
 
-export type School = 'consensus' | 'one-school' | 'heuristic';
-
-export interface EvalContext {
-  occasion: Occasion;
-}
-
-export interface RuleResult {
-  ruleId: string;
-  pass: boolean;
-  score: number;
-  /** One plain-English sentence, present when the rule fails. */
-  note?: string;
-}
-
-export interface Rule {
-  id: string;
-  school: School;
-  kind: 'gate' | 'score';
-  /** The styling-rules.md entry it implements. */
-  ref: string;
-  evaluate(o: ResolvedOutfit, ctx: EvalContext): RuleResult;
-}
+export type { EvalContext, Rule, RuleResult, School } from './rules';
 
 const pass = (ruleId: string): RuleResult => ({ ruleId, pass: true, score: 0 });
 const fail = (ruleId: string, note: string): RuleResult => ({
@@ -51,12 +31,7 @@ const fail = (ruleId: string, note: string): RuleResult => ({
   note,
 });
 
-const name = (p: Piece): string => `${p.color.name.toLowerCase()} ${p.garment.name.toLowerCase()}`;
-const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-const hasRole = (p: Piece, role: string): boolean =>
-  (p.color.roles as readonly string[]).includes(role);
-
-const BROWN_SHOES: readonly ColorId[] = [
+export const BROWN_SHOES: readonly ColorId[] = [
   'tan',
   'snuff',
   'cognac',
@@ -64,21 +39,15 @@ const BROWN_SHOES: readonly ColorId[] = [
   'chocolate',
   'espresso',
 ];
-const TAILORED_BOTTOMS: readonly string[] = ['wool-trousers', 'suit'];
+export const TAILORED_BOTTOMS: readonly string[] = ['wool-trousers', 'suit'];
 /** N6: dark tailoring is a tailored bottom below this lightness. */
-const DARK_TAILORING_L = 0.4;
+export const DARK_TAILORING_L = 0.4;
 const DARK_TAILORING_SHOE_L = 0.42;
 const DARK_TAILORING_MID_BROWN_L = 0.48;
 /** R5 */
 const DOUBLE_DENIM_GAP = CONTRAST_BALANCED;
 /** R7: pieces this many levels apart can't share an outfit. */
 const FORMALITY_GAP_MAX = 1;
-
-function matches(ref: string, pieces: readonly Piece[]): boolean {
-  return ref.startsWith('#')
-    ? pieces.some((p) => p.garment.tags.includes(ref.slice(1)))
-    : pieces.some((p) => p.garment.id === ref);
-}
 
 const vetoGates: Rule[] = VETOES.map((veto) => ({
   id: `veto:${veto.id}`,

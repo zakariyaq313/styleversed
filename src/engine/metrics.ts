@@ -1,6 +1,7 @@
 /**
  * Derived values the rules read (docs/styling-rules.md, "Terms"). Pure; no React.
  */
+import { deltaEOK } from '../color/gamut';
 import type { ColorId, FabricColor } from '../data/colors';
 import type { Formality } from '../data/garments';
 import { OCCASIONS } from '../data/occasions';
@@ -14,12 +15,17 @@ export const HUE_FAMILY_DEG = 25;
 /** Top-to-bottom ΔL bands (R2). */
 export const CONTRAST_HIGH = 0.3;
 export const CONTRAST_BALANCED = 0.15;
+/** R4: a Tonal outfit's clothing spans at least this much lightness. */
+export const TONAL_SPAN = 0.25;
 
 export const lightness = (c: FabricColor): number => c.oklch[0];
 export const chroma = (c: FabricColor): number => c.oklch[1];
 export const isChromatic = (c: FabricColor): boolean => chroma(c) >= CHROMA_MIN;
 export const deltaL = (a: FabricColor, b: FabricColor): number =>
   Math.abs(lightness(a) - lightness(b));
+
+/** ΔE: deltaEOK, the distance in OKLab. */
+export const colorDistance = (a: FabricColor, b: FabricColor): number => deltaEOK(a.oklch, b.oklch);
 
 export function hueDistance(a: FabricColor, b: FabricColor): number {
   const d = Math.abs(a.oklch[2] - b.oklch[2]) % 360;
@@ -53,6 +59,21 @@ export function garmentPieces(o: ResolvedOutfit): Piece[] {
   const suit = o.layer?.garment === o.bottom.garment;
   return [...(o.layer ? [o.layer] : []), o.top, ...(suit ? [] : [o.bottom]), o.footwear];
 }
+
+/**
+ * R4: all clothing in one hue family (all-achromatic counts as one), spanning ΔL ≥ 0.25 from
+ * lightest to darkest.
+ */
+export function isTonal(o: ResolvedOutfit): boolean {
+  const pieces = clothing(o);
+  const oneFamily = pieces.every((p) => pieces.every((q) => sameHueFamily(p.color, q.color)));
+  const ls = pieces.map((p) => lightness(p.color));
+  return oneFamily && Math.max(...ls) - Math.min(...ls) >= TONAL_SPAN;
+}
+
+/** The piece's colour is one of its garment's `rareColors` ("Less common" in the picker). */
+export const isRare = ({ garment, color }: Piece): boolean =>
+  (garment.rareColors ?? []).includes(color.id as ColorId);
 
 export interface Range {
   min: number;
