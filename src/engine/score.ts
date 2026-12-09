@@ -5,7 +5,7 @@
  */
 import type { ColorId } from '../data/colors';
 import { DARK_ACCENTS } from '../data/colors';
-import { WHITELIST } from '../data/garments';
+import { WHITELIST, pickerColors, suggestedColors } from '../data/garments';
 import { OCCASIONS } from '../data/occasions';
 import { BROWN_SHOES } from './gates';
 import {
@@ -24,7 +24,7 @@ import {
   sameHueFamily,
 } from './metrics';
 import type { Piece, ResolvedOutfit } from './resolve';
-import { hasRole, hasTag, matches, optionsOf, pieceName as name } from './rules';
+import { capital, hasRole, hasTag, matches, optionsOf, pieceName as name } from './rules';
 import type { EvalContext, Rule, RuleResult, School } from './rules';
 
 /**
@@ -238,16 +238,19 @@ export const SCORE_TERMS: readonly Rule[] = [
       ? [rare.length * W.rarePerPiece, `Less common colours: ${list(rare.map(name))}.`]
       : null;
   }),
+  // A colour the engine never proposes: pick-only (D17), or not in the garment's lists at all,
+  // which the user may still own (D31). Scored, never blocked.
   term('pick-only-colour', 'one-school', 'D17', (o) => {
-    const odd = garmentPieces(o).filter((p) =>
-      (p.garment.pickOnlyColors ?? []).includes(p.color.id as ColorId),
+    const odd = garmentPieces(o).filter(
+      (p) => !suggestedColors(p.garment).includes(p.color.id as ColorId),
     );
-    return odd.length
-      ? [
-          odd.length * W.pickOnly,
-          `Style guides rarely advise ${list(odd.map((p) => `a ${name(p)}`))}; we never suggest one.`,
-        ]
-      : null;
+    if (!odd.length) return null;
+    const why = odd.map((p) =>
+      pickerColors(p.garment).includes(p.color.id as ColorId)
+        ? `Style guides rarely advise a ${name(p)}.`
+        : `${capital(p.garment.plural)} aren't usually ${p.color.name.toLowerCase()}.`,
+    );
+    return [odd.length * W.pickOnly, `${why.join(' ')} We never suggest one.`];
   }),
   term('restraint', 'consensus', 'R1', (o) =>
     clothing(o).some((p) => hasRole(p, 'accent'))

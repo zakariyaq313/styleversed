@@ -296,7 +296,7 @@ Implemented in `src/engine/score.ts` (`WEIGHTS`). Tuned against the golden fixtu
 |---|---|
 | Canon pair | +4 each, capped at +8 |
 | Rare colour | −0.5 per piece (the old "versatility +1 per common slot" measured the same fact and was folded in) |
-| Pick-only colour (D17: sold, but the sources advise against it; never suggested) | −2 per piece |
+| Pick-only colour (D17: sold, but the sources advise against it; never suggested), or a colour outside the garment's lists that the user owns (D31; also counts as rare) | −2 per piece |
 | Restraint (no accent in the clothing; pastels allowed) | +1 |
 | N10 intensity harmony | +1 / −2 |
 | Occasion distance (nudged level) | −2 per step from target |

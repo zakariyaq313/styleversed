@@ -20,13 +20,18 @@
  *    Omitted means every colour reaches the max. A pick-only colour is never a peak colour.
  * Rare colours cost a little in ranking, so common ones come first.
  *
- * Names (D28): `name` is the plain name shoppers use in every market ("Formal shirt"); `term`
- * is the precise menswear term ("Dress shirt"); `tell` is a one-line visible check for garments
- * people confuse. Ids never change, so links and saved outfits keep working.
+ * Names (D28): `name` is the plain name shoppers use in every market ("Formal shirt"), at most
+ * 21 characters to fit the design's field; `term` is the precise menswear term ("Dress shirt");
+ * `plural` serves sentences; `tell` is a one-line visible check for garments people confuse.
+ * Ids never change, so links and saved outfits keep working.
+ *
+ * A piece the user owns may be any library colour (D31): these lists only shape what the app
+ * suggests and what the picker shows first. `otherColors` is the rest, behind "Show N more".
  *
  * Slots are data, so later catalogues can add slots. A garment can fill several slots through
  * `covers`: the suit is one garment covering Layer and Bottom, so a mismatched suit can't exist.
  */
+import { COLORS, SHOPPER_FAMILIES } from './colors';
 import type { ColorId, ColorRole } from './colors';
 
 export type SlotId = 'layer' | 'top' | 'bottom' | 'footwear' | (string & {});
@@ -46,6 +51,8 @@ export interface GarmentDef {
   name: string;
   /** The precise menswear term, shown after the name ("Dress shirt"). */
   term: string;
+  /** The plain name's plural, for sentences ("Formal shirts aren't usually green"). */
+  plural: string;
   /** One visible check that tells it from a garment people confuse it with. */
   tell?: string;
   /** The slot the garment is picked from. */
@@ -84,55 +91,55 @@ const M = 'menswear-western';
  */
 export const GARMENTS: readonly GarmentDef[] = [
   // ---------- Top ----------
-  { id: 'crew-tee', name: 'T-shirt', term: 'Crew-neck tee', slot: 'top', formality: { min: 1, max: 2 }, tags: ['knit', 'casual'], catalog: M,
+  { id: 'crew-tee', name: 'T-shirt', term: 'Crew-neck tee', plural: 'T-shirts', slot: 'top', formality: { min: 1, max: 2 }, tags: ['knit', 'casual'], catalog: M,
     colors: ['optic-white', 'black', 'navy', 'light-grey', 'ecru', 'charcoal'],
     rareColors: ['cream', 'mid-grey', 'stone', 'sand', 'khaki', 'olive', 'moss', 'slate', 'sky-blue', 'sage', 'forest', 'teal', 'petrol', 'rust', 'terracotta', 'brick', 'red', 'coral', 'salmon', 'mustard', 'ochre', 'burgundy', 'dusty-pink', 'pale-pink'],
     pickOnlyColors: ['red'] },
-  { id: 'sweatshirt', name: 'Sweatshirt', term: 'Crew-neck sweatshirt', slot: 'top', formality: { min: 1, max: 2 }, tags: ['knit', 'casual'], catalog: M,
+  { id: 'sweatshirt', name: 'Sweatshirt', term: 'Crew-neck sweatshirt', plural: 'sweatshirts', slot: 'top', formality: { min: 1, max: 2 }, tags: ['knit', 'casual'], catalog: M,
     tell: 'Smooth outside, fleecy inside. Visible knitted stitches make it a sweater.',
     colors: ['light-grey', 'navy', 'black', 'ecru', 'charcoal'],
     rareColors: ['mid-grey', 'stone', 'chocolate', 'olive', 'forest', 'sage', 'burgundy', 'rust', 'dusty-pink'] },
-  { id: 'polo', name: 'Polo shirt', term: 'Piqué polo', slot: 'top', formality: { min: 2, max: 3 }, tags: ['knit', 'collared'], catalog: M,
+  { id: 'polo', name: 'Polo shirt', term: 'Piqué polo', plural: 'polo shirts', slot: 'top', formality: { min: 2, max: 3 }, tags: ['knit', 'collared'], catalog: M,
     colors: ['optic-white', 'navy', 'light-grey', 'light-blue', 'forest', 'black'],
     rareColors: ['charcoal', 'sand', 'chocolate', 'olive', 'sky-blue', 'cornflower', 'sage', 'teal', 'pale-pink', 'dusty-pink', 'lavender', 'salmon', 'coral', 'terracotta', 'red', 'burgundy'],
     pickOnlyColors: ['red'] },
-  { id: 'ocbd', name: 'Casual shirt', term: 'Oxford button-down', slot: 'top', formality: { min: 2, max: 4 }, tags: ['woven', 'collared'], catalog: M,
+  { id: 'ocbd', name: 'Casual shirt', term: 'Oxford button-down', plural: 'casual shirts', slot: 'top', formality: { min: 2, max: 4 }, tags: ['woven', 'collared'], catalog: M,
     tell: 'Buttons on the collar tips and a slightly bumpy, matte cloth. No collar buttons and smooth cloth make it a formal shirt.',
     colors: ['optic-white', 'light-blue', 'pale-pink', 'ecru'],
     rareColors: ['sky-blue', 'chambray', 'cornflower', 'slate', 'charcoal', 'black', 'taupe', 'dusty-pink', 'sage', 'coral', 'navy', 'olive', 'forest', 'burgundy'],
     pickOnlyColors: ['black'] },
-  { id: 'dress-shirt', name: 'Formal shirt', term: 'Dress shirt', slot: 'top', formality: { min: 3, max: 5 }, tags: ['woven', 'collared', 'formal-shirt'], catalog: M,
+  { id: 'dress-shirt', name: 'Formal shirt', term: 'Dress shirt', plural: 'formal shirts', slot: 'top', formality: { min: 3, max: 5 }, tags: ['woven', 'collared', 'formal-shirt'], catalog: M,
     tell: 'A plain collar with no buttons on the tips, and smooth or slightly shiny cloth.',
     colors: ['optic-white', 'light-blue', 'pale-pink'],
     rareColors: ['cream', 'sky-blue', 'cornflower', 'lavender', 'chambray', 'coral', 'burgundy', 'navy', 'black', 'forest'],
     pickOnlyColors: ['navy', 'black', 'forest'],
     peakColors: ['optic-white', 'light-blue', 'pale-pink', 'cream'] },
-  { id: 'crew-knit', name: 'Sweater', term: 'Crew-neck jumper', slot: 'top', formality: { min: 2, max: 4 }, tags: ['knit'], catalog: M,
+  { id: 'crew-knit', name: 'Sweater', term: 'Crew-neck jumper', plural: 'sweaters', slot: 'top', formality: { min: 2, max: 4 }, tags: ['knit'], catalog: M,
     tell: 'Knitted, with visible stitches.',
     colors: ['navy', 'light-grey', 'mid-grey', 'charcoal', 'black', 'ecru', 'camel', 'chocolate', 'forest'],
     rareColors: ['cream', 'stone', 'sand', 'tobacco', 'olive', 'moss', 'slate', 'sky-blue', 'cornflower', 'mid-blue', 'sage', 'teal', 'petrol', 'rust', 'brick', 'red', 'terracotta', 'mustard', 'ochre', 'burgundy', 'aubergine', 'dusty-pink', 'lavender'],
     pickOnlyColors: ['red'] },
 
   // ---------- Bottom ----------
-  { id: 'sweatpants', name: 'Joggers', term: 'Sweatpants', slot: 'bottom', formality: { min: 1, max: 1 }, tags: ['knit', 'athletic'], catalog: M,
+  { id: 'sweatpants', name: 'Joggers', term: 'Sweatpants', plural: 'joggers', slot: 'bottom', formality: { min: 1, max: 1 }, tags: ['knit', 'athletic'], catalog: M,
     colors: ['light-grey', 'charcoal', 'black', 'navy', 'olive'],
     rareColors: ['optic-white', 'ecru', 'sand', 'mid-grey', 'chocolate'] },
-  { id: 'shorts', name: 'Shorts', term: 'Chino shorts', slot: 'bottom', formality: { min: 1, max: 2 }, tags: ['woven', 'cotton', 'casual'], catalog: M,
+  { id: 'shorts', name: 'Shorts', term: 'Chino shorts', plural: 'shorts', slot: 'bottom', formality: { min: 1, max: 2 }, tags: ['woven', 'cotton', 'casual'], catalog: M,
     colors: ['stone', 'khaki', 'navy', 'olive', 'ecru'],
     rareColors: ['optic-white', 'sand', 'light-grey', 'mid-grey', 'black', 'chambray', 'sage', 'dusty-pink', 'salmon', 'coral'] },
-  { id: 'jeans', name: 'Jeans', term: 'Five-pocket jeans', slot: 'bottom', formality: { min: 2, max: 3 }, tags: ['denim'], catalog: M,
+  { id: 'jeans', name: 'Jeans', term: 'Five-pocket jeans', plural: 'jeans', slot: 'bottom', formality: { min: 2, max: 3 }, tags: ['denim'], catalog: M,
     colors: ['indigo-rinse', 'dark-wash', 'mid-wash', 'light-wash', 'washed-black'],
     rareColors: ['black', 'mid-grey', 'charcoal', 'optic-white', 'ecru'] },
-  { id: 'chinos', name: 'Chinos', term: 'Cotton chinos', slot: 'bottom', formality: { min: 2, max: 4 }, tags: ['woven', 'cotton'], catalog: M,
+  { id: 'chinos', name: 'Chinos', term: 'Cotton chinos', plural: 'chinos', slot: 'bottom', formality: { min: 2, max: 4 }, tags: ['woven', 'cotton'], catalog: M,
     tell: 'Sturdy cotton and no pressed crease.',
     colors: ['stone', 'sand', 'khaki', 'navy', 'olive', 'ecru', 'black'],
     rareColors: ['optic-white', 'cream', 'taupe', 'camel', 'light-grey', 'mid-grey', 'charcoal', 'slate', 'moss', 'sage', 'tobacco', 'chocolate', 'espresso', 'forest', 'petrol', 'rust', 'brick', 'red', 'salmon', 'coral', 'burgundy'],
     pickOnlyColors: ['red'] },
-  { id: 'linen-trousers', name: 'Linen trousers', term: 'Linen trousers', slot: 'bottom', formality: { min: 2, max: 3 }, tags: ['woven', 'linen'], catalog: M,
+  { id: 'linen-trousers', name: 'Linen trousers', term: 'Linen trousers', plural: 'linen trousers', slot: 'bottom', formality: { min: 2, max: 3 }, tags: ['woven', 'linen'], catalog: M,
     tell: 'Airy cloth that creases as soon as you sit.',
     colors: ['stone', 'sand', 'ecru', 'cream', 'optic-white', 'navy', 'olive', 'khaki', 'black'],
     rareColors: ['light-grey', 'taupe', 'chocolate', 'sage'] },
-  { id: 'wool-trousers', name: 'Formal trousers', term: 'Tailored wool trousers', slot: 'bottom', formality: { min: 3, max: 5 }, tags: ['tailored', 'wool'], catalog: M,
+  { id: 'wool-trousers', name: 'Formal trousers', term: 'Tailored wool trousers', plural: 'formal trousers', slot: 'bottom', formality: { min: 3, max: 5 }, tags: ['tailored', 'wool'], catalog: M,
     tell: 'Fine, drapey cloth with a pressed crease. Office trousers in blended fabric count too.',
     colors: ['mid-grey', 'charcoal', 'light-grey', 'navy', 'black', 'taupe', 'sand', 'stone', 'cream', 'khaki'],
     rareColors: ['olive', 'tobacco', 'chocolate', 'espresso', 'mid-blue'],
@@ -140,87 +147,87 @@ export const GARMENTS: readonly GarmentDef[] = [
     peakColors: ['charcoal', 'navy', 'mid-grey'] },
 
   // ---------- Layer (optional slot: "none" is valid) ----------
-  { id: 'suit', name: 'Suit', term: 'Two-piece suit', slot: 'layer', covers: ['layer', 'bottom'], formality: { min: 4, max: 5 }, tags: ['tailored', 'tailored-jacket', 'wool'], catalog: M,
+  { id: 'suit', name: 'Suit', term: 'Two-piece suit', plural: 'suits', slot: 'layer', covers: ['layer', 'bottom'], formality: { min: 4, max: 5 }, tags: ['tailored', 'tailored-jacket', 'wool'], catalog: M,
     tell: 'Jacket and trousers sold together in the same cloth.',
     colors: ['navy', 'charcoal', 'mid-grey', 'black'],
     rareColors: ['light-grey', 'taupe', 'stone', 'sand', 'cream', 'chocolate', 'espresso', 'olive', 'forest', 'mid-blue', 'burgundy'],
     pickOnlyColors: ['black', 'mid-blue', 'burgundy'],
     peakColors: ['navy', 'charcoal', 'mid-grey'] },
-  { id: 'sport-coat', name: 'Structured blazer', term: 'Sport coat', slot: 'layer', formality: { min: 3, max: 4 }, tags: ['tailored', 'tailored-jacket', 'structured'], catalog: M,
+  { id: 'sport-coat', name: 'Structured blazer', term: 'Sport coat', plural: 'structured blazers', slot: 'layer', formality: { min: 3, max: 4 }, tags: ['tailored', 'tailored-jacket', 'structured'], catalog: M,
     tell: 'Firm, padded shoulders and a full lining.',
     colors: ['navy', 'charcoal', 'mid-grey', 'camel', 'black'],
     rareColors: ['stone', 'sand', 'cream', 'olive', 'tobacco', 'chocolate', 'forest', 'mid-blue', 'burgundy'],
     pickOnlyColors: ['black', 'mid-blue'] },
-  { id: 'unstructured-blazer', name: 'Soft blazer', term: 'Unstructured blazer', slot: 'layer', formality: { min: 3, max: 4 }, tags: ['tailored', 'tailored-jacket'], catalog: M,
+  { id: 'unstructured-blazer', name: 'Soft blazer', term: 'Unstructured blazer', plural: 'soft blazers', slot: 'layer', formality: { min: 3, max: 4 }, tags: ['tailored', 'tailored-jacket'], catalog: M,
     tell: 'Shoulders that follow your own; light, almost like a cardigan.',
     colors: ['navy', 'charcoal', 'mid-grey', 'camel', 'stone', 'olive', 'black'],
     rareColors: ['sand', 'cream', 'slate', 'mid-blue', 'tobacco', 'forest', 'burgundy'],
     pickOnlyColors: ['black', 'mid-blue'] },
-  { id: 'chore-jacket', name: 'Chore jacket', term: 'Workwear chore jacket', slot: 'layer', formality: { min: 2, max: 3 }, tags: ['workwear', 'casual'], catalog: M,
+  { id: 'chore-jacket', name: 'Chore jacket', term: 'Workwear chore jacket', plural: 'chore jackets', slot: 'layer', formality: { min: 2, max: 3 }, tags: ['workwear', 'casual'], catalog: M,
     tell: 'Big pockets at the hips and a boxy cut. An overshirt (chest pockets only) isn’t listed yet, so pick this.',
     colors: ['navy', 'indigo-rinse', 'ecru', 'olive', 'stone', 'tobacco'],
     rareColors: ['khaki', 'sand', 'camel', 'charcoal', 'moss', 'slate', 'forest', 'rust', 'black'] },
-  { id: 'denim-jacket', name: 'Denim jacket', term: 'Trucker jacket', slot: 'layer', formality: { min: 2, max: 2 }, tags: ['denim', 'casual'], catalog: M,
+  { id: 'denim-jacket', name: 'Denim jacket', term: 'Trucker jacket', plural: 'denim jackets', slot: 'layer', formality: { min: 2, max: 2 }, tags: ['denim', 'casual'], catalog: M,
     colors: ['light-wash', 'mid-wash', 'dark-wash', 'indigo-rinse'],
     rareColors: ['washed-black', 'black', 'ecru', 'optic-white'] },
-  { id: 'bomber', name: 'Bomber jacket', term: 'Bomber jacket', slot: 'layer', formality: { min: 1, max: 2 }, tags: ['casual'], catalog: M,
+  { id: 'bomber', name: 'Bomber jacket', term: 'Bomber jacket', plural: 'bomber jackets', slot: 'layer', formality: { min: 1, max: 2 }, tags: ['casual'], catalog: M,
     colors: ['black', 'navy', 'olive'],
     rareColors: ['charcoal', 'slate', 'khaki', 'stone', 'sand', 'chocolate', 'forest', 'burgundy'] },
-  { id: 'overcoat', name: 'Overcoat', term: 'Long wool overcoat', slot: 'layer', formality: { min: 3, max: 4 }, tags: ['coat', 'wool'], catalog: M,
+  { id: 'overcoat', name: 'Overcoat', term: 'Long wool overcoat', plural: 'overcoats', slot: 'layer', formality: { min: 3, max: 4 }, tags: ['coat', 'wool'], catalog: M,
     colors: ['camel', 'navy', 'charcoal', 'mid-grey', 'black'],
     rareColors: ['stone', 'olive', 'chocolate', 'espresso', 'forest'] },
 
   // ---------- Footwear ----------
-  { id: 'oxford', name: 'Closed-lace formal shoe', term: 'Cap-toe Oxford', slot: 'footwear', formality: { min: 4, max: 5 }, tags: ['dress-shoe', 'smooth-leather', 'laced'], catalog: M,
+  { id: 'oxford', name: 'Closed formal lace-up', term: 'Cap-toe Oxford', plural: 'closed formal lace-ups', slot: 'footwear', formality: { min: 4, max: 5 }, tags: ['dress-shoe', 'smooth-leather', 'laced'], catalog: M,
     tell: 'The lace flaps are sewn under the front in a closed V. Brogues follow the same test.',
     allowedRoles: ['leather'],
     colors: ['black', 'espresso', 'chocolate'],
     rareColors: ['oxblood', 'tobacco', 'cognac'],
     peakColors: ['black', 'espresso', 'chocolate'] },
-  { id: 'derby', name: 'Open-lace formal shoe', term: 'Derby', slot: 'footwear', formality: { min: 3, max: 5 }, tags: ['dress-shoe', 'smooth-leather', 'laced'], catalog: M,
+  { id: 'derby', name: 'Open formal lace-up', term: 'Derby', plural: 'open formal lace-ups', slot: 'footwear', formality: { min: 3, max: 5 }, tags: ['dress-shoe', 'smooth-leather', 'laced'], catalog: M,
     tell: 'The lace flaps sit on top of the front and open like wings.',
     allowedRoles: ['leather'],
     colors: ['black', 'espresso', 'chocolate', 'tobacco'],
     rareColors: ['oxblood', 'cognac', 'tan'],
     peakColors: ['black', 'espresso', 'chocolate'] },
-  { id: 'penny-loafer', name: 'Leather loafer', term: 'Penny loafer', slot: 'footwear', formality: { min: 3, max: 4 }, tags: ['dress-shoe', 'smooth-leather', 'slip-on'], catalog: M,
+  { id: 'penny-loafer', name: 'Leather loafer', term: 'Penny loafer', plural: 'leather loafers', slot: 'footwear', formality: { min: 3, max: 4 }, tags: ['dress-shoe', 'smooth-leather', 'slip-on'], catalog: M,
     tell: 'Smooth, polished leather.',
     allowedRoles: ['leather'],
     colors: ['espresso', 'chocolate', 'tobacco', 'oxblood', 'cognac'],
     rareColors: ['black', 'tan'] },
-  { id: 'chelsea-boot', name: 'Leather Chelsea boot', term: 'Chelsea boot', slot: 'footwear', formality: { min: 3, max: 5 }, tags: ['dress-shoe', 'smooth-leather', 'boot'], catalog: M,
+  { id: 'chelsea-boot', name: 'Leather Chelsea boot', term: 'Chelsea boot', plural: 'leather Chelsea boots', slot: 'footwear', formality: { min: 3, max: 5 }, tags: ['dress-shoe', 'smooth-leather', 'boot'], catalog: M,
     tell: 'No laces, stretchy side panels, smooth leather.',
     allowedRoles: ['leather'],
     colors: ['black', 'espresso', 'chocolate'],
     rareColors: ['tobacco', 'cognac'],
     peakColors: ['black', 'espresso', 'chocolate'] },
-  { id: 'suede-loafer', name: 'Suede loafer', term: 'Suede loafer', slot: 'footwear', formality: { min: 2, max: 4 }, tags: ['dress-shoe', 'suede', 'slip-on'], catalog: M,
+  { id: 'suede-loafer', name: 'Suede loafer', term: 'Suede loafer', plural: 'suede loafers', slot: 'footwear', formality: { min: 2, max: 4 }, tags: ['dress-shoe', 'suede', 'slip-on'], catalog: M,
     tell: 'Soft, brushed, matte leather.',
     allowedRoles: ['suede'],
     colors: ['chocolate', 'snuff', 'tobacco', 'navy', 'taupe'],
     rareColors: ['espresso', 'sand', 'mid-grey', 'tan', 'black'],
     peakColors: ['chocolate', 'tobacco', 'navy', 'espresso', 'black'] },
-  { id: 'suede-chelsea', name: 'Suede Chelsea boot', term: 'Suede Chelsea boot', slot: 'footwear', formality: { min: 2, max: 4 }, tags: ['dress-shoe', 'suede', 'boot'], catalog: M,
+  { id: 'suede-chelsea', name: 'Suede Chelsea boot', term: 'Suede Chelsea boot', plural: 'suede Chelsea boots', slot: 'footwear', formality: { min: 2, max: 4 }, tags: ['dress-shoe', 'suede', 'boot'], catalog: M,
     tell: 'No laces, stretchy side panels, brushed suede.',
     allowedRoles: ['suede'],
     colors: ['chocolate', 'snuff', 'tobacco', 'taupe'],
     rareColors: ['espresso', 'navy', 'sand', 'mid-grey', 'tan', 'black'],
     peakColors: ['chocolate', 'tobacco', 'navy', 'espresso', 'black'] },
-  { id: 'chukka', name: 'Desert boot', term: 'Suede chukka', slot: 'footwear', formality: { min: 2, max: 4 }, tags: ['dress-shoe', 'suede', 'boot'], catalog: M,
+  { id: 'chukka', name: 'Desert boot', term: 'Suede chukka', plural: 'desert boots', slot: 'footwear', formality: { min: 2, max: 4 }, tags: ['dress-shoe', 'suede', 'boot'], catalog: M,
     tell: 'Laces with two or three pairs of holes. Leather desert boots: pick this and the nearest colour.',
     allowedRoles: ['suede'],
     colors: ['snuff', 'sand', 'chocolate', 'tobacco'],
     rareColors: ['stone', 'taupe', 'tan', 'espresso', 'olive', 'navy', 'mid-grey', 'black'],
     peakColors: ['chocolate', 'tobacco', 'espresso', 'navy'] },
-  { id: 'leather-sneaker', name: 'Leather sneaker', term: 'Leather trainer', slot: 'footwear', formality: { min: 1, max: 3 }, tags: ['sneaker'], catalog: M,
+  { id: 'leather-sneaker', name: 'Leather sneaker', term: 'Leather trainer', plural: 'leather sneakers', slot: 'footwear', formality: { min: 1, max: 3 }, tags: ['sneaker'], catalog: M,
     tell: 'Smooth leather upper.',
     colors: ['optic-white', 'ecru', 'black'],
     rareColors: ['cream', 'light-grey', 'mid-grey', 'charcoal', 'navy', 'tobacco', 'burgundy'] },
-  { id: 'canvas-sneaker', name: 'Canvas sneaker', term: 'Canvas trainer', slot: 'footwear', formality: { min: 1, max: 2 }, tags: ['sneaker', 'canvas'], catalog: M,
+  { id: 'canvas-sneaker', name: 'Canvas sneaker', term: 'Canvas trainer', plural: 'canvas sneakers', slot: 'footwear', formality: { min: 1, max: 2 }, tags: ['sneaker', 'canvas'], catalog: M,
     tell: 'Woven fabric upper with a rubber toe cap.',
     colors: ['optic-white', 'ecru', 'black', 'navy'],
     rareColors: ['mid-grey', 'olive', 'forest', 'burgundy'] },
-  { id: 'running-sneaker', name: 'Running shoe', term: 'Running sneaker', slot: 'footwear', formality: { min: 1, max: 2 }, tags: ['sneaker', 'athletic'], catalog: M,
+  { id: 'running-sneaker', name: 'Running shoe', term: 'Running sneaker', plural: 'running shoes', slot: 'footwear', formality: { min: 1, max: 2 }, tags: ['sneaker', 'athletic'], catalog: M,
     tell: 'Mesh upper and a thick, shaped sole.',
     colors: ['optic-white', 'black', 'light-grey', 'navy', 'mid-grey'],
     rareColors: ['cream', 'charcoal', 'cornflower', 'forest', 'burgundy', 'salmon', 'coral'] },
@@ -234,6 +241,21 @@ export function coveredSlots(garment: GarmentDef): readonly SlotId[] {
 /** Every colour the garment is sold in, as the picker offers them: common first, then rare. */
 export function pickerColors(garment: GarmentDef): readonly ColorId[] {
   return [...garment.colors, ...(garment.rareColors ?? [])];
+}
+
+/**
+ * Every library colour the picker doesn't list for a garment, for "Show N more colours" on a
+ * piece the user owns (D31): grouped by shopper family, light to dark within each family.
+ */
+export function otherColors(garment: GarmentDef): readonly ColorId[] {
+  const listed = new Set(pickerColors(garment));
+  return COLORS.filter((c) => !listed.has(c.id))
+    .sort(
+      (a, b) =>
+        SHOPPER_FAMILIES.indexOf(a.shopperFamily) - SHOPPER_FAMILIES.indexOf(b.shopperFamily) ||
+        b.oklch[0] - a.oklch[0],
+    )
+    .map((c) => c.id);
 }
 
 /** The colours the engine may propose for a slot it fills: the picker's, minus pick-only (D17). */

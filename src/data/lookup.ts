@@ -1,75 +1,117 @@
 /**
- * Colour search for the picker (D27): names, aliases and shopper-family words, and the nearest
- * colour a garment comes in when the one typed isn't sold for it. Pure; no React.
+ * The picker's colour search and "Can't find your colour?" (D27, D31–D33; design v2.1). Pure;
+ * no React. Returns data only: the wording on screen belongs to the UI.
  */
 import type { Oklch } from '../color/convert';
-import { deltaEOK } from '../color/gamut';
+import { deltaEOK, toSrgbGamut } from '../color/gamut';
 import { COLORS, COLOR_BY_ID, normalise, resolveColorName } from './colors';
-import type { ColorId, ShopperFamily } from './colors';
+import type { ColorId } from './colors';
 import { pickerColors } from './garments';
 import type { GarmentDef } from './garments';
 
-/** Words that name a whole shopper family, as shop filters do. */
-const FAMILY_WORDS: Readonly<Record<string, ShopperFamily>> = {
-  white: 'white-cream',
-  cream: 'white-cream',
-  grey: 'grey-black',
-  black: 'grey-black',
-  blue: 'blue',
-  beige: 'beige-brown',
-  brown: 'beige-brown',
-  green: 'green',
-  pink: 'pink-red',
-  red: 'pink-red',
-  yellow: 'yellow-orange',
-  orange: 'yellow-orange',
-  purple: 'purple',
+/**
+ * Words shoppers filter by, and the colours each covers. Finer than the shopper families (brown
+ * is not beige here), and a colour may sit under several words (coral is red, pink and orange).
+ */
+export const FAMILY_WORDS: Readonly<Record<string, readonly ColorId[]>> = {
+  white: ['optic-white', 'cream', 'ecru'],
+  grey: ['light-grey', 'mid-grey', 'charcoal', 'slate'],
+  black: ['black', 'washed-black'],
+  blue: [
+    'navy',
+    'light-blue',
+    'sky-blue',
+    'chambray',
+    'cornflower',
+    'mid-blue',
+    'light-wash',
+    'mid-wash',
+    'dark-wash',
+    'indigo-rinse',
+    'slate',
+  ],
+  denim: ['light-wash', 'mid-wash', 'dark-wash', 'indigo-rinse', 'washed-black'],
+  beige: ['stone', 'sand', 'khaki', 'ecru'],
+  brown: ['camel', 'tan', 'snuff', 'taupe', 'cognac', 'tobacco', 'chocolate', 'espresso'],
+  green: ['olive', 'moss', 'sage', 'forest', 'teal', 'petrol'],
+  red: ['red', 'burgundy', 'oxblood', 'brick', 'rust', 'terracotta', 'coral'],
+  pink: ['pale-pink', 'dusty-pink', 'salmon', 'coral'],
+  purple: ['lavender', 'aubergine'],
+  orange: ['rust', 'terracotta', 'salmon', 'coral', 'cognac'],
+  yellow: ['mustard', 'ochre'],
 };
 
-/** The colour a name or alias means, then the rest of its shopper family, in library order. */
-export function searchColors(query: string): ColorId[] {
+export type ColorSearch =
+  | { kind: 'empty' }
+  /** One colour, selected. `offered` is false when the garment isn't usually made in it. */
+  | { kind: 'pick'; colorId: ColorId; offered: boolean; typed?: string }
+  /** A family word: the garment's colours in it, else the whole family as "not usual". */
+  | { kind: 'family'; word: string; matches: readonly ColorId[]; others: readonly ColorId[] }
+  /** Part of a name or alias, among the garment's colours. */
+  | { kind: 'partial'; matches: readonly ColorId[] }
+  | { kind: 'none' };
+
+const familyWord = (q: string): string | undefined =>
+  [q, q.replace(/s$/, '')].find((w) => Object.hasOwn(FAMILY_WORDS, w));
+
+const isOwnName = (q: string, id: ColorId): boolean => {
+  const color = COLOR_BY_ID.get(id);
+  return !!color && (normalise(color.id) === q || normalise(color.name) === q);
+};
+
+/**
+ * What a query typed into one garment's picker means. A colour's own name selects it; a family
+ * word filters; a shop name or alias selects the colour it means. Search never jumps to a
+ * different colour: if the garment isn't usually made in the one asked for, it is still the one
+ * selected, flagged so the picker can show it under "Not usual for …".
+ */
+export function searchFor(garment: GarmentDef, query: string): ColorSearch {
   const q = normalise(query);
-  const exact = resolveColorName(q);
-  const family = FAMILY_WORDS[q];
-  const members = family ? COLORS.filter((c) => c.shopperFamily === family).map((c) => c.id) : [];
-  return [...new Set([...(exact ? [exact] : []), ...members])];
-}
-
-export interface ColorMatch {
-  colorId: ColorId;
-  /** False when the garment doesn't come in the colour typed and this is the nearest it does. */
-  exact: boolean;
-}
-
-/**
- * "Can't find your colour?": the colour, among those the garment is sold in, nearest (ΔE in
- * OKLab) to any colour the person picks. The rules then judge the outfit as that colour.
- */
-export function nearestColorFor(garment: GarmentDef, oklch: Oklch): ColorId {
+  if (!q) return { kind: 'empty' };
   const offered = pickerColors(garment);
-  let best = offered[0] ?? garment.colors[0];
-  let bestDistance = Infinity;
-  for (const candidate of offered) {
-    const color = COLOR_BY_ID.get(candidate);
-    const d = color ? deltaEOK(oklch, color.oklch) : Infinity;
-    if (d < bestDistance) {
-      bestDistance = d;
-      best = candidate;
-    }
+  const id = resolveColorName(q);
+  const word = familyWord(q);
+
+  if (id && (isOwnName(q, id) || !word)) {
+    return isOwnName(q, id)
+      ? { kind: 'pick', colorId: id, offered: offered.includes(id) }
+      : { kind: 'pick', colorId: id, offered: offered.includes(id), typed: query.trim() };
   }
-  if (!best) throw new Error(`${garment.name} has no colours.`);
-  return best;
+  if (word) {
+    const family = FAMILY_WORDS[word] ?? [];
+    const matches = offered.filter((c) => family.includes(c));
+    return { kind: 'family', word, matches, others: matches.length ? [] : family };
+  }
+  const matches = offered.filter((c) => {
+    const color = COLOR_BY_ID.get(c);
+    return !!color && [color.name, ...color.aliases].some((n) => normalise(n).includes(q));
+  });
+  return matches.length ? { kind: 'partial', matches } : { kind: 'none' };
+}
+
+/** Beyond this OKLab distance from every named colour, pairings are only a rough guide. */
+export const ROUGH_PAIRING = 0.1;
+
+export interface Pairing {
+  /** The named colour the rules judge the picked colour as (`pairedAs`). */
+  colorId: ColorId;
+  distance: number;
+  rough: boolean;
 }
 
 /**
- * The colour to select on a garment for a typed name: the colour itself when the garment is
- * sold in it, otherwise the nearest of the colours it is sold in.
+ * "Can't find your colour?": the user's colour is kept exactly as picked, and the rules, which
+ * need a named colour's roles and temperature, judge it as the nearest of every library colour.
+ * Not limited to the garment's lists: those would pair a magenta shirt with a blue. Silent: the
+ * user never sees the pairing, only a note when it is rough.
  */
-export function findColorFor(garment: GarmentDef, query: string): ColorMatch | undefined {
-  const id = resolveColorName(query);
-  const wanted = id ? COLOR_BY_ID.get(id) : undefined;
-  if (!id || !wanted) return undefined;
-  return pickerColors(garment).includes(id)
-    ? { colorId: id, exact: true }
-    : { colorId: nearestColorFor(garment, wanted.oklch), exact: false };
+export function pairColor(picked: Oklch): Pairing {
+  const target = toSrgbGamut(picked);
+  let best: Pairing | undefined;
+  for (const c of COLORS) {
+    const distance = deltaEOK(target, c.oklch);
+    if (!best || distance < best.distance) best = { colorId: c.id, distance, rough: false };
+  }
+  if (!best) throw new Error('The colour library is empty.');
+  return { ...best, rough: best.distance > ROUGH_PAIRING };
 }

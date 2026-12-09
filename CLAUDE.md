@@ -15,13 +15,13 @@ The full log, with reasons, is in `docs/decisions.md`.
 - **No AI model in the product.** Research is done ahead of time and turned into data plus numeric rules that run in the browser.
 - **Styling rules come only from `docs/styling-rules.md`.** Never invent a rule. Thresholds and weights are tunable, but only with the golden fixtures and ranking tests.
 - **The catalogue is data:** `src/data/colors.ts` (50 colours) and `src/data/garments.ts` (29 garments). Components never hard-code colours or garments.
-- **Pickable is a retail fact; suggested is an authority claim** (D17). The picker offers every colour mainstream shops sell for a garment; the engine never proposes a `pickOnlyColors` entry (a black suit, a navy formal shirt), and when the user enters one it is scored, not blocked. Garments show a plain name first and the precise term second (D28).
+- **Pickable is a retail fact; suggested is an authority claim** (D17). The picker offers every colour mainstream shops sell for a garment; the engine never proposes a `pickOnlyColors` entry (a black suit, a navy formal shirt), and when the user enters one it is scored, not blocked. A piece the user owns may be any library colour (D31); one outside the garment's lists is scored like a pick-only colour. Garments show a plain name first and the precise term second (D28, D34).
 - **No garment artwork in v1.** Outfits render as a **colour-block figure** (§8.3): honest flat colour. Garment photos are stretch, and everything renders through one `OutfitView`, so the upgrade is a single swap.
 - **The theme comes from the outfit**, not a palette picker. Surface, text, borders and accents are generated from the current outfit's colours, and the outfit stays the hero.
 - **The outfit card is in v1:** a designed, collectible image drawn on a canvas by our own code.
 - **Static app.** No backend, no login, no paid APIs. Persistence lives in LocalStorage.
 - **Photo upload and eyedropper are stretch**, not v1.
-- **The design is approved** (2026-12-09). Build from the v2 pages of the Claude Design project, exported to `design-reference/` (screenshots, a working offline prototype and the sources). That folder is **local only and git-ignored**: a build reference, not part of the repo. `design-reference/design-handoff.md` says which page specifies what. The repo's design documentation is Storybook (§8.6). No pins, no Guided/Custom switch, no palette strip, no OKLCH values in the app.
+- **The design is approved** (2026-12-09; step 3 additions v2.1, 2026-12-10). Build from the v2 and v2.1 pages of the Claude Design project, exported to `design-reference/` (screenshots, a working offline prototype and the sources). That folder is **local only and git-ignored**: a build reference, not part of the repo. `design-reference/design-handoff.md` says which page specifies what. The repo's design documentation is Storybook (§8.6). No pins, no Guided/Custom switch, no palette strip, no OKLCH values in the app.
 - **UI is design-first.** No UI work (layout, components, tokens, typography, visual styling) starts until the owner has designed and approved it in Claude Design. The agent implements approved designs; it doesn't invent UI. Logic, data, tests and infrastructure need no design.
 - **The agent commits; the owner merges.** Each session gets a short-lived branch off `main` (e.g. `session-6-scoring`). The agent commits with the `Co-Authored-By: Claude` trailer, pushes, and opens a pull request whose description says what changed and why, plus what's worth being able to explain. CI runs on the PR; the owner merges, which deploys. If the previous PR isn't merged yet, the new branch stacks on it and the PR says so. The agent never merges or pushes to `main`; a GitHub ruleset enforces it (pull requests only, CI must pass, no force-push).
 
@@ -86,7 +86,10 @@ design-reference/  local only, git-ignored: the Claude Design export
 // colour: see src/data/colors.ts for FabricColor, ColorRole, Temperature, aliases
 export type ColorRef =
   | { kind: 'library'; id: ColorId }
-  | { kind: 'custom'; oklch: OklchTuple; label?: string };   // not exposed in v1; kept for the eyedropper (stretch)
+  | { kind: 'custom'; oklch: OklchTuple; pairedAs: ColorId };  // "Can't find your colour?" (D32): shown exactly as picked; the rules judge pairedAs
+
+// garments (src/data/garments.ts): name is the plain name (≤ 21 characters, "Formal shirt"), term the precise one
+// ("Dress shirt"), plural for sentences, tell? one line on telling it from look-alikes (D28, D34)
 
 // surfaces: solid in v1; patterns later without touching consumers
 export type SurfaceSpec =
@@ -183,7 +186,11 @@ A stylised figure built from flat colour blocks in a fixed-ratio box (no layout 
 
 ### 8.4 Screens and interactions (the approved design is the layout spec; see `design-reference/design-handoff.md`)
 - **Steps:** full-screen, one question each: path (three radio cards), event (grouped radio cards, each showing its level), pieces (rows of garment `<select>` + colour button; jacket optional via "+ Add"). Back and Continue; Continue is `aria-disabled` until the step is answered, and its label says what happens next ("Show outfits", "Check my outfit").
-- **Swatch picker:** a popover (desktop) or bottom sheet (phone) for one garment: "Any colour" (find path only), then *Usual for a …* and *Less common*, each light to dark. Selected shown by a ring and a check badge, not colour alone; roving-tabindex grid; type-to-search by name, alias or family word (`searchColors`); a name the garment isn't sold in selects the nearest colour it is, and says so (`findColorFor`). **Can't find your colour?** (D30, needs a design): pick any colour; the app shows it as picked and judges it as the nearest library colour (`nearestColorFor`), naming it ("We'll judge this as Burgundy").
+- **Garment list** (D34): a select-only combobox (APG pattern), not a native `<select>`, because each option shows the plain name, then the term in smaller, quieter type. On desktop the highlighted option's tell sits in a footer under the list (so the list never jumps under the pointer); each option also carries it for screen readers. On phones it's a bottom sheet: a tap selects and keeps the sheet open with the tell under that option; Done closes.
+- **Swatch picker:** a popover (desktop) or bottom sheet (phone) for one garment: a search field, "Any colour" (find path only), then *Usual for a …* and *Less common*, each light to dark, then a quiet "Can't find your colour?" link. Selected shown by a ring and a check badge, not colour alone; roving-tabindex grid.
+- **Colours for a piece you own** (D31): after the two groups, "Show N more colours" lists the rest of the library (`otherColors`), under "Not usual for formal shirts" with the sub line "but yours might be".
+- **Colour search** (D33, `searchFor`): a colour's own name, a shop name or an alias selects exactly that colour ("“wine” is called Burgundy here."), under "Not usual for …" when the garment isn't usually made in it. Thirteen family words ("green", "greys") filter the garment's colours, or show the whole family as not usual. Part of a name filters. Search never jumps to a different colour.
+- **Your own colour** (D32): "Can't find your colour?" opens an in-page chooser: hue, lightness and strength sliders (plain range inputs) plus a colour code field. "Choose this colour" accepts it at once. The row reads "Your colour · deep red" (`describeColor`), and the figure, chips and theme show the exact colour. The engine pairs it silently with the nearest of all library colours (`pairColor`), stored as `pairedAs`. Beyond ΔE 0.10 (`ROUGH_PAIRING`) the chooser says suggestions will be rough ("Use it anyway", "Adjust the colour", "Back to the list"), and the results carry one muted line that the pairings are approximate. Never say the app sells anything.
 - **Result:** stage on the left (figure panel, rank line, name, italic reason, seal, rule tags, Save, Share), six alternative cards under it, the editor on the right (event select, piece rows, Style options, Start over). On phones the stage comes first, alternatives become a sideways rail, the editor follows, and Swap opens a bottom sheet.
 - **Check result:** verdict heading, the checks list (pass ring or issue mark, text, italic source), and fix cards in place of alternatives.
 - **Overlays:** See all, Lookbook (grid on desktop, list on phones, empty state), shortcut sheet; toasts bottom-left with at most one action besides Undo.
@@ -224,7 +231,7 @@ The repo's design documentation is Storybook, not the design export.
   `?v=1&pa=f&ev=office&o=layer:none~top:dress-shirt.coral~bottom:wool-trousers.sand~footwear:derby.chocolate&p=0c&sh=c`
   - `pa`: the path (`f` find, `c` check, `w` whole outfit).
   - `ev`: the event id (`none` for Any); the occasion is derived from it.
-  - `o`: the outfit on stage (on the check path, the user's outfit).
+  - `o`: the outfit on stage (on the check path, the user's outfit). An own colour is written after its paired-as id: `top:ocbd.burgundy.6b2337` (the design wrote `~72303f`, but `~` separates slots).
   - `p`: the pin bitmask in hex, i.e. what the user chose. Slot *i* in `SLOTS` order uses bit 2*i* for its garment and bit 2*i*+1 for its colour; `0c` means the top's garment and colour were chosen.
   - A link with no `o` reopens on the step it describes.
   - `sh`: the shoe school (`c`/`e`).
@@ -241,7 +248,7 @@ The repo's design documentation is Storybook, not the design export.
   - `theme/`: the contrast invariant.
   - `card/layout`: fit and contrast with the longest names.
   - `state/url`: encode → decode identity, retired ids, garbage rejected.
-- **Data tests:** every library colour is in gamut and matches its hex; roles and aliases are consistent; every garment colour exists and respects `allowedRoles`; colour tiers don't overlap; `peakColors` are proposable; every slot covers every formality level; vetoes reference real garments and tags.
+- **Data tests:** every garment has a plain name of 21 characters or fewer, a plural, and a tell if it is in a confusable group; the family words cover every colour; every library colour is in gamut and matches its hex; roles and aliases are consistent; every garment colour exists and respects `allowedRoles`; colour tiers don't overlap; `peakColors` are proposable; every slot covers every formality level; vetoes reference real garments and tags.
 - **Golden fixtures and ranking tests** from `styling-rules.md`. They are the spec for weights.
 - **Performance:** a Node test that the worst-case one-pin ranking stays inside a generous bound.
 - **E2E:** core flows plus axe on each state.
@@ -258,7 +265,7 @@ The repo's design documentation is Storybook, not the design export.
 - If a task balloons (more than one session over budget), stop, log it under Stretch, and ship the simpler version.
 - Never weaken an accessibility requirement to make something look nicer.
 
-## 13. Roadmap (about 2 h/day; 23 sessions, roughly 5 weeks)
+## 13. Roadmap (about 2 h/day; 24 sessions, roughly 5 weeks)
 The design phase runs in parallel with the engine work. The UI sessions start only after the matching design is approved.
 
 **Phase 1: foundations**
@@ -271,6 +278,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 5. Resolved outfit, colour metrics (ΔL, hue family, chroma) and the gates as labelled data; the "bad" golden fixtures. ✅ 2026-12-09 (all 9 good fixtures pass every gate; the 7 gate-based bad fixtures fail theirs; B1 and B3 are score-based and land in session 6)
 6. Score terms, canon and weights; the tie-break; the golden fixtures against a threshold; the ten ranking tests. Weights tuned here. ✅ 2026-12-09
 6b. Catalogue retail audit applied (D17–D30): pick vs suggest, burgundy formal shirts, Mid Blue and Red, aliases and colour search, plain garment names. ✅ 2026-12-10
+6c. Design v2.1 applied (D31–D34): every colour for pieces you own, silent pairing for your own colour, search that never jumps, the lace-up names, plurals. ✅ 2026-12-10
 7. Enumeration with pairwise pruning; the full ranked list; perf test.
 8. Diversity selection, paging, swaps, strategies, explanations, empty-result reasons.
 9. URL encode/decode with Zod, step-3 conflicts, the check verdict and fixes, the whole-outfit seeding, the worker wrapper.
@@ -280,7 +288,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 
 **Phase 4: interface (after approval)**
 11. `tokens.css`, fonts, Storybook set-up with the Foundations docs, app shell (desktop and mobile skeleton). From here on, every UI session ships its components' stories and docs.
-12. The three steps: path, events, pieces with garment select and swatch picker (search), conflicts.
+12. The three steps: path, events, pieces with the garment combobox and swatch picker (search, more colours, your own colour), conflicts.
 13. `OutfitView`, the result layout (stage, alternatives, See all) and the editor.
 14. Swaps, explanation, rule tags, the check result with fixes, suit release with Undo.
 15. Theme apply, `@property` transitions, dark mode, screenshot review loop.

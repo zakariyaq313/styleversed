@@ -6,7 +6,7 @@
  */
 import { COLOR_BY_ID } from '../data/colors';
 import type { ColorId, FabricColor } from '../data/colors';
-import { GARMENTS, SLOTS, coveredSlots, pickerColors } from '../data/garments';
+import { GARMENTS, SLOTS, coveredSlots } from '../data/garments';
 import type { GarmentDef, SlotId } from '../data/garments';
 
 export type PieceIds = readonly [garmentId: string, colorId: string];
@@ -42,10 +42,10 @@ function piece(slot: SlotId, [garmentId, colorId]: PieceIds): Piece {
   if (!coveredSlots(garment).includes(slot)) {
     throw new Error(`${garment.name} doesn't go in the ${slot} slot.`);
   }
+  // Any library colour: the user may own a piece in a colour it isn't usually made in (D31).
+  // Candidates the engine proposes come from suggestedColors, so this only widens user input.
   const color = COLOR_BY_ID.get(colorId as ColorId);
-  if (!color || !pickerColors(garment).includes(color.id as ColorId)) {
-    throw new Error(`${garment.name} doesn't come in "${colorId}".`);
-  }
+  if (!color) throw new Error(`Unknown colour "${colorId}".`);
   return { slot, garment, color };
 }
 

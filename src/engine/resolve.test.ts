@@ -28,7 +28,16 @@ describe('resolve', () => {
     expect(o.key).toBe('layer:suit.navy~top:dress-shirt.optic-white~footwear:oxford.black');
   });
 
-  it('rejects unknown ids, wrong slots, colours a garment does not come in, and a missing bottom', () => {
+  it('accepts any library colour on a piece, because the user may own it (D31)', () => {
+    const o = resolve({
+      top: ['ocbd', 'mustard'],
+      bottom: ['chinos', 'navy'],
+      footwear: ['derby', 'black'],
+    });
+    expect(o.top.color.id).toBe('mustard');
+  });
+
+  it('rejects unknown ids, wrong slots, unknown colours and a missing bottom', () => {
     const shoes = ['derby', 'black'] as const;
     expect(() =>
       resolve({ top: ['cape', 'navy'], bottom: ['chinos', 'navy'], footwear: shoes }),
@@ -37,8 +46,8 @@ describe('resolve', () => {
       resolve({ top: ['chinos', 'navy'], bottom: ['chinos', 'navy'], footwear: shoes }),
     ).toThrow(/slot/);
     expect(() =>
-      resolve({ top: ['ocbd', 'mustard'], bottom: ['chinos', 'navy'], footwear: shoes }),
-    ).toThrow(/mustard/);
+      resolve({ top: ['ocbd', 'chartreuse'], bottom: ['chinos', 'navy'], footwear: shoes }),
+    ).toThrow(/chartreuse/);
     expect(() => resolve({ top: ['ocbd', 'navy'], footwear: shoes })).toThrow(/bottom/);
   });
 
