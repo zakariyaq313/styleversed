@@ -1,0 +1,267 @@
+# How StyleVersed works
+
+A guide to the app's structure and the ideas inside it, kept current every session. It explains how the parts fit together and why they are built the way they are. Three other files go deeper:
+- `CLAUDE.md`: the spec, the exact contract each part must meet.
+- `docs/decisions.md`: every decision, dated, with its full reasoning.
+- `docs/styling-rules.md`: the styling rules and their sources.
+
+The last section is a session log: what each session built, the calls the owner made, and what is worth understanding from it.
+
+---
+
+## 1. The app in one minute
+
+You answer three questions, one screen each:
+1. **What do you need?** Find what goes with something you own; check an outfit you've put together; or get a whole outfit.
+2. **Where are you going?** One of twelve everyday events (office, wedding, dinner out…) or "No particular event". Each event sets a formality level.
+3. **What do you have?** Up to four pieces (jacket, top, bottom, shoes), each a garment and a colour. Whole outfits skip this step.
+
+Then:
+- **Find** and **whole outfit** rank every outfit that fits and show the best one, five varied alternatives and a way to see all of them. Each comes with a name, a one-sentence reason and the rules behind it.
+- **Check** gives a verdict on your outfit, the rule and its source behind each point, and the smallest fix.
+
+Any outfit can be shared as a link or saved as a designed image (the outfit card). The colours of the page itself come from the outfit on screen.
+
+There is no server, no AI model and no randomness. The styling knowledge was researched ahead of time and turned into data plus numeric rules that run in the browser. The same answers always give the same results.
+
+## 2. Where things live
+
+```
+src/
+  data/     the catalogue: 50 colours, 29 garments, 13 events → 6 occasions
+  color/    colour science: conversions, gamut mapping, contrast
+  engine/   the styling rules and the ranking; runs in a Web Worker
+  theme/    the page's colours, generated from the outfit
+  card/     the outfit card (session 16)
+  state/    the answers, links, and later saved outfits
+  ui/       React components, one folder each (component, CSS module, stories)
+  docs/     Storybook pages: the design system's foundations
+  styles/   global CSS: tokens, fonts, base styles
+docs/       the spec's companions: rules, decisions, research, this guide
+tests/e2e/  browser tests (Playwright), with accessibility checks (axe)
+```
+
+**The most important boundary:** `data/`, `color/`, `engine/` and `theme/` never import React (lint enforces it). They are plain functions from input to output. That is why they can run in a worker, and why they can be tested exhaustively without a browser. React only draws what they return.
+
+## 3. The data
+
+**Colours** (`data/colors.ts`). Each of the 50 colours has an exact value in OKLCH, a colour space where equal number steps look like equal steps to the eye. Each also has a role (neutral, earth, accent…), a shopper family ("blues", "greens") and aliases ("wine" finds Burgundy). The values are checked against their hex codes by tests.
+
+**Garments** (`data/garments.ts`). Each of the 29 garments has:
+- A slot: layer, top, bottom or footwear. A suit is one garment covering both layer and bottom.
+- A formality range on a 1–5 scale, from lounge to business formal.
+- Two colour lists, which are the key idea of the catalogue:
+  - **The colours you can pick** are a retail fact: what mainstream shops actually sell that garment in.
+  - **The colours the app suggests** are an authority claim: what style sources endorse. A black suit can be picked (you might own one) but is never suggested.
+- A plain name for the list ("Formal shirt") and the precise term ("Dress shirt"). Where garments are easy to confuse, a "tell" sentence explains the difference.
+
+**Events and occasions** (`data/occasions.ts`). The twelve events map to five formality levels plus "Any". Each level has a target and a window: business casual targets 4 and accepts 3–5.
+
+## 4. Colour science
+
+This is built from scratch (`color/`), because it is part of what the project demonstrates.
+- **Conversions** between OKLCH, OKLab and sRGB, using the same matrices as the CSS standard.
+- **Gamut mapping.** Some OKLCH colours can't be shown on a normal screen. Simply clipping them shifts the hue, so a blue turns purple. The CSS Color 4 method lowers the colour's intensity (chroma) at the same lightness and hue until it fits. It is property-tested against a reference library over 10,000 random colours.
+- **Contrast** uses the WCAG 2.x formula on the colour actually shown. It is never estimated from lightness alone.
+
+## 5. The engine
+
+### One outfit's path through the rules
+1. **Resolve** (`resolve.ts`): garment and colour ids become full pieces with their data. A suit fills two slots.
+2. **Gates** (`gates.ts`, 16 of them): hard rules. An outfit that fails any gate is never suggested. Examples:
+   - Pieces two formality levels apart.
+   - A piece outside the event's window.
+   - Two accent colours.
+   - Specific clashes ("vetoes"), such as Oxfords with jeans.
+3. **Score** (`score.ts`, 28 terms): soft preferences, each worth a few points either way. The biggest bonuses are the 9 **canon pairs**, classic combinations most sources agree on, such as a navy jacket with grey trousers or grey with brown shoes.
+4. **Rank** (`rank.ts`): by score, then a fixed tie-break (non-tonal first, darker shoes, common colours before rare, catalogue order). There is no randomness, so the order is reproducible.
+
+Every rule carries its evidence tier: **consensus** (most sources agree), **one school** (a respected camp, not everyone) or **heuristic** (the app's own product choice). The check verdict shows this tier.
+
+### Why the numbers get big
+With one piece chosen (say a white shirt), the app considers every combination of the other three slots:
+
+> 81 layer choices (including none) × 89 bottoms × 87 shoes ≈ 627,000 combinations, of which about 414,000 pass every gate.
+
+With nothing chosen it would be 81 × 122 × 89 × 87, about 76 million, which is why find needs at least one piece.
+
+The counts are high because each garment comes in many colours: 29 garments become 122 top choices once each colour counts. Ranking all of them exactly, under 300 ms on a mid-range phone, is the engine's hardest problem.
+
+### How it ranks 600,000 outfits fast (`enumerate.ts`)
+Checking every outfit one by one, rule by rule, took seconds. The fast version avoids repeated work:
+- **Per piece:** a rule about one piece (is this colour rare?) is settled once per candidate piece.
+- **Per pair:** most rules about two pieces (formality gap, two accents) become small tables: 81 × 122 entries instead of 600,000 evaluations.
+- **Pair folds:** rules about three pieces were rewritten as combinations of their three pairs. "Every pair passes" becomes "no pair fails", so they also come from the tables. A property test checks each rewritten rule against its original definition.
+- **Declared reads:** every other rule declares which slots it reads, and is evaluated once per distinct combination of those slots.
+- **A lazy sort:** outfits are bucketed by score, and a bucket is only put in tie-break order when someone looks at it.
+
+A differential test proves the fast result equals the slow one-by-one ranking exactly.
+
+### After ranking
+- **Strategies and explanations** (`strategies.ts`, `explain.ts`): each outfit gets a name such as Business Classic, Colour Pop, Denim Anchor or Tonal Navy, a one-sentence reason and rule tags. Specific names are checked before the general contrast bands (High, Balanced, Soft).
+- **The first screen** (`diversify.ts`): the top pick, then five alternatives in rank order. Each must differ from everything already shown in at least two pieces, or carry a different strategy, so the six aren't near-copies.
+- **See all** (`page.ts`): pages of 20 through the full list, filterable by contrast. Every valid outfit is reachable.
+- **Swaps** (`swaps.ts`): for one piece of the outfit on screen, the ranked alternatives with everything else held.
+- **Empty results** (`empty.ts`): when nothing fits, which rule removed the most outfits, and the one choice whose release would bring back the most.
+- **Check** (`check.ts`): no ranking at all, just the rules run on your outfit. Each fix is a small change (the nearest garment that fits the event, brown instead of black shoes) and is re-checked before it is offered.
+- **Whole outfits** (`whole.ts`): ranking 76 million outfits is too slow, so the app starts from the classic pairings. Each canon pair that can work at the event becomes a "seed" of two pieces, each seed is ranked like a find, and the lists are merged.
+
+### The worker
+The engine runs in a **Web Worker**, a background thread, so the page never freezes while it ranks.
+- `service.ts` holds the current ranked list and answers messages: results, a page, swaps, a check.
+- `client.ts` gives the UI a promise for each request. If you change an answer while results are on their way, the old results are discarded, so a stale list never flashes up.
+
+## 6. The interface (built so far: the three steps)
+
+**Design-first.** Nothing visual is invented in code. The owner designs each screen in Claude Design and approves it, and the code implements it. The design export is kept locally as a build reference.
+
+**State.** The answers live in one reducer (`state/answers.ts`), a pure function from the current answers and an action ("chose a garment", "back") to the next answers. `stepView` works out everything a step shows: progress, whether Continue is allowed, its label, and conflicts. So the rules for moving on are unit-tested without a browser.
+
+**Components** (`ui/`), each with its CSS module and Storybook stories:
+- `AppShell` is the page frame.
+- `StepShell` holds one step: its question, progress, and Back and Continue.
+- `PathStep` and `EventStep` are radio cards.
+- `PiecesStep` holds a `PieceRow` per slot. Each row has a `GarmentCombobox` (plain name plus precise term) and a `ColorPicker` (search, usual colours, less common ones, "Can't find your colour?").
+- `ConflictAlert` flags pieces that can't go together, with the reason.
+- `Sheet` is the bottom sheet used on phones.
+
+**Design tokens.** Colours, type and spacing are CSS custom properties in `styles/tokens.css`. The first-load colours are checked by tests against their contrast targets. From session 10, the token values are generated from the outfit.
+
+**Storybook** is the design-system documentation: the foundations (token roles, type scale, focus ring, colour library, accessibility) and every component state. Axe, an automated accessibility checker, runs on every story in light and dark mode.
+
+**Accessibility (WCAG 2.2 AA)** is built in, not audited in later. The criteria that shape the work so far:
+- **1.4.1:** colour is never the only cue.
+- **1.4.3:** text contrast is at least 4.5:1.
+- **1.4.11:** controls and colour blocks contrast at least 3:1 with their background.
+- **2.1.1:** everything works by keyboard.
+- **2.4.7 and 2.4.11:** focus is always visible (a two-tone ring) and never hidden.
+- **2.5.8:** targets are big enough to tap.
+- **4.1.2:** correct roles and names. The garment list follows the ARIA combobox pattern.
+
+**Performance (Core Web Vitals):**
+- **INP** (Interaction to Next Paint) measures how fast the page responds to a tap. It is why ranking runs in the worker.
+- **CLS** (Cumulative Layout Shift) is why the outfit figure has a fixed shape and theme changes never move anything.
+- **LCP** (Largest Contentful Paint) will be tuned in the first-load polish session.
+
+## 7. Links
+
+A share link stores the answers and the outfit itself, not a random seed or a rank. A rule change can't make an old link open a different outfit. For example:
+
+```
+?v=1&pa=f&ev=office&o=layer:none~top:dress-shirt.coral~bottom:wool-trousers.sand~footwear:derby.chocolate&p=0c&sh=c
+```
+- `pa`: the path (here find).
+- `ev`: the event.
+- `o`: the outfit.
+- `p`: which pieces you chose yourself.
+- `sh`: the shoe school.
+
+A link that can't be read opens the start and says so; it never crashes. Old colour names keep working through aliases.
+
+## 8. How it's tested
+
+- **Unit tests** for every pure module.
+- **Property tests** (fast-check) state a rule and try thousands of random inputs. For example: "every link decodes back to what was encoded", or "every fix re-checks clean".
+- **Golden fixtures and ranking tests** come from the styling rules. They are the spec for the scoring weights, so a weight changes only if these still pass.
+- **A differential test:** the fast ranking must equal the slow one exactly.
+- **Browser tests** (Playwright) cover the real flows, with axe on each state and on every Storybook story.
+- `pnpm check` runs everything CI runs; nothing merges unless it passes.
+
+## 9. How the project is run
+
+- **Roles.** The owner sets direction, makes the product and design calls, and merges. Claude (the AI coding agent) writes the code, on one branch per session, and opens a pull request. Every pull request gets a code review before it is handed over. CI must pass, and `main` only changes through merged pull requests.
+- **Decisions.** Every decision that changes the spec is logged with its reason in `docs/decisions.md`.
+- **Research.** The styling rules come from researched sources. Each rule is labelled by evidence tier, and rules are never invented.
+
+---
+
+## 10. Session log
+
+Each entry: what was built, the owner's calls, and what is worth understanding. Dates are 2026.
+
+**Before code (3–7 Dec).**
+- *Owner's calls:*
+  - Western menswear in solid colours first, with a data model that doesn't block womenswear or patterns later.
+  - Deterministic ranking instead of weighted randomness: a question like "what goes with this shirt?" should give the same answer every time.
+  - No AI model in the product.
+  - The name StyleVersed.
+  - The outfit card in v1.
+  - v1 is a complete product, not a beta.
+  - UI only from designs he has approved.
+
+**Session 1 (7 Dec): scaffold.**
+- *Built:* Vite, React, strict TypeScript, lint, CI, and deployment to GitHub Pages.
+
+**Sessions 2–3 (7 Dec): colour science.**
+- *Built:* conversions, contrast, gamut mapping, data tests.
+- *Worth understanding:* why naive clipping shifts hue, and why contrast is measured on the colour actually shown.
+
+**Session 4 (8 Dec): the catalogue.**
+- *Built:* researched catalogue: 48 colours (now 50) and 29 garments, and the rules rewritten with sources.
+- *Owner's call:* accepted the sixteen research recommendations, and delegated the styling detail to the research.
+
+**Design (9 Dec), approved in Claude Design.**
+- *Owner's calls:*
+  - A three-step guided start, because his own review found a prefilled result meaningless without knowing what you own and where you're going.
+  - "Check my outfit" as a path.
+  - Pins removed from the interface.
+  - Fonts: Fraunces, DM Sans and IBM Plex Mono.
+
+**Session 5 (9 Dec): gates.**
+- *Built:* the hard rules as labelled data, and the "bad" golden fixtures.
+- *Owner's call:* formality allows one level of give, so an ecru tee with jeans and loafers isn't blocked.
+
+**Session 6 (9 Dec): scoring.**
+- *Built:* score terms, canon pairs, weights, tie-break, and the ten ranking tests.
+- *Owner's call:* the agent commits and opens pull requests; he reviews and merges.
+
+**Session 6b (10 Dec): retail audit.**
+- *Built:* the split between colours you can pick and colours the app suggests, new colours, colour search, plain garment names.
+- *Owner's call:* triggered by his own burgundy formal shirt, which the app couldn't enter. He asked for research balanced across markets, not bent toward his example.
+
+**Session 6c (10 Dec): design v2.1.**
+- *Built:* any colour for pieces you own, and "Can't find your colour?".
+- *Owner's call:* chose the shoe names "Closed/Open formal lace-up".
+
+**Session 7 (10 Dec): exact ranking.**
+- *Built:* every outfit enumerated and ranked, proven equal to the one-by-one result. It was still too slow for a phone.
+
+**Roadmap reorder (10 Dec).**
+- *Owner's call:* build the interface foundations and the steps first, so the product is visible sooner.
+
+**Session 11 (10 Dec): foundations.**
+- *Built:* tokens, fonts, Storybook with the foundations docs, the app shell.
+- *Owner's call:* a real design system, documented in Storybook.
+
+**Session 12 (10 Dec): the three steps.**
+- *Built:* the path, event and pieces steps, the garment combobox, the swatch picker, the colour chooser, step-3 conflicts.
+- *Worth understanding:* the ARIA combobox pattern; why steps are a reducer plus a derived view.
+
+**Session 7b (10 Dec): speed.**
+- *Built:* pair tables and pair folds, 4–13× faster.
+- *Worth understanding:* measure before optimising. Three plausible speed-ups were dropped because they measured no faster.
+
+**Session 8 (10 Dec): results logic.**
+- *Built:* strategies, explanations, the first screen, See all, swaps, empty-result reasons.
+- *Owner's call:* specific strategy names first. In the old order, three names could never appear.
+- *Worth understanding:* in a first-match list, narrow conditions must come before broad ones; swaps are provably the full list filtered.
+
+**Session 9 (10 Dec): links, check, whole outfits, the worker.**
+- *Built:* share links, the check verdict with fixes, whole outfits from canon seeds, the Web Worker, and a phone benchmark page.
+- *Owner's call:* he measures speed on his own phone.
+- *Worth understanding:*
+  - Why links store outfits, not seeds.
+  - Why the worker protects INP.
+  - How newer results supersede older ones.
+  - How inclusion–exclusion counts merged lists without building them.
+
+**Still to come:**
+- 10: the theme from the outfit.
+- 13–14: the results screen, editor and check screen.
+- 15: theme transitions and dark mode.
+- 16–17: the outfit card and sharing.
+- 18: the Lookbook.
+- 19: shortcuts and phone sheets.
+- 20: the accessibility audit.
+- 21: Storybook polish.
+- 22: launch polish and the README case study.

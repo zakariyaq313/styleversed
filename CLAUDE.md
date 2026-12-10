@@ -23,7 +23,7 @@ The full log, with reasons, is in `docs/decisions.md`.
 - **Photo upload and eyedropper are stretch**, not v1.
 - **The design is approved** (2026-12-09; step 3 additions v2.1, 2026-12-10). Build from the v2 and v2.1 pages of the Claude Design project, exported to `design-reference/` (screenshots, a working offline prototype and the sources). That folder is **local only and git-ignored**: a build reference, not part of the repo. `design-reference/design-handoff.md` says which page specifies what. The repo's design documentation is Storybook (§8.6). No pins, no Guided/Custom switch, no palette strip, no OKLCH values in the app.
 - **UI is design-first.** No UI work (layout, components, tokens, typography, visual styling) starts until the owner has designed and approved it in Claude Design. The agent implements approved designs; it doesn't invent UI. Logic, data, tests and infrastructure need no design.
-- **The agent commits; the owner merges.** Each session gets a short-lived branch off `main` (e.g. `session-6-scoring`). The agent commits with the `Co-Authored-By: Claude` trailer, pushes, and opens a pull request whose description says what changed and why, plus what's worth being able to explain. CI runs on the PR; the owner merges, which deploys. If the previous PR isn't merged yet, the new branch stacks on it and the PR says so. The agent never merges or pushes to `main`; a GitHub ruleset enforces it (pull requests only, CI must pass, no force-push).
+- **The agent commits; the owner merges.** Each session gets a short-lived branch off `main` (e.g. `session-6-scoring`). The agent commits with the `Co-Authored-By: Claude` trailer, pushes, and opens a pull request whose description says what changed and why. Each session also updates `docs/how-it-works.md`: the guide to the app's structure, and a session log entry (what was built, the owner's calls, what is worth understanding). CI runs on the PR; the owner merges, which deploys. If the previous PR isn't merged yet, the new branch stacks on it and the PR says so. The agent never merges or pushes to `main`; a GitHub ruleset enforces it (pull requests only, CI must pass, no force-push).
 
 ## 2. v1 definition of done
 1. **Guided start:** three full-screen steps (path, event, pieces) with Back, Continue and visible progress. Twelve everyday events plus "No particular event", each mapped to a formality level. Conflicting pieces are flagged on step 3 with the reason and a way out.
@@ -77,7 +77,7 @@ src/
   ui/            components (one folder each: Component.tsx, Component.module.css, Component.stories.tsx)
   docs/          Storybook MDX: foundations (tokens, type, colour library, focus, accessibility)
   styles/        tokens.css (first-load theme, type scale), base.css, fonts.css, index.css
-docs/            styling-rules.md, decisions.md (append-only), design-prompts.md (history),
+docs/            how-it-works.md (the owner's guide and session log), styling-rules.md, decisions.md (append-only), design-prompts.md (history),
                  reports/ and research_notes/ (the catalogue research)
 tests/e2e/       Playwright specs: smoke, storybook (axe on every story), review (REVIEW=1 screenshots)
 scripts/         css-module-types.ts
@@ -281,6 +281,7 @@ The repo's design documentation is Storybook, not the design export.
 - Before any UI task, check that an approved design for it exists. If it doesn't, write the Claude Design prompt the owner needs and work on non-UI tasks meanwhile.
 - `pnpm check` runs everything CI runs.
 - Record any decision that changes this file in `docs/decisions.md` (date, decision, why), then update this file.
+- Keep `docs/how-it-works.md` current: the owner studies the app from it. Update the sections a session changes and add its log entry, in plain language.
 - If a task balloons (more than one session over budget), stop, log it under Stretch, and ship the simpler version.
 - Never weaken an accessibility requirement to make something look nicer.
 
