@@ -285,6 +285,14 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - Why the page nudge scans its band instead of binary-searching it: the count of pieces that disappear doesn't move in one direction.
   - Why tokens are rounded before they are measured: the test checks what the browser is given.
 
+**Figure prototypes (10–11 Dec), outside the app.**
+- *Built:* three rounds of illustrated garments by Gemini, then grey product photos recoloured in code with a colour lock. The record, with the same three outfits in every version, is in `docs/evolution/`.
+- *Owner's calls:*
+  - Gemini over ChatGPT, after running the same brief in both.
+  - Each round held to his eye test for production quality.
+  - The photo route, with the mixed rule: the exact average lock wherever the folds survive it, the lit-surface lock for whites and bright colours.
+- The app keeps the colour-block figure until session 13, when the photo figure goes into `OutfitView` and the decision is logged.
+
 **Still to come:**
 - 13–14: the results screen, editor and check screen.
 - 15: theme transitions and dark mode.
