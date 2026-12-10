@@ -111,6 +111,8 @@ The engine runs in a **Web Worker**, a background thread, so the page never free
 - `service.ts` holds the current ranked list and answers messages: results, a page, swaps, a check.
 - `client.ts` gives the UI a promise for each request. If you change an answer while results are on their way, the old results are discarded, so a stale list never flashes up.
 
+**Measured speed** on a flagship phone, through the worker: 31–87 ms for a typical request with one piece chosen, and 182 ms for the very first one, which also pays for compiling the engine. The budget is 300 ms. The full table is in `docs/decisions.md`, session 9.
+
 ## 6. The interface (built so far: the three steps)
 
 **Design-first.** Nothing visual is invented in code. The owner designs each screen in Claude Design and approves it, and the code implements it. The design export is kept locally as a build reference.
@@ -248,7 +250,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 
 **Session 9 (10 Dec): links, check, whole outfits, the worker.**
 - *Built:* share links, the check verdict with fixes, whole outfits from canon seeds, the Web Worker, and a phone benchmark page.
-- *Owner's call:* he measures speed on his own phone.
+- *Owner's call:* he measured speed on his own phone: 31–87 ms typical against a 300 ms budget, 182 ms on the very first request. Speed work on the engine ends here; the results screen will warm the worker early.
 - *Worth understanding:*
   - Why links store outfits, not seeds.
   - Why the worker protects INP.

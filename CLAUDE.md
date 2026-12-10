@@ -165,7 +165,7 @@ Pure functions, deterministic, no React. The rules, weights, canon, occasions, r
 12. **Budget:** with one chosen piece (the worst case: 400–630k *valid* outfits at casual, smart casual or Any), ranking takes under 300 ms on a mid-range phone, in the worker.
    - **Desktop (session 7b):** 60–90 ms in Chrome and 70–110 ms in Node, about 4× faster than session 7 with a top, bottom or jacket chosen and about 13× faster with shoes chosen.
    - **Phone proxy** (Chromium at 4× CPU throttling, on the main thread, since throttling doesn't reach workers): 250–290 ms with a top, bottom or jacket chosen; about 350 ms with shoes chosen, where every clothing combination is distinct.
-   - **Through the worker (session 9),** desktop Chrome: 65–85 ms for the first screen with explanations; whole outfits 53–75 ms the first time per event, then 2–3 ms. On a real phone: run `bench.html` (see `docs/decisions.md`, session 9).
+   - **Through the worker (session 9),** desktop Chrome: 65–85 ms for the first screen with explanations; whole outfits 53–75 ms the first time per event, then 2–3 ms. On the owner's phone (a flagship), through the worker: 31–87 ms typical with one chosen piece (shoes included), 51–182 ms on a case's first run, the slowest being the very first request; whole outfits 63–68 ms the first time per event, then 2–5 ms. A mid-range phone, perhaps up to twice as slow, keeps typical runs under budget, but the very first request could pass 300 ms. So the results screen starts the worker early and warms it with one small ranking (session 13).
    - `enumerate.perf.test.ts` guards against regressions (bounds about 10× desktop); `BENCH=1 pnpm exec vitest run enumerate.bench` prints eight cases.
 
 ## 8. Colour, theming and UI
@@ -302,7 +302,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 7. Enumeration with pairwise pruning; the full ranked list; perf test. ✅ 2026-12-10 (exact against the naive ranking; 4–16× faster than it, short of the budget)
 7b. Speed to budget: express the clothing rules (restraint, N10, R3, R6a, R12, R13, three accents, tonal, the white-shirt canon) as per-piece and per-pair combinators so the clothing stage is tabulated, not run per combination; measure on a real phone through the worker. ✅ 2026-12-10 (pair folds, exact by property and differential tests; 4–13× faster; under budget at 4× throttling except chosen shoes, about 350 ms; the real-phone measurement moves to session 9 with the worker)
 8. Diversity selection, paging, swaps, strategies, explanations, empty-result reasons. ✅ 2026-12-10 (strategy order: specific names first; swap lists proven equal to the filtered full ranking; every rank reachable by paging, filtered or not)
-9. URL encode/decode with Zod, the check verdict and fixes, the whole-outfit seeding, the worker wrapper, and the real-phone measurement through it (§7.12). Built 2026-12-10 (links round-trip by property test; fixes re-check by property test; whole outfits one seed per canon pair; the worker and `bench.html`). **Open until the real-phone numbers from `bench.html` are recorded in `docs/decisions.md`.**
+9. URL encode/decode with Zod, the check verdict and fixes, the whole-outfit seeding, the worker wrapper, and the real-phone measurement through it (§7.12). ✅ 2026-12-10 (links round-trip by property test; fixes re-check by property test; whole outfits one seed per canon pair; the worker and `bench.html`; on the owner's phone 31–87 ms typical, 182 ms at worst on the very first request).
 10. `deriveTheme` and the contrast invariant suite.
 
 **Phase 3: design (owner, in Claude Design, alongside phase 2):** ✅ approved 2026-12-09. Build from the pages listed in `design-reference/design-handoff.md` (local only); prompts 1–5 in `docs/design-prompts.md` are history.
@@ -311,7 +311,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 *Order (owner, 2026-12-10): 11 and 12 come before 7b–10, so the product is visible sooner; then 7b, 8, 9, 10, then 13 onwards.*
 11. `tokens.css`, fonts, Storybook set-up with the Foundations docs, app shell (desktop and mobile skeleton). From here on, every UI session ships its components' stories and docs. ✅ 2026-12-10 (axe on every story and docs page in both modes; the first-load tokens tested against their targets)
 12. The three steps: path, events, pieces with the garment combobox and swatch picker (search, more colours, your own colour), and step-3 conflicts (`conflicts(input)`, moved here from session 9). ✅ 2026-12-10 (flows, combobox and picker keyboard paths and axe covered in `tests/e2e/steps.spec.ts`; Continue on the last step waits for session 13)
-13. `OutfitView`, the result layout (stage, alternatives, See all) and the editor.
+13. `OutfitView`, the result layout (stage, alternatives, See all) and the editor. Start the engine worker by step 2 and warm it with one small ranking, so the first real request isn't a cold one (§7.12).
 14. Swaps, explanation, rule tags, the check result with fixes, suit release with Undo.
 15. Theme apply, `@property` transitions, dark mode, screenshot review loop.
 16. Outfit card: layout, canvas renderer, font loading, tests.
