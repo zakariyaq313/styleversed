@@ -26,7 +26,15 @@ import { resolve } from './resolve.ts';
 import type { OutfitIds, PieceIds, Piece, ResolvedOutfit } from './resolve.ts';
 import { hasRole, hasTag } from './rules.ts';
 import type { EvalContext } from './rules.ts';
-import { CANON, SCORE_TERMS, WEIGHTS as W } from './score.ts';
+import {
+  CANON,
+  COMPLEMENTARY_DEG,
+  INTENSITY_CLASH,
+  INTENSITY_HARMONY,
+  LAYER_SEPARATION,
+  SCORE_TERMS,
+  WEIGHTS as W,
+} from './score.ts';
 
 const isSuit = (o: ResolvedOutfit) => !!o.layer && o.layer.garment === o.bottom.garment;
 const clothingGarments = (o: ResolvedOutfit) => garmentPieces(o).filter((p) => p !== o.footwear);
@@ -48,8 +56,8 @@ const DIRECT: Record<string, (o: ResolvedOutfit, ctx: EvalContext) => number> = 
     if (coloured.length < 2) return 0;
     const cs = coloured.map((p) => chroma(p.color));
     const spread = Math.max(...cs) - Math.min(...cs);
-    if (spread <= 0.07) return W.intensityHarmony;
-    return spread > 0.1 ? W.intensityClash : 0;
+    if (spread <= INTENSITY_HARMONY) return W.intensityHarmony;
+    return spread > INTENSITY_CLASH ? W.intensityClash : 0;
   },
   'R3-temperature': (o, ctx) => {
     if (!ctx.options?.temperatureMatched) return 0;
@@ -62,7 +70,11 @@ const DIRECT: Record<string, (o: ResolvedOutfit, ctx: EvalContext) => number> = 
     const coloured = clothingGarments(o).filter((p) => isChromatic(p.color));
     for (const a of coloured) {
       for (const b of coloured) {
-        if (a !== b && !(isNeutral(a) && isNeutral(b)) && hueDistance(a.color, b.color) >= 150) {
+        if (
+          a !== b &&
+          !(isNeutral(a) && isNeutral(b)) &&
+          hueDistance(a.color, b.color) >= COMPLEMENTARY_DEG
+        ) {
           return W.complementary;
         }
       }
@@ -70,7 +82,10 @@ const DIRECT: Record<string, (o: ResolvedOutfit, ctx: EvalContext) => number> = 
     return 0;
   },
   'R12-layer-separation': (o) =>
-    o.layer && !isSuit(o) && deltaL(o.layer.color, o.top.color) < 0.12 && !directTonal(o)
+    o.layer &&
+    !isSuit(o) &&
+    deltaL(o.layer.color, o.top.color) < LAYER_SEPARATION &&
+    !directTonal(o)
       ? W.layerSeparation
       : 0,
   'R13-accent-layer': (o) =>

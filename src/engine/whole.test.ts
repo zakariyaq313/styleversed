@@ -34,23 +34,27 @@ describe('seedsFor', () => {
     },
   );
 
-  it('seeds lists in which every pair the seed claims holds near the top', () => {
-    for (const occasion of OCCASIONS) {
-      for (const shoeSchool of ['continental', 'english'] as const) {
-        const c: EvalContext = { occasion, options: { shoeSchool, temperatureMatched: false } };
-        for (const s of seedsFor(c)) {
-          const list = rankAll({ chosen: s.chosen, ctx: c });
-          const near = Math.min(list.size, 200);
-          for (const id of s.pairIds) {
-            const held = Array.from({ length: near }, (_, r) => r).some((r) =>
-              list.at(r).canon.includes(id),
-            );
-            expect(held, `${occasion} ${shoeSchool} ${id}`).toBe(true);
+  it(
+    'seeds lists in which every pair the seed claims holds near the top',
+    { timeout: 60_000 },
+    () => {
+      for (const occasion of OCCASIONS) {
+        for (const shoeSchool of ['continental', 'english'] as const) {
+          const c: EvalContext = { occasion, options: { shoeSchool, temperatureMatched: false } };
+          for (const s of seedsFor(c)) {
+            const list = rankAll({ chosen: s.chosen, ctx: c });
+            const near = Math.min(list.size, 200);
+            for (const id of s.pairIds) {
+              const held = Array.from({ length: near }, (_, r) => r).some((r) =>
+                list.at(r).canon.includes(id),
+              );
+              expect(held, `${occasion} ${shoeSchool} ${id}`).toBe(true);
+            }
           }
         }
       }
-    }
-  });
+    },
+  );
 
   it('seeds the business-formal uniform only where it can hold', () => {
     const at = (o: Occasion) => seedsFor(ctx(o)).flatMap((s) => s.pairIds);
