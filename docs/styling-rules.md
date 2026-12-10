@@ -156,7 +156,7 @@ Sources: Gentleman's Gazette (dress code primer); Derek Guy on X; Flusser p. 93 
 **Engine:** at level 5, outfits matching the template get the canon bonus. Pale pink and cream shirts are allowed (`peakColors`) but don't get the bonus.
 
 ## N3 · An odd jacket must not match its trousers: Consensus
-Sources: Permanent Style 2014 and 2016 *(excerpt)*; Gentleman's Gazette (Spezzato); Bond Suits; Flusser p. 114 (a sport jacket with navy or dark brown suit trousers is "less sophisticated").
+Sources: Permanent Style 2014 and 2016 *(excerpt)*; Gentleman's Gazette (Spezzato); Bond Suits; Flusser p. 114 ("marrying the pants color to an exact match found in the jacket" leads to "the less sophisticated" choice).
 **Engine (score):**
 - A non-suit tailored layer and the bottom need `ΔL ≥ 0.12` or different hue families.
 - In the same hue family they need `ΔL ≥ 0.20`.
@@ -177,8 +177,8 @@ Permanent Style ranks mid grey, light grey and charcoal first *(excerpt)*; an ol
 
 ## N7 · Charcoal and black take black shoes: One school (English); brown with mid and light grey is consensus
 Permanent Style: charcoal "demands black calf" *(excerpt)*. Gentleman's Gazette accepts dark brown "with reddish or burgundy undertones" with charcoal.
+Flusser treats dark brown as black's equal with navy and charcoal suits: the smart set's "partiality for walnut-toned lace-ups over black" with them (p. 97), and "dark brown offers equal refinement, if not superior style" (p. 190). That supports brown with charcoal. With navy he also calls black "de rigueur", so he doesn't back penalising navy with black at level 5; the order there stays the shoe-school option's.
 **Engine:** the **shoe-school option** (D2):
-Flusser supports the Continental default: the smart set's "partiality for walnut-toned lace-ups over black with their navy or charcoal suit" (p. 97), and dark brown's "equal refinement" with dark suits (p. 190).
 - **Continental** (default):
   - charcoal: black ≈ dark brown;
   - navy at level 5: dark brown first.
@@ -190,7 +190,7 @@ Flusser supports the Continental default: the smart set's "partiality for walnut
 Suede is "inherently more casual" (Bespoke Unit). A dark suede chukka suits business casual.
 **Engine:** encoded in data. The suede garments top out at 4, and only dark suede (L < 0.50) reaches 4 (`peakColors`). Light suede caps at 3.
 
-## N9 · Outfit temperature tracks formality: Permanent Style *(excerpt)*, partly confirmed by Flusser; uncontested
+## N9 · Outfit temperature tracks formality: single author (Permanent Style *(excerpt)*), uncontested
 Warm and chromatic colours read relaxed; dark, cool colours read formal. Flusser confirms the dark half: darker trousers dress a jacket up (pp. 110, 260), and tan trousers sit a step below grey (p. 114).
 **Engine:** encoded in `formalityBias` (+1 for dark, low-chroma suiting colours; −1 for colours sources place in casual garments). Used by R7.
 
@@ -217,7 +217,7 @@ Implemented in `src/engine/gates.ts`; each `VETOES` entry is the gate `veto:<id>
 - **Suit + leather sneaker:** never suggested (veto); the check path names both schools.
 - **Structured sport coat + sneaker:** score penalty. Gentleman's Gazette allows dress sneakers only with an unstructured jacket.
 - **Pique polo under a blazer:** score penalty. Gentleman's Gazette bans it; Men's Wearhouse allows a knit polo.
-- **Black shoes at smart casual (level 3):** soft penalty (Gentleman's Gazette, one school; Flusser p. 274 keeps dress-down leather brown).
+- **Black shoes at smart casual (level 3):** soft penalty (Gentleman's Gazette, one school).
 
 ## Style options
 | Option | Values | Default | Affects |

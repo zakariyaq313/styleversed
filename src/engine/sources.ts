@@ -64,7 +64,7 @@ export const SOURCES: Readonly<Record<string, readonly string[]>> = {
   'N7-continental-navy-black': ['Permanent Style', GG],
   'D10-structured-coat-with-sneakers': [GG],
   'D10-polo-under-blazer': [GG],
-  'D10-black-shoes-at-smart-casual': [GG, 'Flusser'],
+  'D10-black-shoes-at-smart-casual': [GG],
   'suit-at-business-casual': [],
 };
 
