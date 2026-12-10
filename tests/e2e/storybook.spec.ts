@@ -27,6 +27,16 @@ async function open(page: Page, entry: Entry, mode: 'light' | 'dark') {
   await page.goto(`./storybook/iframe.html?id=${entry.id}&viewMode=${view}&globals=mode:${mode}`);
   const root = entry.type === 'docs' ? '#storybook-docs .sbdocs-content' : '#storybook-root > *';
   await page.locator(root).first().waitFor();
+  if (entry.type === 'story') {
+    // A story is done once its play function and its afterEach hooks have run. The a11y add-on
+    // runs axe in afterEach, and axe refuses to start while another run is going; waiting also
+    // means a play function has opened what the story shows before we check it.
+    await page.waitForFunction(() => {
+      const preview = (window as { __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } } })
+        .__STORYBOOK_PREVIEW__;
+      return preview?.currentRender?.phase === 'finished';
+    });
+  }
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('body.sb-show-errordisplay')).toHaveCount(0);
   return entry.type === 'docs' ? '#storybook-docs' : '#storybook-root';
