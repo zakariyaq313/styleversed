@@ -255,6 +255,11 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - How newer results supersede older ones.
   - How inclusion–exclusion counts merged lists without building them.
 
+**Sources: Flusser (10 Dec).**
+- *Built:* six chapters of Alan Flusser's *Dressing the Man* read and cited by page in the styling rules. Every finding confirmed a rule as labelled; one citation was removed where he didn't actually say it.
+- *Owner's call:* he provided the book, so the rules now rest on a primary source where they had a second-hand summary.
+- *Worth understanding:* why a source confirming a rule doesn't change its weight (weights change only through the golden and ranking tests), and why complexion advice, the book's main colour theory, stays out of v1.
+
 **Still to come:**
 - 10: the theme from the outfit.
 - 13–14: the results screen, editor and check screen.

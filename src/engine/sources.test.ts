@@ -34,7 +34,7 @@ describe('SOURCES', () => {
 describe('sourceLine', () => {
   it('names the evidence tier, then the sources', () => {
     expect(sourceLine('R10-black-with-country', 'one-school')).toBe(
-      'One school: Ape to Gentleman, Gentleman’s Gazette.',
+      'One school: Ape to Gentleman, Gentleman’s Gazette, Flusser.',
     );
     expect(sourceLine('brown-with-black-tailoring', 'consensus')).toBe(
       'Consensus: Gentleman’s Gazette, Ape to Gentleman.',

@@ -45,7 +45,7 @@ Sources: Real Men Real Style; Derek Guy (MR PORTER *(excerpt)*); Permanent Style
 
 ## R2 · Lightness contrast: One school; High, Balanced and Soft are peers
 Pairing a light piece with a dark one reads crisp; low contrast reads soft. Sources treat this as taste (and, for Flusser, complexion), not quality.
-Sources: Effortless Gent; Flusser via a review (secondary); Permanent Style 2025 *(excerpt)*.
+Sources: Effortless Gent; Flusser, *Dressing the Man* pp. 20–33 (an outfit's contrast should follow the wearer's own skin and hair; neither level is better in itself); Permanent Style 2025 *(excerpt)*.
 **Engine (heuristic):** classify the top against the bottom by ΔL:
 - `ΔL ≥ 0.30` → **High contrast**
 - `0.15 ≤ ΔL < 0.30` → **Balanced**
@@ -62,7 +62,7 @@ Sources: Permanent Style 2018 *(excerpt)*; Derek Guy on X; The VOU (match undert
 
 ## R4 · Tonal dressing: Consensus that it is legitimate; one school on beginners
 Permanent Style publishes tonal outfit studies, and Flusser prescribes tonal dressing for low-contrast colouring. Some guides call it advanced. Solid colours can't show the texture tonal outfits rely on, so a clear lightness step matters more.
-Sources: Permanent Style *(excerpt)*; Flusser (secondary); Effortless Gent; Selected Homme (warns of flat blocks).
+Sources: Permanent Style *(excerpt)*; Flusser pp. 21, 28 (a softer, monotoned palette for muted colouring) and p. 259 (three separates in one colour family is the most fashion-forward of his three ways to combine them); Effortless Gent; Selected Homme (warns of flat blocks).
 **Engine (heuristic):** an outfit is **Tonal** when all its clothing sits in one hue family (all-achromatic counts as one, *Tonal Grey*) and spans `ΔL ≥ 0.25` from lightest to darkest. Tonal is an equal peer of the other strategies (D9). Within one strategy, ties prefer non-tonal.
 
 ## R5 · Denim: Consensus as a neutral; double denim is endorsed by one strong school
@@ -87,9 +87,10 @@ Shoe formality runs black > dark brown > cordovan > … > tan, and calf > suede 
 Sources: Bespoke Unit; Art of Manliness; Put This On; Gentleman's Gazette; Derek Guy on X.
 **Engine:**
 - Each garment's range comes from `garments.ts`. A colour outside `peakColors` tops out at `max − 1`.
+- Flusser confirms the orders the ranges encode: the Oxford above the open-laced Derby, "a step down in dressiness" (p. 195); the wing-tip slightly below the plain cap-toe (p. 194); the monk strap between a slip-on and a lace-up (p. 198). Odd trousers run grey worsted, then tan ("a slight drop in relative dressiness"), then corduroy and olive chinos, then jeans (p. 114). Dark trousers dress a blazer up (p. 110). Shirt colours run white, blue, pink, yellow or gold, tan, green (p. 137).
 - **Gate (`formality-gap`):** every pair of pieces must have overlapping ranges, or ranges one level apart. Two or more levels apart is blocked. *Owner decision 2026-12-09:* one level of give, so an ecru tee with indigo jeans and espresso loafers is allowed.
 - Outfit formality = the median of each piece's level nearest the occasion's target (with no target, nearest the median of the pieces' midpoints). Gates, and the level conditions of score terms ("at level 5"), read this *base* level. The occasion score term reads it *nudged* by half the mean `formalityBias` (±0.5 at most), clamped to 1–5.
-- **Score (shoe colour):** the consensus order black > dark brown > cordovan > … > tan also holds for colour. At base level 4 and above, the lightest browns (tan, snuff, cognac) lose a point.
+- **Score (shoe colour):** the consensus order black > dark brown > cordovan > … > tan also holds for colour. At base level 4 and above, the lightest browns (tan, snuff, cognac) lose a point. Flusser p. 190 quotes *Apparel Arts* (1936): with a dark blue suit, dark brown is "correct and satisfactory" and "light tan shoes are not considered appropriate".
 - The event's occasion (below) gates and scores against it.
 
 ## R8 · Darker trousers → darker shoes: Consensus
@@ -107,11 +108,11 @@ Sources: Permanent Style 2011 *(excerpt)*; Gentleman's Gazette; Ape to Gentleman
 - Oxblood with black is soft-penalised ("too severe", Ape to Gentleman; D4).
 
 ## R10 · Khaki, stone and olive with black shoes: a formality mismatch (one school, medium weight)
-No authority calls it a colour clash. Black shoes read business; khaki, stone and olive read country or casual. Ape to Gentleman calls black with beige chinos "too much of a contrast"; Gentleman's Gazette bans black shoes from smart casual as "too formal".
+No authority calls it a colour clash. Black shoes read business; khaki, stone and olive read country or casual. Ape to Gentleman calls black with beige chinos "too much of a contrast"; Gentleman's Gazette bans black shoes from smart casual as "too formal". Flusser (p. 274) keeps dress-down leather "in the warmer, earthier brown family": black with chinos "would not be the debonair dresser's choice", though with flat-front khakis it reads "more modernist". So it stays a penalty, not a gate.
 **Engine:** score penalty (medium) for black smooth leather with a bottom in khaki, stone, sand, olive or moss.
 
 ## R11 · Navy is the most flexible colour: Consensus, with one-school edges
-- **Consensus:** navy takes black and dark brown. (Permanent Style; Derek Guy; Sartoro; Julius Marlow.)
+- **Consensus:** navy takes black and dark brown. (Permanent Style; Derek Guy; Sartoro; Julius Marlow; Flusser p. 190: black is "de rigueur" with dark suits, "dark brown offers equal refinement, if not superior style".)
 - **One school:** mid brown (tobacco) with navy.
 - **One school:** oxblood with navy and with indigo denim (Ape to Gentleman: "excellent, go-to"; Gentleman's Gazette "cordovan"). Small bonus with navy; with indigo jeans it is canon. It is soft-penalised with light grey (Ape to Gentleman; Bespoke Unit disagrees).
 - **Avoid:** tan with a navy suit; it "has never been considered traditional or in good taste" (Derek Guy). Enforced by N6.
@@ -146,37 +147,38 @@ They are gates. The **high-low** whitelist (unstructured blazer + jeans or chino
 ---
 
 ## N1 · Shirt lighter than jacket in tailoring: Consensus
-Sources: Gentleman's Gazette (business attire); Derek Guy; Flusser (unverified scan).
+Sources: Gentleman's Gazette (business attire); Derek Guy. Flusser isn't cited: his examples put lighter shirts under darker suits (pp. 26–29), but he presents shirt–jacket contrast as a matter of the wearer's colouring, not as a rule.
 **Engine (score, formality ≥ 4):** `L(top) − L(layer) ≥ 0.20` when the layer is tailored. Checked against: light blue/camel 0.232 passes; sky blue/mid grey 0.189 and pale pink/light grey 0.082 are penalised. *Re-tuned* from 0.25, which failed light blue under camel.
 
 ## N2 · The business-formal template: Consensus (black or dark brown shoes); one school (mid brown)
 At level 5: a navy, charcoal or mid-grey suit, a white or light-blue shirt, and black or dark-brown smooth shoes. Derek Guy: "This is the only correct answer".
-Sources: Gentleman's Gazette (dress code primer); Derek Guy on X.
+Sources: Gentleman's Gazette (dress code primer); Derek Guy on X; Flusser p. 93 (navy and grey, "from midnight to slate blue, from dark charcoal to light gray", as the business basics; navy "more ceremonial than charcoal").
 **Engine:** at level 5, outfits matching the template get the canon bonus. Pale pink and cream shirts are allowed (`peakColors`) but don't get the bonus.
 
 ## N3 · An odd jacket must not match its trousers: Consensus
-Sources: Permanent Style 2014 and 2016 *(excerpt)*; Gentleman's Gazette (Spezzato); Bond Suits.
+Sources: Permanent Style 2014 and 2016 *(excerpt)*; Gentleman's Gazette (Spezzato); Bond Suits; Flusser p. 114 (a sport jacket with navy or dark brown suit trousers is "less sophisticated").
 **Engine (score):**
 - A non-suit tailored layer and the bottom need `ΔL ≥ 0.12` or different hue families.
 - In the same hue family they need `ΔL ≥ 0.20`.
 - Checked against: navy jacket/charcoal trousers pass (different families); camel/khaki (0.096, same family) is penalised.
 
 ## N4 · A dark jacket over lighter trousers is easier: One school
-Derek Guy is for it; Permanent Style 2025 *(excerpt)* argues the reverse works too.
+Derek Guy is for it; Permanent Style 2025 *(excerpt)* argues the reverse works too. Flusser speaks to formality, not to whether it works: darker trousers make a jacket look dressier (pp. 110, 260). That belongs to N9, so N4 is unchanged.
 **Engine:** a small bonus when `L(layer) < L(bottom)`. No penalty for the reverse.
 
 ## N5 · Grey is the universal odd trouser: Consensus, with a conflict
-Permanent Style ranks mid grey, light grey and charcoal first *(excerpt)*; an older Permanent Style ranking put cream first.
+Permanent Style ranks mid grey, light grey and charcoal first *(excerpt)*; an older Permanent Style ranking put cream first. Flusser sides with grey: the medium-grey trouser is "the blue blazer of odd dress slacks", the companion for any sport coat, with tan as the first alternative (pp. 113–114).
 **Engine:** a versatility bonus for grey bottoms under a non-grey odd jacket. Cream gets half of it.
 
 ## N6 · No tan or light shoes with dark tailoring: Consensus
-"Tan shoes look cheap with dark suits" (Permanent Style); "tan should be avoided at all costs" with a navy suit (MR PORTER *(excerpt)*); Derek Guy.
+"Tan shoes look cheap with dark suits" (Permanent Style); "tan should be avoided at all costs" with a navy suit (MR PORTER *(excerpt)*); Derek Guy; Flusser p. 190 (light tan "not considered appropriate" with a dark blue suit, after *Apparel Arts*).
 **Engine (gate):** with dark tailoring (L < 0.40), a dress shoe needs `L ≤ 0.42`. When the outfit's base level is 4 or below, mid brown up to `L ≤ 0.48` is allowed as one school. Sneakers are left to the vetoes and D10 scores.
 - Checked against: navy + chocolate (0.395) and navy + oxblood (0.416) pass; tobacco (0.468) passes only at ≤ 4; cognac (0.522) and tan (0.592) always fail.
 
 ## N7 · Charcoal and black take black shoes: One school (English); brown with mid and light grey is consensus
 Permanent Style: charcoal "demands black calf" *(excerpt)*. Gentleman's Gazette accepts dark brown "with reddish or burgundy undertones" with charcoal.
 **Engine:** the **shoe-school option** (D2):
+Flusser supports the Continental default: the smart set's "partiality for walnut-toned lace-ups over black with their navy or charcoal suit" (p. 97), and dark brown's "equal refinement" with dark suits (p. 190).
 - **Continental** (default):
   - charcoal: black ≈ dark brown;
   - navy at level 5: dark brown first.
@@ -188,8 +190,8 @@ Permanent Style: charcoal "demands black calf" *(excerpt)*. Gentleman's Gazette 
 Suede is "inherently more casual" (Bespoke Unit). A dark suede chukka suits business casual.
 **Engine:** encoded in data. The suede garments top out at 4, and only dark suede (L < 0.50) reaches 4 (`peakColors`). Light suede caps at 3.
 
-## N9 · Outfit temperature tracks formality: single author (Permanent Style *(excerpt)*), uncontested
-Warm and chromatic colours read relaxed; dark, cool colours read formal.
+## N9 · Outfit temperature tracks formality: Permanent Style *(excerpt)*, partly confirmed by Flusser; uncontested
+Warm and chromatic colours read relaxed; dark, cool colours read formal. Flusser confirms the dark half: darker trousers dress a jacket up (pp. 110, 260), and tan trousers sit a step below grey (p. 114).
 **Engine:** encoded in `formalityBias` (+1 for dark, low-chroma suiting colours; −1 for colours sources place in casual garments). Used by R7.
 
 ## N10 · Intensity harmony: Consensus (Derek Guy and Gentleman's Gazette, independently)
@@ -215,7 +217,7 @@ Implemented in `src/engine/gates.ts`; each `VETOES` entry is the gate `veto:<id>
 - **Suit + leather sneaker:** never suggested (veto); the check path names both schools.
 - **Structured sport coat + sneaker:** score penalty. Gentleman's Gazette allows dress sneakers only with an unstructured jacket.
 - **Pique polo under a blazer:** score penalty. Gentleman's Gazette bans it; Men's Wearhouse allows a knit polo.
-- **Black shoes at smart casual (level 3):** soft penalty (Gentleman's Gazette, one school).
+- **Black shoes at smart casual (level 3):** soft penalty (Gentleman's Gazette, one school; Flusser p. 274 keeps dress-down leather brown).
 
 ## Style options
 | Option | Values | Default | Affects |
@@ -393,11 +395,11 @@ Inference assembled from sourced pieces. Default options (Continental, Temperatu
 ## Excluded conventions (recorded so nobody re-adds them as rules)
 | Convention | Why it's out | Colour-only stand-in |
 |---|---|---|
-| Complexion-matched contrast (Flusser) | v1 doesn't personalise | The user picks the contrast they like from the alternatives |
+| Complexion-matched contrast (Flusser pp. 20–33) | v1 doesn't personalise | The user picks the contrast they like from the alternatives |
 | Skin-tone flattery | Same | — |
 | Time of day (light grey suits by day; Derek Guy) | No context input | — |
 | Leather sheen, texture and pattern | Solid colours only | Larger ΔL requirements |
-| "No brown in town" | Dated by consensus (Gentleman's Gazette: gone by the 1950s), though still alive in parts of the City (Telegraph 2019 *(excerpt)*) | The English shoe school |
+| "No brown in town" | Dated by consensus (Gentleman's Gazette: gone by the 1950s; Flusser calls it "the old British saw" and rates the dark brown suit "every bit as dressy as the navy", pp. 96–97), though still alive in parts of the City (Telegraph 2019 *(excerpt)*) | The English shoe school |
 | 60/30/10 | Interior decorating (D14) | R1 counts |
 
 ---
@@ -479,4 +481,7 @@ Inference assembled from sourced pieces. Default options (Continental, Temperatu
 - Men's Wearhouse: https://www.menswearhouse.com/o/knit-polos-to-wear-under-a-blazer
 - Suitsupply: https://suitsupply.com/en-us/men/trousers
 
-No book was consulted directly. Flusser appears only through secondary summaries.
+**Books**
+- Alan Flusser, *Dressing the Man: Mastering the Art of Permanent Fashion* (HarperCollins, 2002). Read directly: The Power of Color, The Suit, Odd Jackets, Trousers and Waistcoats, The Dress Shirt, Foot Decorum, Business Casual. Page numbers are the book's own. Notes: `docs/research_notes/Flusser, Dressing the Man/notes.md`.
+
+The other books named in the research (Roetzel, Boyer, Amies, Antongiavanni) have not been read.

@@ -244,3 +244,7 @@ The owner wants to see the product sooner. Sessions 11 and 12 (foundations, shel
 
 **2026-12-10 · A study guide replaces the pull requests' explanation sections (owner decision).**
 The owner studies the app from the repo, not from pull request descriptions. `docs/how-it-works.md` explains the app's structure and ideas in plain language and keeps a session log: what each session built, the owner's calls, and what is worth understanding. It is updated every session. Pull requests now say only what changed and why.
+
+**2026-12-10 · Flusser's *Dressing the Man* read directly; citations updated, no rule changed.**
+The owner provided the book. Six chapters were read (colour, suit, odd jackets and trousers, dress shirt, shoes, business casual); notes with page numbers are in `docs/research_notes/Flusser, Dressing the Man/notes.md`. Every finding confirms a rule as labelled or adds a source to it: R2, R4, R7, R10, R11, N2, N3, N5, N6, N7 (the Continental default), N9 and the dated "no brown in town". N1 no longer cites Flusser: he presents shirt–jacket contrast as a matter of the wearer's colouring, not a rule. No threshold, weight or evidence tier changed; the check verdict's source lines now name Flusser where he is cited. Five candidates that would change the catalogue or ranking are listed in the notes for the owner to decide: dark brown suits at business formal, tan as the second odd trouser, two of three separates in one colour family, yellow shirts (D15), and blue shirts for most faces (excluded: complexion).
+
