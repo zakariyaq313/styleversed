@@ -43,7 +43,7 @@ describe('checkOutfit: the verdict', () => {
     ]);
     expect(v.issues[1]).toMatchObject({
       school: 'one-school',
-      source: 'One school: Ape to Gentleman, Gentleman’s Gazette.',
+      source: 'One school: Ape to Gentleman, Gentleman’s Gazette, Flusser.',
     });
     for (const i of v.issues) expect(i.note.length).toBeGreaterThan(10);
   });
