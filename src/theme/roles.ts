@@ -25,7 +25,8 @@ export const ROLES: readonly Role[] = [
   {
     token: 'panel',
     use: 'The figure’s stage.',
-    derivation: 'Inverted against the page: L 0.255 on light, 0.915 on dark; C ≤ 0.012.',
+    derivation:
+      'Inverted against the page: L 0.255 on light, 0.915 on dark; C = min(0.012, 1.2 × surface C + 0.004).',
   },
   {
     token: 'on-panel',
@@ -79,7 +80,7 @@ export const ROLES: readonly Role[] = [
     token: 'on-accent',
     use: 'Text and icons on the accent.',
     derivation:
-      'Whichever of surface, text, near-white and near-black contrasts most with the accent.',
+      'Whichever of surface, text, near-white and near-black contrasts most with the accent; pure white or black if none reaches 4.5:1.',
     against: { tokens: ['accent'], target: 4.5, floor: 4.5 },
   },
 ];
