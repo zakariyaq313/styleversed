@@ -241,6 +241,23 @@ The owner wants to see the product sooner. Sessions 11 and 12 (foundations, shel
 - **The seed lists are merged lazily.** Each outfit belongs to the first seed that carries it, so the merge never resolves outfits it doesn't show, and the size comes from inclusion–exclusion: the outfits two seeds share are one ranking with both seeds' pins. A test checks the merge against the lists concatenated, de-duplicated and sorted. An outfit outside every seed is still reachable by swapping any piece.
 - **The worker is a pure service plus two lines of glue.** `service.ts` holds the current ranked list (lazy lists can't cross to the page) and answers with plain data: the first screen explained, a page, a slot's swaps, a check verdict, an empty-result reason. `client.ts` gives the page promises; newer results supersede older ones in flight, so a quick change never shows a stale list. A page or swaps asked of a list that newer results replaced also rejects as superseded, since it is a race, not a failure. If the worker fails to load or crashes, or the client is closed, every waiting request rejects and later ones reject at once, so nothing waits forever. Replies report the engine's own time.
 - **The phone benchmark is `bench.html`**, built only with `BENCH=1`, so it never ships. It runs the benchmark cases through the real worker. Desktop Chrome, production build: one chosen piece 65–85 ms for the first screen, explanations included; whole outfits 53–75 ms the first time for an event, then 2–3 ms; the round trip adds nothing measurable.
+- **Measured on the owner's phone** (a flagship), production build, through the worker, six runs per case:
+
+  | Case | Outfits | First run | Median |
+  |---|---|---|---|
+  | white Oxford shirt · any | 424,101 | 182 ms | 82 ms |
+  | stone chinos · any | 630,009 | 67 ms | 64 ms |
+  | navy soft blazer · any | 621,067 | 131 ms | 66 ms |
+  | white sneakers · any | 583,574 | 125 ms | 85 ms |
+  | white sneakers · casual | 583,574 | 98 ms | 87 ms |
+  | white sneakers · smart casual | 546,454 | 80 ms | 80 ms |
+  | chocolate suede loafers · any | 563,442 | 121 ms | 86 ms |
+  | white dress shirt · office | 198,596 | 51 ms | 31 ms |
+  | whole outfit · casual | 62,177 | 63 ms | 4 ms |
+  | whole outfit · smart casual | 61,662 | 68 ms | 3 ms |
+  | whole outfit · any | 51,916 | 68 ms | 2 ms |
+
+  The round trip matched the time inside the worker in every case (within 1 ms). The 4× throttling proxy (250–350 ms) was 3–4× too pessimistic; chosen shoes, the case that missed it, take 80–87 ms. The slowest number is the very first request (182 ms), which also pays for compiling the engine. A mid-range phone may be up to about twice as slow: typical runs stay well under 300 ms, but that first request could pass it. **Decision:** no more speed work on the engine; the results screen (session 13) starts the worker early and warms it with one small ranking, off the main thread. The planned fallbacks (precomputing seed pins) are dropped.
 
 **2026-12-10 · A study guide replaces the pull requests' explanation sections (owner decision).**
 The owner studies the app from the repo, not from pull request descriptions. `docs/how-it-works.md` explains the app's structure and ideas in plain language and keeps a session log: what each session built, the owner's calls, and what is worth understanding. It is updated every session. Pull requests now say only what changed and why.
