@@ -1,0 +1,195 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 128px;
+  padding: 16px 18px;
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--divider);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.card:hover {
+  background: color-mix(in oklab, var(--surface-raised) 94%, var(--text));
+}
+
+.card:has(input:checked) {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.card:has(input:focus-visible) {
+  box-shadow:
+    inset 0 0 0 1px var(--divider),
+    var(--focus-ring);
+}
+
+.card:has(input:checked:focus-visible) {
+  box-shadow:
+    inset 0 0 0 2px var(--text),
+    var(--focus-ring);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
+  font: var(--type-ui-strong);
+  font-size: 16.5px;
+}
+
+.description {
+  color: var(--text-muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.footnote {
+  margin-top: auto;
+  color: var(--text-muted);
+  font: var(--type-data-m);
+  font-size: 11.5px;
+}
+
+.tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--surface);
+}
+
+/* Path cards: an icon tile above a serif title. */
+.card[data-variant='path'] {
+  gap: 12px;
+  min-height: 260px;
+  padding: 24px;
+}
+
+.card[data-variant='path'] .head {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.card[data-variant='path'] .title {
+  order: 3;
+  flex-basis: 100%;
+  font: 400 26px/1.15 var(--font-display);
+}
+
+.card[data-variant='path'] .description {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.card[data-variant='path'] .footnote {
+  font-size: 12px;
+}
+
+.card[data-variant='path'] .tick {
+  width: 28px;
+  height: 28px;
+}
+
+.iconTile {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-tile);
+  background: var(--surface);
+}
+
+.iconTile svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* "No particular event": one full-width card. */
+.card[data-variant='wide'] {
+  gap: 4px;
+  min-height: 0;
+}
+
+@media (width < 768px) {
+  .card {
+    gap: 4px;
+    min-height: 116px;
+    padding: 14px;
+  }
+
+  .title {
+    font-size: 15px;
+  }
+
+  .description {
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+
+  .footnote {
+    font-size: 11px;
+  }
+
+  .tick {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Phones: the icon sits beside the title, and the example line goes. */
+  .card[data-variant='path'] {
+    gap: 8px;
+    min-height: 0;
+    padding: 18px;
+  }
+
+  .card[data-variant='path'] .head {
+    flex-wrap: nowrap;
+    gap: 14px;
+  }
+
+  .card[data-variant='path'] .title {
+    order: 0;
+    flex: 1;
+    flex-basis: auto;
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  .card[data-variant='path'] .description {
+    font-size: 14px;
+  }
+
+  .card[data-variant='path'] .footnote {
+    display: none;
+  }
+
+  .card[data-variant='path'] .tick {
+    width: 24px;
+    height: 24px;
+  }
+
+  .iconTile {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+
+  .iconTile svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .card[data-variant='wide'] {
+    min-height: 0;
+  }
+}

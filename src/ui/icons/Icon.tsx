@@ -8,6 +8,11 @@ const PATHS = {
   'arrow-right': ['M5 12h14M13 6l6 6-6 6'],
   'arrow-left': ['M19 12H5M11 6l-6 6 6 6'],
   check: ['M5 12.5l4.5 4.5L19 7.5'],
+  search: ['M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4'],
+  star: ['M12 3l2.4 5.6L20 9.3l-4.6 3.9 1.4 5.8L12 16l-4.8 3 1.4-5.8L4 9.3l5.6-.7z'],
+  chevron: ['M6 9l6 6 6-6'],
+  close: ['M6 6l12 12M18 6L6 18'],
+  plus: ['M12 5v14M5 12h14'],
 } as const;
 
 export type IconName = keyof typeof PATHS;

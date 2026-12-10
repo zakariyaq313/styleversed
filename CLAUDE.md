@@ -295,7 +295,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 **Phase 4: interface (after approval)**
 *Order (owner, 2026-12-10): 11 and 12 come before 7b–10, so the product is visible sooner; then 7b, 8, 9, 10, then 13 onwards.*
 11. `tokens.css`, fonts, Storybook set-up with the Foundations docs, app shell (desktop and mobile skeleton). From here on, every UI session ships its components' stories and docs. ✅ 2026-12-10 (axe on every story and docs page in both modes; the first-load tokens tested against their targets)
-12. The three steps: path, events, pieces with the garment combobox and swatch picker (search, more colours, your own colour), and step-3 conflicts (`conflicts(input)`, moved here from session 9).
+12. The three steps: path, events, pieces with the garment combobox and swatch picker (search, more colours, your own colour), and step-3 conflicts (`conflicts(input)`, moved here from session 9). ✅ 2026-12-10 (flows, combobox and picker keyboard paths and axe covered in `tests/e2e/steps.spec.ts`; Continue on the last step waits for session 13)
 13. `OutfitView`, the result layout (stage, alternatives, See all) and the editor.
 14. Swaps, explanation, rule tags, the check result with fixes, suit release with Undo.
 15. Theme apply, `@property` transitions, dark mode, screenshot review loop.
