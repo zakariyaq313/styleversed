@@ -18,8 +18,16 @@ import {
   rangeGap,
 } from './metrics';
 import type { Piece, ResolvedOutfit } from './resolve';
-import { ALL_SLOTS, capital, hasRole, matches, pieceName as name, refSlots } from './rules';
-import type { EvalContext, Read, Rule, RuleResult, Scope } from './rules';
+import {
+  ALL_SLOTS,
+  capital,
+  foldPairs,
+  hasRole,
+  matches,
+  pieceName as name,
+  refSlots,
+} from './rules';
+import type { EvalContext, PairFold, Read, Rule, RuleResult, Scope } from './rules';
 
 export type { EvalContext, Read, Rule, RuleResult, School, Scope } from './rules';
 
@@ -113,6 +121,14 @@ const vetoGates: Rule[] = VETOES.map((veto) => ({
 }));
 
 const isAccent = (p: Piece): boolean => hasRole(p, 'accent');
+const isColoured = (p: Piece): boolean => isAccent(p) || hasRole(p, 'soft-accent');
+
+/** R6b by pairs: one flag for "this pair isn't two coloured pieces" (a missing layer isn't). */
+const THREE_COLOURED: PairFold = {
+  width: 1,
+  bits: (_pair, a, b) => Number(!a || !isColoured(a) || !isColoured(b)),
+  value: (bits) => Number(bits === 0),
+};
 
 export const GATES: readonly Rule[] = [
   ...vetoGates,
@@ -128,9 +144,10 @@ export const GATES: readonly Rule[] = [
     kind: 'gate',
     ref: 'R6b',
     reads: ['layer', 'top', 'bottom'],
-    evaluate(o) {
-      const coloured = clothing(o).filter((p) => isAccent(p) || hasRole(p, 'soft-accent'));
-      return coloured.length > 2
+    // Three coloured clothing pieces means every pair is coloured, so: no pair falls short.
+    pairFold: THREE_COLOURED,
+    evaluate(o, ctx) {
+      return THREE_COLOURED.value(foldPairs(THREE_COLOURED, o, ctx), ctx)
         ? fail(
             this.id,
             'Three coloured pieces compete with each other; let neutrals carry most of the outfit.',
