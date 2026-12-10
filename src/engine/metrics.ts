@@ -111,6 +111,7 @@ export function outfitLevel(
   o: ResolvedOutfit,
   occasion: Occasion,
 ): { base: number; nudged: number } {
+  if (o.levels?.occasion === occasion) return o.levels;
   const pieces = garmentPieces(o);
   const ranges = pieces.map(pieceRange);
   const target: Formality | null = OCCASIONS[occasion].target;

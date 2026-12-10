@@ -8,6 +8,7 @@ import { COLOR_BY_ID } from '../data/colors';
 import type { ColorId, FabricColor } from '../data/colors';
 import { GARMENTS, SLOTS, coveredSlots } from '../data/garments';
 import type { GarmentDef, SlotId } from '../data/garments';
+import type { Occasion } from '../data/occasions';
 
 export type PieceIds = readonly [garmentId: string, colorId: string];
 
@@ -32,6 +33,14 @@ export interface ResolvedOutfit {
   footwear: Piece;
   /** Canonical `slot:garment.colour` string, joined by `~`, in SLOTS order. */
   key: string;
+  /** The enumerator's precomputed formality levels for an occasion (read by outfitLevel). */
+  levels?: OutfitLevels;
+}
+
+export interface OutfitLevels {
+  occasion: Occasion;
+  base: number;
+  nudged: number;
 }
 
 const GARMENT_BY_ID: ReadonlyMap<string, GarmentDef> = new Map(GARMENTS.map((g) => [g.id, g]));
