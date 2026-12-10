@@ -145,7 +145,7 @@ export function PieceRow({
   if (suitTrousers) {
     const sc = suitTrousers.color;
     return (
-      <li className={styles.row}>
+      <li className={styles.row} data-slot={slot}>
         {head}
         <span className={styles.locked}>
           {chip(sc)}
@@ -181,7 +181,7 @@ export function PieceRow({
   ) : null;
 
   return (
-    <li className={styles.row}>
+    <li className={styles.row} data-slot={slot}>
       {head}
       <GarmentCombobox
         label={row.label}

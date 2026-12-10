@@ -87,7 +87,9 @@ export function pickerModel(
     extra ? [] : lightToDark(filter ? ids.filter((id) => filter.includes(id)) : ids);
   const others = otherColors(garment);
   const currentId = current?.kind === 'library' ? current.id : null;
-  const moreOpen = moreToggled || (!!currentId && others.includes(currentId));
+  // The current colour among the rest keeps them open: collapsing would hide the selection.
+  const currentIsOther = !!currentId && others.includes(currentId);
+  const moreOpen = moreToggled || currentIsOther;
   const rest = extra ? lightToDark(extra) : !filter && moreOpen ? others : null;
   const usual = isPluralName(garment) ? lowerName(garment) : garmentPhrase(garment);
 
@@ -103,7 +105,7 @@ export function pickerModel(
     searchPick,
     selected: searchPick ?? currentId,
     more:
-      others.length > 0 && !filter && !extra
+      others.length > 0 && !filter && !extra && !currentIsOther
         ? {
             label: moreOpen ? 'Show fewer colours' : `Show ${String(others.length)} more colours`,
             sub: moreOpen ? '' : `not usual for ${garment.plural}, but yours might be`,

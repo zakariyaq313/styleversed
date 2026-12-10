@@ -194,6 +194,27 @@ describe('step 3 on the check path', () => {
     expect(stepView(done)).toMatchObject({ canContinue: true, nextNote: '3 of 3 pieces chosen' });
   });
 
+  it('needs a colour for a jacket once one is chosen', () => {
+    const complete = onPieces(
+      { type: 'garment', slot: 'top', garmentId: 'crew-tee' },
+      { type: 'color', slot: 'top', color: lib('ecru') },
+      { type: 'garment', slot: 'bottom', garmentId: 'chinos' },
+      { type: 'color', slot: 'bottom', color: lib('khaki') },
+      { type: 'garment', slot: 'footwear', garmentId: 'penny-loafer' },
+      { type: 'color', slot: 'footwear', color: lib('black') },
+      { type: 'jacket/add' },
+    );
+    // An empty jacket row is no jacket: it's optional.
+    expect(stepView(complete).canContinue).toBe(true);
+    const a = answersReducer(complete, { type: 'garment', slot: 'layer', garmentId: 'bomber' });
+    expect(stepView(a)).toMatchObject({
+      canContinue: false,
+      nextNote: 'Choose a colour for the jacket',
+    });
+    const done = answersReducer(a, { type: 'color', slot: 'layer', color: lib('navy') });
+    expect(stepView(done)).toMatchObject({ canContinue: true, nextNote: '3 of 3 pieces chosen' });
+  });
+
   it('counts a suit with a colour as the bottom', () => {
     const a = onPieces(
       { type: 'jacket/add' },

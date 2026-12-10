@@ -155,8 +155,10 @@
   transition: transform 0.15s ease;
 }
 
+/* The selection ring keeps the guard outline, so a pale selected swatch still has an edge. */
 .swatch[data-on='true'] {
   box-shadow:
+    inset 0 0 0 1.5px var(--guard, transparent),
     0 0 0 2px var(--surface-raised),
     0 0 0 4px var(--text);
 }
