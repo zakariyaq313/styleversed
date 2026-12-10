@@ -565,7 +565,7 @@ const TERMS: readonly Term[] = [
     return [
       (excess / SHOE_STEP) * W.lighterShoePer005,
       () =>
-        `The ${name(o.footwear)} are much lighter than the ${name(o.bottom)}; shoes usually sit darker.`,
+        `The ${name(o.footwear, { plural: true })} are much lighter than the ${name(o.bottom)}; shoes usually sit darker.`,
     ];
   }),
   term('R9-oxblood-with-black', 'one-school', 'R9', ['bottom', 'footwear'], (o) =>

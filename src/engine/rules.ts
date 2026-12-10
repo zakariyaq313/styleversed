@@ -132,9 +132,16 @@ export const meetsEveryPiece = (e: EveryPiece, o: ResolvedOutfit, level: number)
 
 export const optionsOf = (ctx: EvalContext): StyleOptions => ctx.options ?? DEFAULT_STYLE_OPTIONS;
 
-/** "coral dress shirt": the colour and garment, in lower case, for notes. */
-export const pieceName = (p: Piece): string =>
-  `${p.color.name.toLowerCase()} ${p.garment.name.toLowerCase()}`;
+/** Lowercase a name's first letter for mid-sentence, unless the name needs it (T-shirt). */
+export const midSentence = (s: string): string =>
+  /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+
+/**
+ * A piece in a sentence: its library colour and plain garment name ("optic white casual
+ * shirt"), or the garment's plural for shoes ("black leather Chelsea boots").
+ */
+export const pieceName = (p: Piece, { plural = false } = {}): string =>
+  `${p.color.name.toLowerCase()} ${plural ? p.garment.plural : midSentence(p.garment.name)}`;
 
 export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 

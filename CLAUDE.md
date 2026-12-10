@@ -67,7 +67,8 @@ src/
   data/          colors.ts, garments.ts (catalogue), occasions.ts
   color/         convert.ts, gamut.ts, contrast.ts, mix.ts            ← pure, unit + property tested
   engine/        resolve.ts, metrics.ts, rules.ts, gates.ts, score.ts (terms, canon, weights), enumerate.ts,
-                 rank.ts, diversify.ts, swaps.ts, strategies.ts, explain.ts, worker.ts
+                 rank.ts, conflicts.ts, strategies.ts, explain.ts, diversify.ts, page.ts, swaps.ts, empty.ts,
+                 worker.ts
   theme/         deriveTheme.ts, applyTheme.ts
   card/          layout.ts (pure: outfit → draw list), draw.ts (canvas), share.ts
   state/         store.ts, actions.ts, url.ts, persistence.ts
@@ -152,11 +153,11 @@ Pure functions, deterministic, no React. The rules, weights, canon, occasions, r
    - A differential test checks the result equals the one-by-one evaluation exactly, and a fuzz test checks every `reads` declaration.
 3. **Score:** add the weighted score terms (canon bonus first). Every term records its rule id so the explanation can cite it.
 4. **Rank:** sort by score, then the fixed tie-break (non-tonal first, darker shoe, common before rare, library order). Never a hash.
-5. **Diversify the first screen:** the top pick, then up to 5 alternatives (shown as six cards with the top pick on stage) taken in rank order. Each must differ from every outfit already shown in at least two slots (garment or colour), or carry a different strategy. If fewer than 5 qualify, fill by rank.
-6. **See all:** pages of 20 through the full ranked list in pure rank order, marking the outfit on stage; filterable by contrast band.
-7. **Swaps:** for the outfit on stage, each suggested slot's options with the other slots held, re-ranked. The list shows the best five, then all.
-8. **Explain:** strategy name plus a templated sentence from the top one or two terms, using library colour names.
-9. **Conflicts before results:** `conflicts(input)` returns the pieces two or more levels apart from each other, or whose range doesn't reach the event's window (target ± 1), one sentence each, for step 3. One level of give is allowed (decision 2026-12-09). **Empty result** (gates beyond formality): report which gate removed the most candidates, and the choice whose release would restore the most outfits.
+5. **Diversify the first screen** (`diversify.ts`): the top pick, then up to 5 alternatives (shown as six cards with the top pick on stage) taken in rank order. Each must differ from every outfit already shown in at least two slots (garment or colour), or carry a different strategy. If fewer than 5 qualify within the first 2,000 ranks, fill by rank.
+6. **See all** (`page.ts`): pages of 20 through the full ranked list in pure rank order, marking the outfit on stage; filterable by contrast band through the list's `band(rank)` table, with a cursor to the next match.
+7. **Swaps** (`swaps.ts`): for the outfit on stage, each suggested slot's options with the other slots held, re-ranked. The swapped slot keeps the user's own choice (a chosen garment, colours free). A suit is one row whose options are the other suits. The list shows the best five, then all.
+8. **Explain** (`strategies.ts`, `explain.ts`): the strategy (specific names first, then the contrast band; soft tonal outfits named by family), a one-sentence reason from the strategy's template naming pieces by library colour and plain garment name, the best positive term's note as evidence, and the tags (contrast band, formality level, classic).
+9. **Conflicts before results:** `conflicts(input)` returns the pieces two or more levels apart from each other, or whose range doesn't reach the event's window (target ± 1), one sentence each, for step 3. One level of give is allowed (decision 2026-12-09). **Empty result** (`empty.ts`, gates beyond formality): report which gate removed the most candidates (sampled evenly past 100,000 combinations), and the choice whose release would restore the most outfits (per slot its colour if that is enough, else the piece).
 10. **Check:** no enumeration. Evaluate the user's outfit; the verdict lists failing gates and large penalties with their school and source. **Fixes:** for each failing piece, the nearest garment in that slot that fits the event (same colour if it allows it, else its first usual colour, then closest formality midpoint); brown (tobacco, chocolate, espresso, cognac, first available) for black shoes with khaki, stone or sand; plus "both changes" when there are two or more. Each fix is re-checked before it is offered.
 11. **Find needs at least one chosen piece.** With nothing chosen the space is tens of millions of outfits. **Whole outfit:** seed with each canon pair that fits the event (as two pins), rank each seed, merge by score, then diversify.
 12. **Budget:** with one chosen piece (the worst case: 400–630k *valid* outfits at casual, smart casual or Any), ranking takes under 300 ms on a mid-range phone, in the worker.
@@ -296,7 +297,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 6c. Design v2.1 applied (D31–D34): every colour for pieces you own, silent pairing for your own colour, search that never jumps, the lace-up names, plurals. ✅ 2026-12-10
 7. Enumeration with pairwise pruning; the full ranked list; perf test. ✅ 2026-12-10 (exact against the naive ranking; 4–16× faster than it, short of the budget)
 7b. Speed to budget: express the clothing rules (restraint, N10, R3, R6a, R12, R13, three accents, tonal, the white-shirt canon) as per-piece and per-pair combinators so the clothing stage is tabulated, not run per combination; measure on a real phone through the worker. ✅ 2026-12-10 (pair folds, exact by property and differential tests; 4–13× faster; under budget at 4× throttling except chosen shoes, about 350 ms; the real-phone measurement moves to session 9 with the worker)
-8. Diversity selection, paging, swaps, strategies, explanations, empty-result reasons.
+8. Diversity selection, paging, swaps, strategies, explanations, empty-result reasons. ✅ 2026-12-10 (strategy order: specific names first; swap lists proven equal to the filtered full ranking; every rank reachable by paging, filtered or not)
 9. URL encode/decode with Zod, the check verdict and fixes, the whole-outfit seeding, the worker wrapper, and the real-phone measurement through it (§7.12).
 10. `deriveTheme` and the contrast invariant suite.
 

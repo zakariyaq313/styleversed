@@ -325,17 +325,17 @@ Implemented in `src/engine/score.ts` (`WEIGHTS`). Tuned against the golden fixtu
 | id | Name shown | Condition |
 |---|---|---|
 | `business-classic` | Business Classic | N2 template |
+| `high-low` | Smart Casual High-Low | R14 whitelist |
+| `denim-anchor` | Denim Anchor | denim bottom with a neutral top |
+| `colour-pop` | Colour Pop | exactly one accent among the clothing, everything else neutral |
 | `high-contrast` | High Contrast | R2 High |
 | `balanced` | Balanced Neutrals | R2 Balanced |
 | `soft-contrast` | Soft Contrast | R2 Soft, not Tonal |
-| `tonal` | Tonal Navy / Tonal Earth / Tonal Grey (named by family) | R4 |
-| `high-low` | Smart Casual High-Low | R14 whitelist |
-| `denim-anchor` | Denim Anchor | denim bottom with a neutral top |
-| `colour-pop` | Colour Pop | exactly one accent, everything else neutral |
+| `tonal` | Tonal Grey / Tonal Navy / Tonal Earth | R2 Soft and R4: Grey when all clothing is achromatic, Navy when every chromatic piece is blue, else Earth |
 
-An outfit takes the first matching strategy in this order. The top pick is labelled **The Classic Choice** when it holds a canon pair; alternatives are described as bolder or softer, not worse.
+An outfit takes the first matching strategy in this order: the specific names first, then the top against the bottom (decision 2026-12-10, session 8; the earlier order put the bands first, which left High-Low, Denim Anchor and Colour Pop unreachable). The top pick is labelled **The Classic Choice** when it holds a canon pair.
 
-**Explanations.** One sentence per outfit: a template plus the top one or two scoring terms, naming colours by library name and, where it helps, giving the reason in the sources' own terms. Examples:
+**Explanations.** One sentence per outfit from its strategy's template, naming each piece by library colour and plain garment name, plus, separately, the note of its best positive scoring term (the evidence; decision 2026-12-10, session 8). Examples of the tone (the templates in `src/engine/explain.ts` are the spec):
 - *Business Classic:* "A charcoal suit with a light-blue shirt and black Oxfords: the city uniform, with the shirt well lighter than the jacket."
 - *Colour Pop:* "The coral shirt is the only colour; sand wool trousers and chocolate derbies keep everything around it quiet."
 - *Tonal Earth:* "Stone, camel and tobacco step down in lightness, so the look reads as one warm family without going flat."
