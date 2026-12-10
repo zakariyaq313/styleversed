@@ -1,0 +1,162 @@
+/**
+ * The check path (CLAUDE.md §7.10): no enumeration. The verdict lists the user's outfit's failing
+ * gates and large penalties, each with its evidence tier and sources; the fixes are small changes,
+ * each re-checked before it is offered.
+ */
+import type { ColorId } from '../data/colors';
+import { GARMENTS, coveredSlots, suggestedColors } from '../data/garments';
+import { OCCASIONS } from '../data/occasions';
+import { GATES } from './gates';
+import { contrastBand, pieceRange, type ContrastBand } from './metrics';
+import { resolve, type OutfitIds, type Piece, type PieceIds } from './resolve';
+import type { EvalContext, School, SlotRead } from './rules';
+import { SCORE_TERMS, scoreOutfit } from './score';
+import { sourceLine } from './sources';
+
+/** A penalty this large or larger is worth a line in the verdict; smaller ones only rank. */
+export const LARGE_PENALTY = -1;
+
+/** Brown shoes for black ones with country colours, most suggested first (CLAUDE.md §7.10). */
+const BROWNS: readonly ColorId[] = ['tobacco', 'chocolate', 'espresso', 'cognac'];
+
+export interface Issue {
+  ruleId: string;
+  kind: 'gate' | 'penalty';
+  note: string;
+  school: School;
+  /** The evidence tier and sources, as one line. */
+  source: string;
+}
+
+export interface Fix {
+  changes: { slot: SlotRead; ids: PieceIds }[];
+  outfit: OutfitIds;
+  /** The issues it clears. */
+  resolves: string[];
+}
+
+export interface Verdict {
+  contrast: ContrastBand;
+  issues: Issue[];
+  fixes: Fix[];
+}
+
+const RULE_BY_ID = new Map([...GATES, ...SCORE_TERMS].map((r) => [r.id, r]));
+const issueOf = (ruleId: string, kind: Issue['kind'], note: string): Issue => {
+  const school = RULE_BY_ID.get(ruleId)?.school ?? 'heuristic';
+  return { ruleId, kind, note, school, source: sourceLine(ruleId, school) };
+};
+
+function issuesOf(ids: OutfitIds, ctx: EvalContext): Issue[] {
+  const o = resolve(ids);
+  const gates = GATES.map((g) => g.evaluate(o, ctx))
+    .filter((r) => !r.pass)
+    .map((r) => issueOf(r.ruleId, 'gate', r.note ?? ''));
+  const penalties = scoreOutfit(o, ctx)
+    .terms.filter((t) => t.score <= LARGE_PENALTY)
+    .sort((a, b) => a.score - b.score)
+    .map((t) => issueOf(t.ruleId, 'penalty', t.note ?? ''));
+  return [...gates, ...penalties];
+}
+
+const OUTSIDE = GATES.find((g) => g.id === 'outside-event');
+const outside = (p: Piece, ctx: EvalContext): boolean =>
+  !!OUTSIDE?.perPiece && OUTSIDE.perPiece.value(p, ctx) !== 0;
+
+const withPiece = (ids: OutfitIds, slot: SlotRead, piece: PieceIds): OutfitIds => ({
+  ...ids,
+  [slot]: piece,
+});
+
+/** Clears what it targets and adds no issue the outfit didn't already have. */
+function holds(
+  fix: OutfitIds,
+  before: readonly Issue[],
+  ctx: EvalContext,
+  clears: (after: Issue[]) => boolean,
+): boolean {
+  const after = issuesOf(fix, ctx);
+  const had = new Set(before.map((i) => i.ruleId));
+  return after.every((i) => had.has(i.ruleId)) && clears(after);
+}
+
+/** The nearest garment in the slot that fits the event: your colour if it's suggested, else its first usual one. */
+function formalityFix(ids: OutfitIds, slot: SlotRead, p: Piece, before: Issue[], ctx: EvalContext) {
+  const target = OCCASIONS[ctx.occasion].target;
+  if (target === null || coveredSlots(p.garment).length > 1) return null; // a suit is two pieces
+  const candidates = GARMENTS.filter((g) => g.slot === slot && coveredSlots(g).length === 1)
+    .map((g, order) => {
+      const own = suggestedColors(g).includes(p.color.id as ColorId);
+      const color = own ? (p.color.id as ColorId) : g.colors[0];
+      return { g, color, own, order };
+    })
+    .filter(({ g, color }) => {
+      if (!color || g.id === p.garment.id) return false;
+      const range = pieceRange(resolve(withPiece(ids, slot, [g.id, color]))[slot] ?? p);
+      return range.min <= target && target <= range.max;
+    })
+    .sort((a, b) => {
+      const mid = (x: typeof a) => Math.abs((x.g.formality.min + x.g.formality.max) / 2 - target);
+      return Number(b.own) - Number(a.own) || mid(a) - mid(b) || a.order - b.order;
+    });
+  for (const { g, color } of candidates) {
+    const piece: PieceIds = [g.id, color ?? ''];
+    const outfit = withPiece(ids, slot, piece);
+    const fits = () => {
+      const q = resolve(outfit)[slot];
+      return !!q && !outside(q, ctx);
+    };
+    if (holds(outfit, before, ctx, fits)) return { slot, piece };
+  }
+  return null;
+}
+
+export function checkOutfit(ids: OutfitIds, ctx: EvalContext): Verdict {
+  const o = resolve(ids);
+  const issues = issuesOf(ids, ctx);
+  const singles: { slot: SlotRead; piece: PieceIds; resolves: string }[] = [];
+
+  if (issues.some((i) => i.ruleId === 'outside-event')) {
+    for (const slot of ['layer', 'top', 'bottom', 'footwear'] as const) {
+      const p = o[slot];
+      if (!p || (slot === 'bottom' && o.layer?.garment === p.garment) || !outside(p, ctx)) continue;
+      const fix = formalityFix(ids, slot, p, issues, ctx);
+      if (fix) singles.push({ ...fix, resolves: 'outside-event' });
+    }
+  }
+
+  if (issues.some((i) => i.ruleId === 'R10-black-with-country')) {
+    const shoe = o.footwear.garment;
+    for (const brown of BROWNS.filter((c) => suggestedColors(shoe).includes(c))) {
+      const piece: PieceIds = [shoe.id, brown];
+      const outfit = withPiece(ids, 'footwear', piece);
+      if (
+        holds(outfit, issues, ctx, (after) =>
+          after.every((i) => i.ruleId !== 'R10-black-with-country'),
+        )
+      ) {
+        singles.push({ slot: 'footwear', piece, resolves: 'R10-black-with-country' });
+        break;
+      }
+    }
+  }
+
+  const fixes: Fix[] = singles.map(({ slot, piece, resolves }) => ({
+    changes: [{ slot, ids: piece }],
+    outfit: withPiece(ids, slot, piece),
+    resolves: [resolves],
+  }));
+  if (singles.length > 1) {
+    const outfit = singles.reduce((acc, s) => withPiece(acc, s.slot, s.piece), ids);
+    const targets = new Set(singles.map((s) => s.resolves));
+    const clears = (after: Issue[]) => after.every((i) => !targets.has(i.ruleId));
+    if (holds(outfit, issues, ctx, clears)) {
+      fixes.push({
+        changes: singles.map(({ slot, piece }) => ({ slot, ids: piece })),
+        outfit,
+        resolves: [...targets],
+      });
+    }
+  }
+  return { contrast: contrastBand(o.top.color, o.bottom.color), issues, fixes };
+}

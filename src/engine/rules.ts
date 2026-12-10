@@ -1,6 +1,7 @@
 /**
  * What every rule shares, gate or score (docs/styling-rules.md). Pure; no React.
  */
+import { lowerName } from '../data/wording';
 import { GARMENTS, coveredSlots } from '../data/garments';
 import type { Occasion } from '../data/occasions';
 import type { Piece, ResolvedOutfit } from './resolve';
@@ -141,7 +142,7 @@ export const midSentence = (s: string): string =>
  * shirt"), or the garment's plural for shoes ("black leather Chelsea boots").
  */
 export const pieceName = (p: Piece, { plural = false } = {}): string =>
-  `${p.color.name.toLowerCase()} ${plural ? p.garment.plural : midSentence(p.garment.name)}`;
+  `${p.color.name.toLowerCase()} ${plural ? p.garment.plural : lowerName(p.garment)}`;
 
 export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 

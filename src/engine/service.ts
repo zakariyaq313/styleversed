@@ -1,0 +1,145 @@
+/**
+ * The engine behind the worker (CLAUDE.md §4, §7): one message in, one plain-data answer out.
+ * Ranked lists are lazy and hold closures, so they stay here; the page asks for what it shows
+ * (the first screen, a page of See all, a slot's swaps, a check verdict). Pure and synchronous,
+ * so it is tested without a worker; `worker.ts` only wires it to `onmessage`.
+ */
+import { checkOutfit, type Verdict } from './check';
+import { diversify } from './diversify';
+import { whyEmpty, type EmptyReason } from './empty';
+import { rankAll, type RankRequest, type RankedList } from './enumerate';
+import { explain, type Explanation } from './explain';
+import { page, type PageQuery } from './page';
+import { resolve, type OutfitIds, type Piece, type PieceIds, type ResolvedOutfit } from './resolve';
+import type { EvalContext, SlotRead } from './rules';
+import { swaps } from './swaps';
+import { rankWhole } from './whole';
+
+/** What to rank: around chosen pieces, or a whole outfit for an event. */
+export type Ask = ({ path: 'find' } & RankRequest) | { path: 'whole'; ctx: EvalContext };
+
+export type Message =
+  | { id: number; kind: 'results'; ask: Ask }
+  | { id: number; kind: 'page'; listId: number; query: PageQuery }
+  | { id: number; kind: 'swaps'; listId: number; stage: OutfitIds; slot: SlotRead; limit?: number }
+  | { id: number; kind: 'check'; outfit: OutfitIds; ctx: EvalContext };
+
+/** An outfit as the page shows it. */
+export interface Shown extends Explanation {
+  rank: number;
+  ids: OutfitIds;
+  key: string;
+  score: number;
+}
+
+export type Reply =
+  | {
+      id: number;
+      kind: 'results';
+      listId: number;
+      size: number;
+      /** The first screen: the top pick, then the alternatives. */
+      picks: Shown[];
+      /** Why nothing fits, when nothing does. */
+      empty: EmptyReason | null;
+      /** Time spent in the engine, for the budget (CLAUDE.md §7.12). */
+      ms: number;
+    }
+  | { id: number; kind: 'page'; rows: Shown[]; next: number | null }
+  | { id: number; kind: 'swaps'; size: number; rows: Shown[] }
+  | { id: number; kind: 'check'; verdict: Verdict }
+  | { id: number; kind: 'error'; message: string };
+
+const pieceIds = (p: Piece | null): PieceIds | null => (p ? [p.garment.id, p.color.id] : null);
+
+/** The outfit as ids; a suit is written once, on the layer. */
+export function idsOf(o: ResolvedOutfit): OutfitIds {
+  const suit = o.layer?.garment === o.bottom.garment;
+  return {
+    layer: pieceIds(o.layer),
+    top: [o.top.garment.id, o.top.color.id],
+    bottom: suit ? null : pieceIds(o.bottom),
+    footwear: [o.footwear.garment.id, o.footwear.color.id],
+  };
+}
+
+function shown(list: RankedList, rank: number, ctx: EvalContext): Shown {
+  const ranked = list.at(rank);
+  return {
+    rank,
+    ids: idsOf(ranked.outfit),
+    key: ranked.outfit.key,
+    score: ranked.score,
+    ...explain(ranked, ctx),
+  };
+}
+
+export function createService(): { handle(message: Message): Reply } {
+  let current: { listId: number; ask: Ask; list: RankedList } | null = null;
+  let nextListId = 1;
+
+  const listFor = (listId: number) => {
+    if (current?.listId !== listId) throw new Error('That list has been replaced by a newer one.');
+    return current;
+  };
+
+  function answer(m: Message): Reply {
+    switch (m.kind) {
+      case 'results': {
+        const start = performance.now();
+        const list = m.ask.path === 'whole' ? rankWhole(m.ask.ctx) : rankAll(m.ask);
+        const { ctx } = m.ask;
+        const picks = diversify(list, ctx).map((r) => shown(list, r, ctx));
+        const empty = list.size === 0 && m.ask.path === 'find' ? whyEmpty(m.ask) : null;
+        current = { listId: nextListId++, ask: m.ask, list };
+        return {
+          id: m.id,
+          kind: 'results',
+          listId: current.listId,
+          size: list.size,
+          picks,
+          empty,
+          ms: performance.now() - start,
+        };
+      }
+      case 'page': {
+        const { list, ask } = listFor(m.listId);
+        const p = page(list, m.query);
+        return {
+          id: m.id,
+          kind: 'page',
+          rows: p.ranks.map((r) => shown(list, r, ask.ctx)),
+          next: p.next,
+        };
+      }
+      case 'swaps': {
+        const { ask } = listFor(m.listId);
+        const request: RankRequest = ask.path === 'whole' ? { chosen: {}, ctx: ask.ctx } : ask;
+        const options = swaps(request, resolve(m.stage), m.slot);
+        const n = Math.min(options.size, m.limit ?? options.size);
+        return {
+          id: m.id,
+          kind: 'swaps',
+          size: options.size,
+          rows: Array.from({ length: n }, (_, r) => shown(options, r, ask.ctx)),
+        };
+      }
+      case 'check':
+        return { id: m.id, kind: 'check', verdict: checkOutfit(m.outfit, m.ctx) };
+    }
+  }
+
+  return {
+    handle(message) {
+      try {
+        return answer(message);
+      } catch (e) {
+        return {
+          id: message.id,
+          kind: 'error',
+          message: e instanceof Error ? e.message : String(e),
+        };
+      }
+    },
+  };
+}

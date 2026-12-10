@@ -68,10 +68,12 @@ src/
   color/         convert.ts, gamut.ts, contrast.ts, mix.ts            ← pure, unit + property tested
   engine/        resolve.ts, metrics.ts, rules.ts, gates.ts, score.ts (terms, canon, weights), enumerate.ts,
                  rank.ts, conflicts.ts, strategies.ts, explain.ts, diversify.ts, page.ts, swaps.ts, empty.ts,
-                 worker.ts
+                 check.ts, sources.ts, whole.ts, service.ts (the worker's engine), worker.ts, client.ts,
+                 bench.cases.ts
   theme/         deriveTheme.ts, applyTheme.ts
   card/          layout.ts (pure: outfit → draw list), draw.ts (canvas), share.ts
-  state/         store.ts, actions.ts, url.ts, persistence.ts
+  state/         answers.ts, url.ts, store.ts, persistence.ts
+  bench/         main.ts: the phone benchmark behind bench.html (built only with BENCH=1)
   ui/            components (one folder each: Component.tsx, Component.module.css, Component.stories.tsx)
   docs/          Storybook MDX: foundations (tokens, type, colour library, focus, accessibility)
   styles/        tokens.css (first-load theme, type scale), base.css, fonts.css, index.css
@@ -158,12 +160,12 @@ Pure functions, deterministic, no React. The rules, weights, canon, occasions, r
 7. **Swaps** (`swaps.ts`): for the outfit on stage, each suggested slot's options with the other slots held, re-ranked. The swapped slot keeps the user's own choice (a chosen garment, colours free). A suit is one row whose options are the other suits. The list shows the best five, then all.
 8. **Explain** (`strategies.ts`, `explain.ts`): the strategy (specific names first, then the contrast band; soft tonal outfits named by family), a one-sentence reason from the strategy's template naming pieces by library colour and plain garment name, the best positive term's note as evidence, and the tags (contrast band, formality level, classic).
 9. **Conflicts before results:** `conflicts(input)` returns the pieces two or more levels apart from each other, or whose range doesn't reach the event's window (target ± 1), one sentence each, for step 3. One level of give is allowed (decision 2026-12-09). **Empty result** (`empty.ts`, gates beyond formality): report which gate removed the most candidates (sampled evenly past 100,000 combinations), and the choice whose release would restore the most outfits (per slot its colour if that is enough, else the piece).
-10. **Check:** no enumeration. Evaluate the user's outfit; the verdict lists failing gates and large penalties with their school and source. **Fixes:** for each failing piece, the nearest garment in that slot that fits the event (same colour if it allows it, else its first usual colour, then closest formality midpoint); brown (tobacco, chocolate, espresso, cognac, first available) for black shoes with khaki, stone or sand; plus "both changes" when there are two or more. Each fix is re-checked before it is offered.
-11. **Find needs at least one chosen piece.** With nothing chosen the space is tens of millions of outfits. **Whole outfit:** seed with each canon pair that fits the event (as two pins), rank each seed, merge by score, then diversify.
+10. **Check** (`check.ts`): no enumeration. Evaluate the user's outfit; the verdict lists failing gates, then penalties of 1 or more (`LARGE_PENALTY`), with their school and sources (`sources.ts`, checked against this file's sections). **Fixes:** for each failing piece, the nearest garment in that slot that fits the event (same colour if it allows it, else its first usual colour, then closest formality midpoint); brown (tobacco, chocolate, espresso, cognac, first available) for black shoes whenever R10 fires; plus "both changes" when there are two or more. A suit gets no fix. Each fix is re-checked before it is offered: it must clear what it fixes and add nothing new.
+11. **Find needs at least one chosen piece.** With nothing chosen the space is tens of millions of outfits. **Whole outfit** (`whole.ts`): one seed per canon pair that can hold at the event, as two pins: its most usual pieces for the event (formality fit, then the most common colour, then catalogue order). Rank each seed, merge lazily by score and tie-break (each outfit once; size by inclusion–exclusion), then diversify. Anything else is reachable by swaps.
 12. **Budget:** with one chosen piece (the worst case: 400–630k *valid* outfits at casual, smart casual or Any), ranking takes under 300 ms on a mid-range phone, in the worker.
    - **Desktop (session 7b):** 60–90 ms in Chrome and 70–110 ms in Node, about 4× faster than session 7 with a top, bottom or jacket chosen and about 13× faster with shoes chosen.
    - **Phone proxy** (Chromium at 4× CPU throttling, on the main thread, since throttling doesn't reach workers): 250–290 ms with a top, bottom or jacket chosen; about 350 ms with shoes chosen, where every clothing combination is distinct.
-   - **Not yet confirmed on a real phone.** That needs the worker, so it happens in session 9; next steps if the shoe case misses are in `docs/decisions.md`.
+   - **Through the worker (session 9),** desktop Chrome: 65–85 ms for the first screen with explanations; whole outfits 53–75 ms the first time per event, then 2–3 ms. On a real phone: run `bench.html` (see `docs/decisions.md`, session 9).
    - `enumerate.perf.test.ts` guards against regressions (bounds about 10× desktop); `BENCH=1 pnpm exec vitest run enumerate.bench` prints eight cases.
 
 ## 8. Colour, theming and UI
@@ -298,7 +300,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 7. Enumeration with pairwise pruning; the full ranked list; perf test. ✅ 2026-12-10 (exact against the naive ranking; 4–16× faster than it, short of the budget)
 7b. Speed to budget: express the clothing rules (restraint, N10, R3, R6a, R12, R13, three accents, tonal, the white-shirt canon) as per-piece and per-pair combinators so the clothing stage is tabulated, not run per combination; measure on a real phone through the worker. ✅ 2026-12-10 (pair folds, exact by property and differential tests; 4–13× faster; under budget at 4× throttling except chosen shoes, about 350 ms; the real-phone measurement moves to session 9 with the worker)
 8. Diversity selection, paging, swaps, strategies, explanations, empty-result reasons. ✅ 2026-12-10 (strategy order: specific names first; swap lists proven equal to the filtered full ranking; every rank reachable by paging, filtered or not)
-9. URL encode/decode with Zod, the check verdict and fixes, the whole-outfit seeding, the worker wrapper, and the real-phone measurement through it (§7.12).
+9. URL encode/decode with Zod, the check verdict and fixes, the whole-outfit seeding, the worker wrapper, and the real-phone measurement through it (§7.12). ✅ 2026-12-10 (links round-trip by property test; fixes re-check by property test; whole outfits one seed per canon pair; the worker and `bench.html`; the phone numbers are recorded in `docs/decisions.md` once run)
 10. `deriveTheme` and the contrast invariant suite.
 
 **Phase 3: design (owner, in Claude Design, alongside phase 2):** ✅ approved 2026-12-09. Build from the pages listed in `design-reference/design-handoff.md` (local only); prompts 1–5 in `docs/design-prompts.md` are history.

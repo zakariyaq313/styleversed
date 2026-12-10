@@ -6,6 +6,7 @@
  */
 import type { ColorId } from '../data/colors';
 import { VETOES } from '../data/garments';
+import { isPluralName } from '../data/wording';
 import { OCCASIONS } from '../data/occasions';
 import {
   CONTRAST_BALANCED,
@@ -189,7 +190,7 @@ export const GATES: readonly Rule[] = [
     (p, { occasion }) => {
       const { window, name: occasionName } = OCCASIONS[occasion];
       const way = pieceRange(p).max < window[0] ? 'casual' : 'dressy';
-      return `The ${name(p)} is too ${way} for ${occasionName.toLowerCase()}.`;
+      return `The ${name(p)} ${isPluralName(p.garment) ? 'are' : 'is'} too ${way} for ${occasionName.toLowerCase()}.`;
     },
   ),
   {
