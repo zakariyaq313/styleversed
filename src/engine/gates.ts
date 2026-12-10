@@ -224,7 +224,7 @@ export const GATES: readonly Rule[] = [
       return lightness(o.footwear.color) > limit
         ? fail(
             this.id,
-            `The ${name(o.footwear)} are too light for ${o.bottom.color.name.toLowerCase()} tailoring; dark tailoring takes darker shoes.`,
+            `The ${name(o.footwear, { plural: true })} are too light for ${o.bottom.color.name.toLowerCase()} tailoring; dark tailoring takes darker shoes.`,
           )
         : pass(this.id);
     },

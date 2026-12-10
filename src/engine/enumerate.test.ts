@@ -4,7 +4,7 @@ import type { ColorId } from '../data/colors.ts';
 import { rankAll } from './enumerate.ts';
 import type { RankRequest, SlotChoice } from './enumerate.ts';
 import { GATES, failedGates } from './gates.ts';
-import { outfitLevel } from './metrics.ts';
+import { contrastBand, outfitLevel } from './metrics.ts';
 import { compareRanked } from './rank.ts';
 import { resolve } from './resolve.ts';
 import type { OutfitIds, PieceIds, ResolvedOutfit } from './resolve.ts';
@@ -322,5 +322,33 @@ describe('each rule reads only what it declares (the enumerator reuses results o
       });
     }
     if (SLOT_IDS.some((slot) => !rule.reads.includes(slot))) expect(probes).toBeGreaterThan(50);
+  });
+});
+
+describe('RankedList.outfit', () => {
+  it('resolves the outfit at a rank without scoring it, the same as at()', () => {
+    const list = rankAll({
+      chosen: { top: pick('ocbd', 'optic-white') },
+      ctx: ctx('smart-casual'),
+    });
+    for (const r of [0, 1, 7, 500, list.size - 1]) {
+      expect(list.outfit(r).key).toBe(list.at(r).outfit.key);
+    }
+    expect(() => list.outfit(list.size)).toThrow(RangeError);
+  });
+});
+
+describe('RankedList.band', () => {
+  it("gives each rank's contrast band, the same as from its outfit", () => {
+    for (const [occasion, chosen] of [
+      ['smart-casual', { top: pick('ocbd', 'optic-white') }],
+      ['business-formal', { layer: pick('suit', 'navy') }],
+    ] as const) {
+      const list = rankAll({ chosen, ctx: ctx(occasion) });
+      for (let r = 0; r < list.size; r += Math.max(1, Math.floor(list.size / 300))) {
+        const o = list.outfit(r);
+        expect(list.band(r)).toBe(contrastBand(o.top.color, o.bottom.color));
+      }
+    }
   });
 });

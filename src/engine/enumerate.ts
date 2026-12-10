@@ -29,7 +29,16 @@ import type { ColorId } from '../data/colors';
 import { GARMENTS, coveredSlots, suggestedColors } from '../data/garments';
 import type { GarmentDef } from '../data/garments';
 import { GATES } from './gates';
-import { isRare, lightness, outfitLevel, pieceRange, tonalBits, tonalFromBits } from './metrics';
+import {
+  contrastBand,
+  isRare,
+  lightness,
+  outfitLevel,
+  pieceRange,
+  tonalBits,
+  tonalFromBits,
+} from './metrics';
+import type { ContrastBand } from './metrics';
 import { resolve } from './resolve';
 import type { OutfitIds, OutfitLevels, Piece, ResolvedOutfit } from './resolve';
 import { ALL_SLOTS, matches } from './rules';
@@ -54,6 +63,10 @@ export interface RankedList {
   readonly size: number;
   /** The score at a rank, without building the outfit. */
   score(rank: number): number;
+  /** The top-against-bottom contrast band at a rank, from a table: for filtered paging. */
+  band(rank: number): ContrastBand;
+  /** The outfit at a rank, resolved but not scored: cheap enough to scan many ranks. */
+  outfit(rank: number): ResolvedOutfit;
   /** The outfit at a rank, resolved and scored with its explanation terms. */
   at(rank: number): Ranked;
 }
@@ -76,7 +89,7 @@ const COLOR_ORDER = new Map(COLORS.map((c, i) => [c.id as string, i]));
 const COLOR_BY_ID = new Map(COLORS.map((c) => [c.id as string, c]));
 
 /** A garment picked as one slot that also fills the bottom: the suit. */
-const isSuitGarment = (g: GarmentDef): boolean =>
+export const isSuitGarment = (g: GarmentDef): boolean =>
   g.slot !== 'bottom' && coveredSlots(g).includes('bottom');
 
 /** A candidate for one slot. `suitBottom` marks the bottom half of a suit (not a garment of its own). */
@@ -94,7 +107,8 @@ function piecesFor(slot: SlotRead, garment: GarmentDef, colorId?: ColorId): Piec
   });
 }
 
-function slotCandidates(slot: SlotRead, choice: SlotChoice | undefined): Piece[] {
+/** The pieces a slot may hold for a choice: the chosen garment (in its colour, or every colour), or every garment. */
+export function slotCandidates(slot: SlotRead, choice: SlotChoice | undefined): Piece[] {
   if (choice === 'none') return [];
   if (choice) {
     const garment = GARMENT_BY_ID.get(choice.garmentId);
@@ -955,6 +969,15 @@ export function rankAll(request: RankRequest): RankedList {
     };
   };
 
+  const BANDS: readonly ContrastBand[] = ['high', 'balanced', 'soft'];
+  const bandOf = new Uint8Array(tops.length * bottoms.length);
+  tops.forEach((t, i) => {
+    bottoms.forEach((b, j) => {
+      if (t.piece && b.piece)
+        bandOf[i * bottoms.length + j] = BANDS.indexOf(contrastBand(t.piece.color, b.piece.color));
+    });
+  });
+
   const check = (rank: number): void => {
     if (!Number.isInteger(rank) || rank < 0 || rank >= n) {
       throw new RangeError(`No outfit at rank ${String(rank)}.`);
@@ -965,6 +988,15 @@ export function rankAll(request: RankRequest): RankedList {
     score: (rank) => {
       check(rank);
       return scores[indexAt(rank)] ?? 0;
+    },
+    band(rank) {
+      check(rank);
+      const p = packed[indexAt(rank)] ?? 0;
+      return BANDS[bandOf[part(p, T) * bottoms.length + part(p, B)] ?? 0] ?? 'high';
+    },
+    outfit(rank) {
+      check(rank);
+      return resolve(idsOf(packed[indexAt(rank)] ?? 0));
     },
     at(rank) {
       check(rank);
@@ -1004,6 +1036,12 @@ function emptyList(): RankedList {
   return {
     size: 0,
     score: () => {
+      throw new RangeError('The list is empty.');
+    },
+    band: () => {
+      throw new RangeError('The list is empty.');
+    },
+    outfit: () => {
       throw new RangeError('The list is empty.');
     },
     at: () => {
