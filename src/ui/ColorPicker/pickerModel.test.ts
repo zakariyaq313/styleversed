@@ -39,12 +39,14 @@ describe('pickerModel', () => {
     expect(m.more?.label).toBe('Show fewer colours');
   });
 
-  it('opens the rest when the current colour is one of them', () => {
+  it('keeps the rest open, with no way to collapse it, when the current colour is one of them', () => {
     const other = otherColors(g('ocbd'))[0];
     if (!other) throw new Error('no other colours');
     const m = pickerModel(g('ocbd'), '', { kind: 'library', id: other }, false);
-    expect(m.more?.open).toBe(true);
+    expect(m.groups.at(-1)?.ids).toContain(other);
     expect(m.selected).toBe(other);
+    // Collapsing would hide the selected colour, so "Show fewer colours" isn't offered.
+    expect(m.more).toBeNull();
   });
 
   it('selects a colour by its own name', () => {

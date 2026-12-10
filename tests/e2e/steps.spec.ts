@@ -82,8 +82,11 @@ test('the garment combobox works from the keyboard', async ({ page }) => {
   await expect(box).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('listbox', { name: 'Top' })).toBeVisible();
   await noViolations(page);
-  // Type-ahead lands on the first name starting with "Sw" (Sweatshirt, not Sweater).
+  // Type-ahead keeps the highlighted option while it still matches: "S", "Sw", "Swe" and "Swea"
+  // all stay on Sweatshirt rather than bouncing to Sweater.
   await page.keyboard.type('Swea');
+  const highlighted = await box.getAttribute('aria-activedescendant');
+  await expect(page.locator(`[id="${highlighted ?? ''}"]`)).toContainText('Sweatshirt');
   await page.keyboard.press('Escape');
   await expect(box).toHaveAttribute('aria-expanded', 'false');
   await expect(box).toBeFocused();
@@ -166,6 +169,31 @@ test('your own colour: a far colour asks first, then shows as "Your colour"', as
   await expect(page.getByRole('button', { name: /^Top colour: Your colour · / })).toBeFocused();
 });
 
+test('the picker keeps keyboard focus when it switches views', async ({ page }) => {
+  await toPieces(page, 'Find what goes', 'Dinner out');
+  await chooseGarment(page, 'Top', 'Casual shirt');
+  const picker = page.getByRole('dialog', { name: 'Colour for your casual shirt' });
+  await picker.getByRole('button', { name: 'Can’t find your colour?' }).focus();
+  await page.keyboard.press('Enter');
+  const chooser = page.getByRole('group', { name: 'Choose your own colour' });
+  await expect(chooser.getByRole('slider', { name: 'Hue' })).toBeFocused();
+
+  // A far colour asks first: focus goes to the first choice, and back again when adjusting.
+  await chooser.getByRole('textbox', { name: /Colour code/ }).fill('#00FF00');
+  await chooser.getByRole('button', { name: 'Choose this colour' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Use it anyway' })).toBeFocused();
+  await page.getByRole('button', { name: 'Adjust the colour' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(chooser.getByRole('slider', { name: 'Hue' })).toBeFocused();
+
+  await chooser.getByRole('button', { name: 'Back' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(picker.getByRole('searchbox', { name: 'Search colours' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeHidden();
+});
+
 test('a close colour of your own is accepted at once', async ({ page }) => {
   await toPieces(page, 'Find what goes', 'Dinner out');
   await chooseGarment(page, 'Top', 'Casual shirt');
@@ -203,17 +231,19 @@ test('a suit fills the bottom row until you wear separate trousers', async ({ pa
   ).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: '0 of 3 pieces chosen' })).toBeVisible();
   await page.getByRole('button', { name: /Add a jacket or coat/ }).click();
+  // Each of these buttons disappears when used, so focus moves to where the work continues.
+  await expect(page.getByRole('combobox', { name: 'Jacket or coat garment' })).toBeFocused();
   await chooseGarment(page, 'Jacket or coat', 'Suit');
   await page.getByRole('radio', { name: 'Navy' }).first().click();
   await expect(page.getByText('Suit trousers · Navy')).toBeVisible();
   await expect(page.getByText('the suit covers jacket and trousers')).toBeVisible();
   await noViolations(page);
   await page.getByRole('button', { name: 'Wear separate trousers' }).click();
-  await expect(page.getByRole('combobox', { name: 'Bottom garment' })).toContainText(
-    'Choose a bottom',
-  );
+  const bottom = page.getByRole('combobox', { name: 'Bottom garment' });
+  await expect(bottom).toContainText('Choose a bottom');
+  await expect(bottom).toBeFocused();
   await page.getByRole('button', { name: 'Remove the jacket' }).click();
-  await expect(page.getByRole('button', { name: /Add a jacket or coat/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Add a jacket or coat/ })).toBeFocused();
 });
 
 test.describe('phones', () => {
@@ -231,5 +261,17 @@ test.describe('phones', () => {
     await sheet.getByRole('radio', { name: 'Navy' }).click();
     await expect(sheet).toBeHidden();
     await expect(page.getByRole('button', { name: 'Top colour: Navy' })).toBeFocused();
+  });
+
+  test('back from your own colour returns focus to the link that opened it', async ({ page }) => {
+    await toPieces(page, 'Find what goes', 'Dinner out');
+    await chooseGarment(page, 'Top', 'Casual shirt');
+    await page.getByRole('dialog', { name: 'Top' }).getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: /^Top colour: / }).click();
+    const sheet = page.getByRole('dialog', { name: 'Colour for your casual shirt' });
+    await sheet.getByRole('button', { name: 'Can’t find your colour?' }).click();
+    await expect(sheet.getByRole('slider', { name: 'Hue' })).toBeFocused();
+    await sheet.getByRole('button', { name: 'Back' }).click();
+    await expect(sheet.getByRole('button', { name: 'Can’t find your colour?' })).toBeFocused();
   });
 });

@@ -211,8 +211,14 @@ export function stepView(a: Answers): StepView {
   }
   if (step === 'pieces') {
     if (check) {
-      canContinue = filled === REQUIRED.length;
-      nextNote = `${String(filled)} of 3 pieces chosen`;
+      // The jacket is optional, but a chosen one needs its colour too (a suit's is counted above).
+      const layer = a.pieces.layer;
+      const jacketUncoloured = !suit && !!layer?.garmentId && !layer.color;
+      canContinue = filled === REQUIRED.length && !jacketUncoloured;
+      nextNote =
+        filled === REQUIRED.length && jacketUncoloured
+          ? 'Choose a colour for the jacket'
+          : `${String(filled)} of 3 pieces chosen`;
     } else {
       canContinue = chosen.length > 0 && found.length === 0;
       nextNote =

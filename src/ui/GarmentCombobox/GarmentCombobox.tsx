@@ -83,14 +83,18 @@ export function GarmentCombobox({
     hide(reason === 'escape');
   });
 
-  /** Type-ahead: jump to the next option whose name starts with what was typed. */
+  /**
+   * Type-ahead: a fresh character moves to the next option starting with it; more characters
+   * keep the highlighted option while it still matches what was typed.
+   */
   const typeAhead = (char: string, now: number) => {
     typed.current = {
       text: now - typed.current.at > 600 ? char : typed.current.text + char,
       at: now,
     };
     const text = typed.current.text.toLowerCase();
-    const order = [...options.keys()].map((i) => (active + 1 + i) % options.length);
+    const from = text.length > 1 ? active : active + 1;
+    const order = [...options.keys()].map((i) => (from + i) % options.length);
     const hit = order.find((i) => options[i]?.plain.toLowerCase().startsWith(text));
     if (hit !== undefined) show(hit);
   };

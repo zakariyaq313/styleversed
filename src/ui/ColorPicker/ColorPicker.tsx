@@ -66,12 +66,31 @@ export function ColorPicker({
   const [own, setOwn] = useState<Oklch>(() => startColor(garment, current));
   const [hexText, setHexText] = useState<string | null>(null);
   const search = useRef<HTMLInputElement>(null);
+  const hue = useRef<HTMLInputElement>(null);
+  const useAnyway = useRef<HTMLButtonElement>(null);
+  const cantFind = useRef<HTMLButtonElement>(null);
+  /** Set when the person switched views, so focus follows them into the new one. */
+  const switched = useRef(false);
+  const go = (next: View) => {
+    switched.current = true;
+    setView(next);
+  };
   const ground = parseOklch(useToken('surface-raised'));
   const model = pickerModel(garment, query, current, moreToggled);
 
   useEffect(() => {
     if (focusSearch && view === 'grid') search.current?.focus();
   }, [focusSearch, view]);
+
+  // The control that switched views is gone, so focus moves to the new view's first control (on
+  // phones, back to the link that opened the chooser, since focusing search opens the keyboard).
+  useEffect(() => {
+    if (!switched.current) return;
+    switched.current = false;
+    if (view === 'chooser') hue.current?.focus();
+    else if (view === 'confirm') useAnyway.current?.focus();
+    else if (!focusSearch) cantFind.current?.focus();
+  }, [view, focusSearch]);
 
   const mapped = toSrgbGamut(own);
   const hex = oklchToHex(own).toUpperCase();
@@ -140,6 +159,7 @@ export function ColorPicker({
             </span>
             <input
               id={`${id}-${s.label}`}
+              {...(s.label === 'Hue' ? { ref: hue } : {})}
               className={styles.range}
               type="range"
               min={s.min}
@@ -178,7 +198,7 @@ export function ColorPicker({
             type="button"
             className={styles.outlinePill}
             onClick={() => {
-              setView('grid');
+              go('grid');
             }}
           >
             Back
@@ -187,7 +207,7 @@ export function ColorPicker({
             type="button"
             className={styles.filledPill}
             onClick={() => {
-              if (pairing.rough) setView('confirm');
+              if (pairing.rough) go('confirm');
               else chooseOwn();
             }}
           >
@@ -213,14 +233,14 @@ export function ColorPicker({
           will be rough. You can still use it: the outfit shows it exactly.
         </p>
         <div className={styles.stack}>
-          <button type="button" className={styles.filledPill} onClick={chooseOwn}>
+          <button ref={useAnyway} type="button" className={styles.filledPill} onClick={chooseOwn}>
             Use it anyway
           </button>
           <button
             type="button"
             className={styles.outlinePill}
             onClick={() => {
-              setView('chooser');
+              go('chooser');
             }}
           >
             Adjust the colour
@@ -230,7 +250,7 @@ export function ColorPicker({
           type="button"
           className={styles.link}
           onClick={() => {
-            setView('grid');
+            go('grid');
           }}
         >
           Back to the list
@@ -276,10 +296,11 @@ export function ColorPicker({
         <button
           type="button"
           className={styles.rowButton}
+          aria-pressed={!model.searchPick}
           data-on={!model.searchPick}
           onClick={() => {
             setOwn(ownColor.oklch);
-            setView('chooser');
+            go('chooser');
           }}
         >
           <span className={styles.rowChip} style={fill(ownColor.oklch)} aria-hidden="true" />
@@ -347,12 +368,13 @@ export function ColorPicker({
       ) : null}
 
       <button
+        ref={cantFind}
         type="button"
         className={styles.link}
         onClick={() => {
           setOwn(startColor(garment, current));
           setQuery('');
-          setView('chooser');
+          go('chooser');
         }}
       >
         Can’t find your colour?

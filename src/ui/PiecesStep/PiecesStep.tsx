@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { Conflict } from '../../engine/conflicts.ts';
 import type { ColorRef, PieceChoice, PieceSlot } from '../../state/answers.ts';
 import { ConflictAlert } from '../ConflictAlert/ConflictAlert.tsx';
@@ -44,9 +45,25 @@ export function PiecesStep({
     ? ['top', 'bottom', 'footwear', 'layer']
     : ['top', 'bottom', 'footwear'];
 
+  // Adding or removing the jacket, or splitting a suit, removes the button that was used, so
+  // focus moves to where the work continues: the new row, the Add button, the bottom row.
+  const rows = useRef<HTMLOListElement>(null);
+  const add = useRef<HTMLButtonElement>(null);
+  const focusNext = useRef<PieceSlot | 'add' | null>(null);
+  useEffect(() => {
+    const target = focusNext.current;
+    if (!target) return;
+    focusNext.current = null;
+    if (target === 'add') add.current?.focus();
+    else
+      rows.current
+        ?.querySelector<HTMLElement>(`[data-slot="${target}"] [role="combobox"]`)
+        ?.focus();
+  }, [jacket, suit]);
+
   return (
     <div className={styles.step}>
-      <ol aria-label="Your pieces" className={styles.rows}>
+      <ol ref={rows} aria-label="Your pieces" className={styles.rows}>
         {slots.map((slot) => (
           <PieceRow
             key={slot}
@@ -65,13 +82,31 @@ export function PiecesStep({
             onColor={(color) => {
               onColor(slot, color);
             }}
-            onRemove={slot === 'layer' ? onRemoveJacket : undefined}
-            onSplit={onSplitSuit}
+            onRemove={
+              slot === 'layer'
+                ? () => {
+                    focusNext.current = 'add';
+                    onRemoveJacket();
+                  }
+                : undefined
+            }
+            onSplit={() => {
+              focusNext.current = 'bottom';
+              onSplitSuit();
+            }}
           />
         ))}
       </ol>
       {jacket ? null : (
-        <button type="button" className={styles.add} onClick={onAddJacket}>
+        <button
+          ref={add}
+          type="button"
+          className={styles.add}
+          onClick={() => {
+            focusNext.current = 'layer';
+            onAddJacket();
+          }}
+        >
           <Icon name="plus" size={16} weight={2} />
           Add a jacket or coat
           <span className={styles.optional}>optional</span>
