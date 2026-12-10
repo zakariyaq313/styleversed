@@ -23,7 +23,7 @@ The full log, with reasons, is in `docs/decisions.md`.
 - **Photo upload and eyedropper are stretch**, not v1.
 - **The design is approved** (2026-12-09; step 3 additions v2.1, 2026-12-10). Build from the v2 and v2.1 pages of the Claude Design project, exported to `design-reference/` (screenshots, a working offline prototype and the sources). That folder is **local only and git-ignored**: a build reference, not part of the repo. `design-reference/design-handoff.md` says which page specifies what. The repo's design documentation is Storybook (§8.6). No pins, no Guided/Custom switch, no palette strip, no OKLCH values in the app.
 - **UI is design-first.** No UI work (layout, components, tokens, typography, visual styling) starts until the owner has designed and approved it in Claude Design. The agent implements approved designs; it doesn't invent UI. Logic, data, tests and infrastructure need no design.
-- **The agent commits; the owner merges.** Each session gets a short-lived branch off `main` (e.g. `session-6-scoring`). The agent commits with the `Co-Authored-By: Claude` trailer, pushes, and opens a pull request whose description says what changed and why, plus what's worth being able to explain. CI runs on the PR; the owner merges, which deploys. If the previous PR isn't merged yet, the new branch stacks on it and the PR says so. The agent never merges or pushes to `main`; a GitHub ruleset enforces it (pull requests only, CI must pass, no force-push).
+- **The agent commits; the owner merges.** Each session gets a short-lived branch off `main` (e.g. `session-6-scoring`). The agent commits with the `Co-Authored-By: Claude` trailer, pushes, and opens a pull request whose description says what changed and why. Each session also updates `docs/how-it-works.md`: the guide to the app's structure, and a session log entry (what was built, the owner's calls, what is worth understanding). CI runs on the PR; the owner merges, which deploys. If the previous PR isn't merged yet, the new branch stacks on it and the PR says so. The agent never merges or pushes to `main`; a GitHub ruleset enforces it (pull requests only, CI must pass, no force-push).
 
 ## 2. v1 definition of done
 1. **Guided start:** three full-screen steps (path, event, pieces) with Back, Continue and visible progress. Twelve everyday events plus "No particular event", each mapped to a formality level. Conflicting pieces are flagged on step 3 with the reason and a way out.
@@ -68,14 +68,16 @@ src/
   color/         convert.ts, gamut.ts, contrast.ts, mix.ts            ← pure, unit + property tested
   engine/        resolve.ts, metrics.ts, rules.ts, gates.ts, score.ts (terms, canon, weights), enumerate.ts,
                  rank.ts, conflicts.ts, strategies.ts, explain.ts, diversify.ts, page.ts, swaps.ts, empty.ts,
-                 worker.ts
+                 check.ts, sources.ts, whole.ts, service.ts (the worker's engine), worker.ts, client.ts,
+                 bench.cases.ts
   theme/         deriveTheme.ts, applyTheme.ts
   card/          layout.ts (pure: outfit → draw list), draw.ts (canvas), share.ts
-  state/         store.ts, actions.ts, url.ts, persistence.ts
+  state/         answers.ts, url.ts, store.ts, persistence.ts
+  bench/         main.ts: the phone benchmark behind bench.html (built only with BENCH=1)
   ui/            components (one folder each: Component.tsx, Component.module.css, Component.stories.tsx)
   docs/          Storybook MDX: foundations (tokens, type, colour library, focus, accessibility)
   styles/        tokens.css (first-load theme, type scale), base.css, fonts.css, index.css
-docs/            styling-rules.md, decisions.md (append-only), design-prompts.md (history),
+docs/            how-it-works.md (the owner's guide and session log), styling-rules.md, decisions.md (append-only), design-prompts.md (history),
                  reports/ and research_notes/ (the catalogue research)
 tests/e2e/       Playwright specs: smoke, storybook (axe on every story), review (REVIEW=1 screenshots)
 scripts/         css-module-types.ts
@@ -158,12 +160,12 @@ Pure functions, deterministic, no React. The rules, weights, canon, occasions, r
 7. **Swaps** (`swaps.ts`): for the outfit on stage, each suggested slot's options with the other slots held, re-ranked. The swapped slot keeps the user's own choice (a chosen garment, colours free). A suit is one row whose options are the other suits. The list shows the best five, then all.
 8. **Explain** (`strategies.ts`, `explain.ts`): the strategy (specific names first, then the contrast band; soft tonal outfits named by family), a one-sentence reason from the strategy's template naming pieces by library colour and plain garment name, the best positive term's note as evidence, and the tags (contrast band, formality level, classic).
 9. **Conflicts before results:** `conflicts(input)` returns the pieces two or more levels apart from each other, or whose range doesn't reach the event's window (target ± 1), one sentence each, for step 3. One level of give is allowed (decision 2026-12-09). **Empty result** (`empty.ts`, gates beyond formality): report which gate removed the most candidates (sampled evenly past 100,000 combinations), and the choice whose release would restore the most outfits (per slot its colour if that is enough, else the piece).
-10. **Check:** no enumeration. Evaluate the user's outfit; the verdict lists failing gates and large penalties with their school and source. **Fixes:** for each failing piece, the nearest garment in that slot that fits the event (same colour if it allows it, else its first usual colour, then closest formality midpoint); brown (tobacco, chocolate, espresso, cognac, first available) for black shoes with khaki, stone or sand; plus "both changes" when there are two or more. Each fix is re-checked before it is offered.
-11. **Find needs at least one chosen piece.** With nothing chosen the space is tens of millions of outfits. **Whole outfit:** seed with each canon pair that fits the event (as two pins), rank each seed, merge by score, then diversify.
+10. **Check** (`check.ts`): no enumeration. Evaluate the user's outfit; the verdict lists failing gates, then penalties of 1 or more (`LARGE_PENALTY`), with their school and sources (`sources.ts`, checked against this file's sections). **Fixes:** for each failing piece, the nearest garment in that slot that fits the event (same colour if it allows it, else its first usual colour, then closest formality midpoint); brown (tobacco, chocolate, espresso, cognac, first available) for black shoes whenever R10 fires; plus "both changes" when there are two or more. A suit gets no fix. Each fix is re-checked before it is offered: it must clear what it fixes and add nothing new.
+11. **Find needs at least one chosen piece.** With nothing chosen the space is tens of millions of outfits. **Whole outfit** (`whole.ts`): one seed per canon pair that can hold at the event, as two pins: its most usual pieces for the event (formality fit, then the most common colour, then catalogue order). Rank each seed, merge lazily by score and tie-break (each outfit once; size by inclusion–exclusion), then diversify. Anything else is reachable by swaps.
 12. **Budget:** with one chosen piece (the worst case: 400–630k *valid* outfits at casual, smart casual or Any), ranking takes under 300 ms on a mid-range phone, in the worker.
    - **Desktop (session 7b):** 60–90 ms in Chrome and 70–110 ms in Node, about 4× faster than session 7 with a top, bottom or jacket chosen and about 13× faster with shoes chosen.
    - **Phone proxy** (Chromium at 4× CPU throttling, on the main thread, since throttling doesn't reach workers): 250–290 ms with a top, bottom or jacket chosen; about 350 ms with shoes chosen, where every clothing combination is distinct.
-   - **Not yet confirmed on a real phone.** That needs the worker, so it happens in session 9; next steps if the shoe case misses are in `docs/decisions.md`.
+   - **Through the worker (session 9),** desktop Chrome: 65–85 ms for the first screen with explanations; whole outfits 53–75 ms the first time per event, then 2–3 ms. On the owner's phone (a flagship), through the worker: 31–87 ms typical with one chosen piece (shoes included), 51–182 ms on a case's first run, the slowest being the very first request; whole outfits 63–68 ms the first time per event, then 2–5 ms. A mid-range phone, perhaps up to twice as slow, keeps typical runs under budget, but the very first request could pass 300 ms. So the results screen starts the worker early and warms it with one small ranking (session 13).
    - `enumerate.perf.test.ts` guards against regressions (bounds about 10× desktop); `BENCH=1 pnpm exec vitest run enumerate.bench` prints eight cases.
 
 ## 8. Colour, theming and UI
@@ -249,7 +251,8 @@ The repo's design documentation is Storybook, not the design export.
   - `ev`: the event id (`none` for Any); the occasion is derived from it.
   - `o`: the outfit on stage (on the check path, the user's outfit). An own colour is written after its paired-as id: `top:ocbd.burgundy.6b2337` (the design wrote `~72303f`, but `~` separates slots).
   - `p`: the pin bitmask in hex, i.e. what the user chose. Slot *i* in `SLOTS` order uses bit 2*i* for its garment and bit 2*i*+1 for its colour; `0c` means the top's garment and colour were chosen.
-  - A link with no `o` reopens on the step it describes.
+  - A link with no `o` reopens on the step it describes. On step 3 it carries the pieces chosen so far in `c`, a colour only where one was chosen: `c=top:ocbd.optic-white~footwear:derby`.
+  - A query with none of these keys (a tracking tag on a visit) is a fresh start, not a broken link.
   - `sh`: the shoe school (`c`/`e`).
   - `tm=1`: Temperature-matched is on.
   - A suit is written once, on the layer: `layer:suit.navy`.
@@ -278,6 +281,7 @@ The repo's design documentation is Storybook, not the design export.
 - Before any UI task, check that an approved design for it exists. If it doesn't, write the Claude Design prompt the owner needs and work on non-UI tasks meanwhile.
 - `pnpm check` runs everything CI runs.
 - Record any decision that changes this file in `docs/decisions.md` (date, decision, why), then update this file.
+- Keep `docs/how-it-works.md` current: the owner studies the app from it. Update the sections a session changes and add its log entry, in plain language.
 - If a task balloons (more than one session over budget), stop, log it under Stretch, and ship the simpler version.
 - Never weaken an accessibility requirement to make something look nicer.
 
@@ -298,7 +302,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 7. Enumeration with pairwise pruning; the full ranked list; perf test. ✅ 2026-12-10 (exact against the naive ranking; 4–16× faster than it, short of the budget)
 7b. Speed to budget: express the clothing rules (restraint, N10, R3, R6a, R12, R13, three accents, tonal, the white-shirt canon) as per-piece and per-pair combinators so the clothing stage is tabulated, not run per combination; measure on a real phone through the worker. ✅ 2026-12-10 (pair folds, exact by property and differential tests; 4–13× faster; under budget at 4× throttling except chosen shoes, about 350 ms; the real-phone measurement moves to session 9 with the worker)
 8. Diversity selection, paging, swaps, strategies, explanations, empty-result reasons. ✅ 2026-12-10 (strategy order: specific names first; swap lists proven equal to the filtered full ranking; every rank reachable by paging, filtered or not)
-9. URL encode/decode with Zod, the check verdict and fixes, the whole-outfit seeding, the worker wrapper, and the real-phone measurement through it (§7.12).
+9. URL encode/decode with Zod, the check verdict and fixes, the whole-outfit seeding, the worker wrapper, and the real-phone measurement through it (§7.12). ✅ 2026-12-10 (links round-trip by property test; fixes re-check by property test; whole outfits one seed per canon pair; the worker and `bench.html`; on the owner's phone 31–87 ms typical, 182 ms at worst on the very first request).
 10. `deriveTheme` and the contrast invariant suite.
 
 **Phase 3: design (owner, in Claude Design, alongside phase 2):** ✅ approved 2026-12-09. Build from the pages listed in `design-reference/design-handoff.md` (local only); prompts 1–5 in `docs/design-prompts.md` are history.
@@ -307,7 +311,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 *Order (owner, 2026-12-10): 11 and 12 come before 7b–10, so the product is visible sooner; then 7b, 8, 9, 10, then 13 onwards.*
 11. `tokens.css`, fonts, Storybook set-up with the Foundations docs, app shell (desktop and mobile skeleton). From here on, every UI session ships its components' stories and docs. ✅ 2026-12-10 (axe on every story and docs page in both modes; the first-load tokens tested against their targets)
 12. The three steps: path, events, pieces with the garment combobox and swatch picker (search, more colours, your own colour), and step-3 conflicts (`conflicts(input)`, moved here from session 9). ✅ 2026-12-10 (flows, combobox and picker keyboard paths and axe covered in `tests/e2e/steps.spec.ts`; Continue on the last step waits for session 13)
-13. `OutfitView`, the result layout (stage, alternatives, See all) and the editor.
+13. `OutfitView`, the result layout (stage, alternatives, See all) and the editor. Start the engine worker by step 2 and warm it with one small ranking, so the first real request isn't a cold one (§7.12).
 14. Swaps, explanation, rule tags, the check result with fixes, suit release with Undo.
 15. Theme apply, `@property` transitions, dark mode, screenshot review loop.
 16. Outfit card: layout, canvas renderer, font loading, tests.
