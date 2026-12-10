@@ -46,8 +46,8 @@ const DARK_TAILORING_SHOE_L = 0.42;
 const DARK_TAILORING_MID_BROWN_L = 0.48;
 /** R5 */
 const DOUBLE_DENIM_GAP = CONTRAST_BALANCED;
-/** R7: pieces this many levels apart can't share an outfit. */
-const FORMALITY_GAP_MAX = 1;
+/** R7: the most levels apart two pieces may be and still share an outfit (owner decision 2026-12-09). */
+export const FORMALITY_GAP_MAX = 1;
 
 const scopePieces = (o: ResolvedOutfit, scope: Scope): Piece[] =>
   scope === 'garments' ? garmentPieces(o) : clothing(o);
