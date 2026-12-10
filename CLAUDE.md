@@ -55,9 +55,10 @@ Garment illustrations, 3D or photos · photo upload and colour extraction · pat
 - **Tests:** Vitest, fast-check (property tests), Playwright, @axe-core/playwright.
 - **Lint:** ESLint 10 (typescript-eslint strict + stylistic type-checked, jsx-a11y strict, react-hooks) and Prettier. `no-restricted-imports` enforces the React-free cores (§5).
 - **Toolchain:** Node 26 LTS (`.nvmrc`), pnpm 12. **TypeScript stays below 6.1** until typescript-eslint supports TS 7. jsx-a11y 6.10.2 declares ESLint ≤ 9 but was verified on 10; its peer warning is allowed in `pnpm-workspace.yaml`.
-- **Fonts:** Fraunces (display, italic reasons), DM Sans (interface), IBM Plex Mono (ranks, tags, data). Self-host via `@fontsource/*` with `font-display: swap`. The card renderer loads the same fonts through `FontFace` before drawing.
+- **Fonts:** Fraunces (display, italic reasons), DM Sans (interface), IBM Plex Mono (ranks, tags, data). Self-hosted from Fontsource (`@fontsource-variable/fraunces` and `/dm-sans` with optical sizes, `@fontsource/ibm-plex-mono` at 400–600) with `font-display: swap`; see `src/styles/fonts.css`. The card renderer loads the same fonts through `FontFace` before drawing.
 - **Deploy:** GitHub Pages at `/styleversed/` (Vite `base`). `.github/workflows/ci.yml` runs typecheck, lint, format check, unit tests, and e2e plus axe on every push and PR, and deploys `main` to Pages.
-- **Design system:** Storybook (React + Vite builder) with the accessibility add-on; MDX pages for the foundations. Check its support for Vite 8, React 19, TypeScript 6 and ESLint 10 before installing, and pin the version.
+- **Design system:** Storybook **11.0.3, pinned** (React + Vite builder, docs and accessibility add-ons; checked against Vite 8, React 19 and TypeScript 6). MDX pages for the foundations. Built into `dist/storybook`, so it deploys with the app. Axe on every story runs through Playwright (`tests/e2e/storybook.spec.ts`), not a separate runner.
+- **CSS Module types:** `scripts/css-module-types.ts` writes an exact `.module.d.css.ts` per module; `pnpm typecheck` fails if one is stale; `pnpm css-types` refreshes them.
 - **Ask before adding any dependency** not listed here.
 
 ## 5. Repo layout
@@ -72,10 +73,11 @@ src/
   state/         store.ts, actions.ts, url.ts, persistence.ts
   ui/            components (one folder each: Component.tsx, Component.module.css, Component.stories.tsx)
   docs/          Storybook MDX: foundations (tokens, type, colour library, focus, accessibility)
-  styles/        tokens.css, base.css, fonts.css
+  styles/        tokens.css (first-load theme, type scale), base.css, fonts.css, index.css
 docs/            styling-rules.md, decisions.md (append-only), design-prompts.md (history),
                  reports/ and research_notes/ (the catalogue research)
-tests/e2e/       Playwright specs + screenshot review script
+tests/e2e/       Playwright specs: smoke, storybook (axe on every story), review (REVIEW=1 screenshots)
+scripts/         css-module-types.ts
 .storybook/      Storybook config
 design-reference/  local only, git-ignored: the Claude Design export
 ```
@@ -285,14 +287,15 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 7. Enumeration with pairwise pruning; the full ranked list; perf test. ✅ 2026-12-10 (exact against the naive ranking; 4–16× faster than it, short of the budget)
 7b. Speed to budget: express the clothing rules (restraint, N10, R3, R6a, R12, R13, three accents, tonal, the white-shirt canon) as per-piece and per-pair combinators so the clothing stage is tabulated, not run per combination; measure on a real phone through the worker.
 8. Diversity selection, paging, swaps, strategies, explanations, empty-result reasons.
-9. URL encode/decode with Zod, step-3 conflicts, the check verdict and fixes, the whole-outfit seeding, the worker wrapper.
+9. URL encode/decode with Zod, the check verdict and fixes, the whole-outfit seeding, the worker wrapper.
 10. `deriveTheme` and the contrast invariant suite.
 
 **Phase 3: design (owner, in Claude Design, alongside phase 2):** ✅ approved 2026-12-09. Build from the pages listed in `design-reference/design-handoff.md` (local only); prompts 1–5 in `docs/design-prompts.md` are history.
 
 **Phase 4: interface (after approval)**
-11. `tokens.css`, fonts, Storybook set-up with the Foundations docs, app shell (desktop and mobile skeleton). From here on, every UI session ships its components' stories and docs.
-12. The three steps: path, events, pieces with the garment combobox and swatch picker (search, more colours, your own colour), conflicts.
+*Order (owner, 2026-12-10): 11 and 12 come before 7b–10, so the product is visible sooner; then 7b, 8, 9, 10, then 13 onwards.*
+11. `tokens.css`, fonts, Storybook set-up with the Foundations docs, app shell (desktop and mobile skeleton). From here on, every UI session ships its components' stories and docs. ✅ 2026-12-10 (axe on every story and docs page in both modes; the first-load tokens tested against their targets)
+12. The three steps: path, events, pieces with the garment combobox and swatch picker (search, more colours, your own colour), and step-3 conflicts (`conflicts(input)`, moved here from session 9).
 13. `OutfitView`, the result layout (stage, alternatives, See all) and the editor.
 14. Swaps, explanation, rule tags, the check result with fixes, suit release with Undo.
 15. Theme apply, `@property` transitions, dark mode, screenshot review loop.
@@ -323,6 +326,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 - **The card:** a pure layout model drawn to canvas from OKLCH, because screenshot tools can't read modern CSS colour.
 - **URL design:** encode results, not seeds, so links survive rule changes; aliases keep old links working.
 - **Theming without re-renders:** custom properties written in a layout effect, `@property` transitions, zero CLS.
+- **Tested design tokens:** the first-load theme is checked against its contrast targets with our own maths, and axe runs on every Storybook story in both modes, driven by Storybook's own index so new stories are covered automatically.
 - **Agentic workflow:** this file, the decision log, test-first cores and the screenshot review loop.
 
 ## 15. Open decisions for the owner

@@ -1,0 +1,198 @@
+.step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: 100%;
+  max-width: calc(1040px + 2 * var(--page-gutter)); /* a 1040 px column */
+  margin: 0 auto;
+  padding: 56px var(--page-gutter) 64px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.stepText {
+  font: var(--type-data-m);
+}
+
+.bars {
+  display: flex;
+  gap: 6px;
+}
+
+.bar {
+  display: block;
+  width: 40px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--divider);
+}
+
+.bar[data-done='true'] {
+  background: var(--text);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.question {
+  font: var(--type-question);
+  letter-spacing: var(--tracking-question);
+}
+
+.sub {
+  max-width: 62ch;
+  color: var(--text-muted);
+  font: var(--type-ui-lead);
+}
+
+/* Desktop: Back on the left; the note and Continue on the right. */
+.footer {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'back note next';
+  align-items: center;
+  gap: 18px;
+  padding-top: 24px;
+  border-top: 1px solid var(--divider);
+}
+
+.back,
+.next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--control-height);
+  border-radius: var(--radius-pill);
+  font: var(--type-ui-label);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.back {
+  grid-area: back;
+  padding: 0 22px 0 16px;
+  border: 1px solid var(--border);
+  letter-spacing: 0.1em;
+  transition: background-color 0.15s ease;
+}
+
+.back:hover {
+  background: var(--surface-raised);
+}
+
+.note {
+  grid-area: note;
+  justify-self: end;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.next {
+  grid-area: next;
+  padding: 0 22px 0 26px;
+  background: var(--text);
+  color: var(--surface);
+  letter-spacing: 0.12em;
+}
+
+/* Not answered yet: a dashed outline, not a fill. Still focusable, so it can be found and read. */
+.next[aria-disabled='true'] {
+  border: 1px dashed var(--border);
+  background: none;
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+@media (width < 768px) {
+  .step {
+    gap: 22px;
+    padding: 22px 0 0;
+  }
+
+  .body {
+    gap: 22px;
+    padding: 0 var(--page-gutter);
+  }
+
+  .progress {
+    gap: 12px;
+  }
+
+  .stepText {
+    font-size: 12px;
+  }
+
+  .bars {
+    gap: 5px;
+  }
+
+  .bar {
+    width: 28px;
+  }
+
+  .heading {
+    gap: 8px;
+  }
+
+  /* Phones: the note above, then a round Back and a full-width Continue, stuck to the bottom. */
+  .footer {
+    position: sticky;
+    bottom: 0;
+    margin-top: auto;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      'note note'
+      'back next';
+    gap: 8px 10px;
+    padding: 10px 16px 16px;
+    background: var(--surface);
+  }
+
+  .note {
+    justify-self: center;
+    min-height: 18px;
+    font-size: 13px;
+  }
+
+  .back {
+    width: var(--control-height);
+    padding: 0;
+  }
+
+  /* Icon only on phones; the word stays for screen readers. */
+  .backLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .back {
+    position: relative;
+  }
+
+  /* The first step has no Back: Continue takes the whole row. */
+  .footer:not(:has(.back)) {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'note'
+      'next';
+  }
+}

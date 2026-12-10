@@ -1,0 +1,19 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { ColourLibrary } from './blocks/ColourLibrary.tsx';
+
+<Meta title="Foundations/Colour library" />
+
+# Colour library
+
+The 50 fabric colours garments come in, read from `src/data/colors.ts`, grouped the way shoppers
+look for them and sorted light to dark. Each has roles that say what it can do in an outfit, and
+aliases: shop names such as “wine” or “bone” that resolve to it in colour search and in old links.
+
+Which colours a garment is offered in, and which of those the app will suggest, are separate lists
+on each garment: what shops sell is a retail fact; what we suggest is a styling claim.
+
+{/* Unstyled: Storybook's docs styles would override the theme colours. */}
+
+<Unstyled>
+  <ColourLibrary />
+</Unstyled>

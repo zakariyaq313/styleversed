@@ -1,0 +1,31 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { TokenTable } from './blocks/TokenTable.tsx';
+
+<Meta title="Foundations/Token roles" />
+
+# Token roles
+
+Every role is computed from the outfit on stage, then checked against its ground. The outfit hue
+is the circular mean of the garment hues, weighted by area × chroma (layer 0.30, top 0.25, bottom
+0.35, footwear 0.10); colours under C 0.02 don’t vote. Each solved role is found by binary search on
+lightness at a fixed chroma and hue, gamut-mapped by the CSS Color 4 method, and measured with the
+WCAG 2 formula on the mapped sRGB colour, never estimated from OKLCH lightness.
+
+The values below are the **first-load theme**: what the derivation gives for a neutral grey before
+any piece is chosen. They live in `src/styles/tokens.css`, and a unit test checks each one against
+its target with the same maths. Once an outfit is chosen, `deriveTheme` writes new values on
+`<html>`; a live outfit control arrives here with it.
+
+{/* Unstyled: Storybook's docs styles would override the theme colours. */}
+
+<Unstyled>
+  <TokenTable />
+</Unstyled>
+
+Targets keep a small margin over WCAG 2.2 AA: text aims for 7.1:1 (AA needs 4.5), muted text 4.7,
+accent text 4.6, borders and the accent 3.1 (AA needs 3.0).
+
+## Garment blocks
+
+A garment block under 3:1 against its ground gets a 1.5 px outline in its own hue, with lightness
+solved to reach 3.1:1, so no block ever disappears into the page (SC 1.4.11).

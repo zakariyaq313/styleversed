@@ -1,0 +1,119 @@
+/*
+ * Design tokens (CLAUDE.md §8.2, approved Foundations boards).
+ *
+ * There is no brand colour. Every colour role is computed from the outfit by deriveTheme
+ * (session 10) and written on <html> as inline custom properties. The values below are the
+ * first-load theme: what that derivation gives for the neutral item [0.62, 0, 0] that stands in
+ * before any piece is chosen. They were computed with the approved design's own theme engine
+ * (design-reference/source/theme.js, board settings), so the page looks right before any JS runs.
+ *
+ * A mode is chosen with data-mode on any element, so docs can show both modes side by side.
+ * index.html sets data-mode on <html> before the first paint, from the system setting.
+ */
+
+:root,
+[data-mode='light'] {
+  color-scheme: light;
+
+  /* Grounds */
+  --surface: oklch(0.95 0 260); /* page ground: L 0.95, C = min(0.015, 0.15 × mean chroma) */
+  --surface-raised: oklch(0.985 0 260); /* cards, the input strip: surface L + 0.035 */
+  --panel: oklch(0.255 0.004 260); /* the figure's stage, inverted against the page */
+  --divider: oklch(0.87 0 260); /* row rules only, never the sole edge of a control */
+
+  /* Text: solved against the harder of surface and surface-raised */
+  --text: oklch(0.427 0.02 260); /* 7.1:1 */
+  --text-muted: oklch(0.523 0.018 260); /* 4.7:1 */
+  --on-panel: oklch(0.75 0.02 260); /* 7.1:1 on the panel */
+  --on-panel-muted: oklch(0.641 0.018 260); /* 4.7:1 on the panel */
+
+  /* Controls */
+  --border: oklch(0.624 0.02 260); /* 3.1:1: selects, outline buttons */
+  --accent: oklch(0.62 0 0); /* the outfit's most chromatic colour, moved in L to 3.1:1 */
+  --accent-text: oklch(0.528 0 0); /* accent hue, solved to 4.6:1 */
+  --on-accent: oklch(0.15 0.01 260); /* whichever candidate contrasts most with the accent */
+
+  /* Focus ring: near-white and near-black in the outfit hue; the one nearer the surface inside */
+  --focus-inner: oklch(0.99 0.005 258.4);
+  --focus-outer: oklch(0.16 0.01 260);
+}
+
+[data-mode='dark'] {
+  color-scheme: dark;
+
+  --surface: oklch(0.2 0 260);
+  --surface-raised: oklch(0.25 0 260); /* surface L + 0.05 */
+  --panel: oklch(0.915 0.004 260);
+  --divider: oklch(0.28 0 260);
+
+  --text: oklch(0.746 0.02 260);
+  --text-muted: oklch(0.637 0.018 260);
+  --on-panel: oklch(0.402 0.02 260);
+  --on-panel-muted: oklch(0.498 0.018 260);
+
+  --border: oklch(0.535 0.02 260);
+  --accent: oklch(0.62 0 0);
+  --accent-text: oklch(0.632 0 0);
+  --on-accent: oklch(0.15 0.01 260);
+
+  --focus-inner: oklch(0.16 0.01 260);
+  --focus-outer: oklch(0.99 0.005 258.4);
+}
+
+:root {
+  /* Faces: one job each (Foundations · Typography) */
+  --font-display: 'Fraunces Variable', Georgia, serif; /* headings, strategy names, the wordmark */
+  --font-ui: 'DM Sans Variable', system-ui, sans-serif; /* labels, buttons, selects, body copy */
+  --font-data: 'IBM Plex Mono', ui-monospace, monospace; /* ranks, counts, rule tags */
+
+  /*
+   * Type scale. Each token is a font shorthand (style weight size/line family); tracking,
+   * where a role has it, is its own token. Nothing goes below 10.5 px.
+   */
+  --type-question: 380 56px/1.04 var(--font-display); /* the step question */
+  --type-display-xl: 400 48px/49px var(--font-display); /* strategy name on stage */
+  --type-display-l: 400 34px/37px var(--font-display); /* section titles */
+  --type-display-m: 350 27px/34px var(--font-display); /* the input sentence */
+  --type-display-s: 400 22px/1.15 var(--font-display); /* alternative names, card titles */
+  --type-voice-l: italic 350 20px/29px var(--font-display); /* the reason sentence */
+  --type-voice-s: italic 400 15px/1.4 var(--font-display); /* notes: weakly sourced */
+  --type-ui-lead: 400 18px/1.5 var(--font-ui); /* the line under a question */
+  --type-ui-body: 400 15px/22px var(--font-ui); /* body copy, descriptions */
+  --type-ui-strong: 600 15px/1.3 var(--font-ui); /* select values, garment names */
+  --type-ui-label: 600 13px/1 var(--font-ui); /* labels, buttons (caps) */
+  --type-data-m: 400 12.5px/1.5 var(--font-data); /* colour names, rank, counts */
+  --type-data-s: 500 11px/1.5 var(--font-data); /* rule tags, badges */
+
+  --tracking-question: -0.02em;
+  --tracking-display: -0.01em;
+  --tracking-label: 0.08em; /* buttons and pills */
+  --tracking-caps: 0.14em; /* small caps labels */
+  --tracking-data-s: 0.04em;
+
+  /* Shape */
+  --radius-card: 22px;
+  --radius-field: 12px;
+  --radius-tile: 14px;
+  --radius-pill: 999px;
+
+  /* Sizes */
+  --target: 44px; /* minimum touch target (SC 2.5.8; 44 on touch) */
+  --control-height: 52px; /* Back and Continue */
+  --header-height: 72px;
+  --page-gutter: 48px;
+
+  /* The focus ring: two 2 px rings (SC 2.4.7, 2.4.11) */
+  --focus-ring: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer);
+}
+
+@media (width < 768px) {
+  :root {
+    --type-question: 380 34px/1.08 var(--font-display);
+    --type-display-xl: 400 34px/1.06 var(--font-display);
+    --type-ui-lead: 400 15px/1.5 var(--font-ui);
+    --tracking-question: -0.015em;
+    --radius-card: 18px;
+    --header-height: 60px;
+    --page-gutter: 20px;
+  }
+}

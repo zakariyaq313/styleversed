@@ -1,12 +1,34 @@
+import { AppShell } from './ui/AppShell/AppShell.tsx';
+import { StepShell } from './ui/StepShell/StepShell.tsx';
+import { useColorMode } from './ui/useColorMode.ts';
+
+const notYet = () => undefined;
+
 /**
- * Placeholder shell. The real UI is built only from owner-approved designs
- * (see docs/decisions.md, 2026-12-07), so this stays unstyled until then.
+ * The app shell with the first step's frame. The path cards, the other steps, the store and the
+ * Lookbook arrive in the following sessions (CLAUDE.md §13); until then their buttons do nothing.
  */
 export function App() {
+  const { mode, toggle } = useColorMode();
+
   return (
-    <main>
-      <h1>StyleVersed</h1>
-      <p>Outfit colour matching for menswear. Interface in design.</p>
-    </main>
+    <AppShell
+      mode={mode}
+      onToggleMode={toggle}
+      lookbookCount={0}
+      onOpenLookbook={notYet}
+      onOpenShortcuts={notYet}
+      onStartOver={notYet}
+    >
+      <StepShell
+        step={1}
+        of={3}
+        question="What do you need today?"
+        sub="Three ways in. You can change your answers at any point."
+        nextLabel="Continue"
+        canContinue={false}
+        onContinue={notYet}
+      />
+    </AppShell>
   );
 }

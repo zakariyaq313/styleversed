@@ -1,0 +1,28 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Foundations/Introduction" />
+
+# StyleVersed design system
+
+StyleVersed suggests outfit colours for menswear. This Storybook documents the interface it is
+built from: the foundations below, then every component in every state.
+
+**There is no brand colour.** Every colour role on the page is computed from the outfit on stage
+and then checked against its ground, so the outfit stays the most colourful thing on screen. Design
+with the role names (`--surface`, `--text`, `--accent` and the rest), never with fixed colours.
+
+## Foundations
+
+- **Token roles:** each colour role, how it is derived, and its measured contrast in both modes.
+- **Typography:** four faces with one job each, and the type scale.
+- **Focus ring:** the two-tone ring that shows on any surface and any garment colour.
+- **Colour library:** the 50 garment colours, by shopper family.
+- **Accessibility:** what every screen guarantees, and how it is checked.
+
+## Using it
+
+- Pick **Light** or **Dark** in the toolbar. Components follow it the way the app does, through
+  `data-mode` on `<html>`.
+- The **Accessibility** panel runs axe on the open story. CI runs axe on every story and docs page,
+  in both modes, and fails on any violation.
+- Phone stories open at 390 px, the width the phone design was drawn at.

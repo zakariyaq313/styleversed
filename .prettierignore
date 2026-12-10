@@ -11,3 +11,4 @@ src/data/occasions.ts
 
 # The approved Claude Design export: local only, kept exactly as exported.
 design-reference/
+storybook-static

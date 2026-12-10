@@ -1,0 +1,190 @@
+/* Styling for the Foundations doc blocks. Each block draws on its own theme ground (data-mode),
+   so it reads the same inside Storybook's docs page in either mode. */
+
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background: var(--surface);
+  color: var(--text);
+  font: var(--type-ui-body);
+}
+
+.table th,
+.table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--divider);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  color: var(--text-muted);
+  font: var(--type-ui-label);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.table th:first-child {
+  width: 38%;
+}
+
+.roleCell {
+  font-weight: 400;
+}
+
+.roleCell > * {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.token {
+  font: var(--type-data-m);
+  font-weight: 600;
+}
+
+.derivation {
+  color: var(--text-muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.modeCell {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.modeValue {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.swatch {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--divider);
+}
+
+.values {
+  display: flex;
+  flex-direction: column;
+  font: var(--type-data-m);
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.modePanel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.modeName {
+  color: var(--text-muted);
+  font: var(--type-ui-label);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.focusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+
+.demoPill {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font: var(--type-ui-label);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.demoFilled {
+  border-color: transparent;
+  background: var(--text);
+  color: var(--surface);
+}
+
+.demoSwatch {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: oklch(0.96 0.01 95);
+}
+
+.ringOn {
+  box-shadow: var(--focus-ring);
+}
+
+.library {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 24px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.familyName {
+  margin: 0 0 12px;
+  font: var(--type-display-s);
+}
+
+.count {
+  color: var(--text-muted);
+  font: var(--type-data-m);
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.colour {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chip {
+  display: block;
+  height: 56px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+}
+
+.chip[data-pale='true'] {
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.colourName {
+  font: var(--type-ui-strong);
+}
+
+.colourMeta {
+  color: var(--text-muted);
+  font: var(--type-data-s);
+}
