@@ -60,8 +60,21 @@ describe('the engine service', () => {
     service.handle({ id: 2, kind: 'results', ask: { ...find, ctx: { occasion: 'casual' } } });
     if (first.kind !== 'results') throw new Error(first.kind);
     const stale = service.handle({ id: 3, kind: 'page', listId: first.listId, query: {} });
-    expect(stale).toMatchObject({ kind: 'error', id: 3 });
+    expect(stale).toMatchObject({ kind: 'error', id: 3, replaced: true });
     expect(stale.kind === 'error' && stale.message).toMatch(/replaced/);
+    const swapStale = service.handle({
+      id: 4,
+      kind: 'swaps',
+      listId: first.listId,
+      stage: first.picks[0]?.ids ?? {
+        layer: null,
+        top: ['ocbd', 'optic-white'],
+        bottom: null,
+        footwear: ['derby', 'black'],
+      },
+      slot: 'footwear',
+    });
+    expect(swapStale).toMatchObject({ kind: 'error', replaced: true });
   });
 
   it('ranks a whole outfit from nothing chosen', () => {

@@ -98,6 +98,50 @@ describe('checkOutfit: fixes', () => {
     expect(checkOutfit(fixes[2]?.outfit ?? TEE_KHAKI_BLACK, office).issues).toEqual([]);
   });
 
+  it('makes both changes to one piece as one change when they meet in the same slot', () => {
+    // Black Oxfords at home: too dressy, and black with country colours. The combined fix is
+    // the replacement shoe in a brown, not two changes to the footwear.
+    const v = checkOutfit(
+      ids(null, ['ocbd', 'optic-white'], ['chinos', 'khaki'], ['oxford', 'black']),
+      { occasion: 'lounge' },
+    );
+    expect(v.fixes.map((f) => f.resolves)).toEqual([
+      ['outside-event'],
+      ['R10-black-with-country'],
+      ['outside-event', 'R10-black-with-country'],
+    ]);
+    const both = v.fixes[2];
+    if (!both) throw new Error('no combined fix');
+    expect(both.changes).toHaveLength(1);
+    expect(both.changes[0]?.slot).toBe('footwear');
+    const after = checkOutfit(both.outfit, { occasion: 'lounge' }).issues.map((i) => i.ruleId);
+    expect(after).not.toContain('outside-event');
+    expect(after).not.toContain('R10-black-with-country');
+  });
+
+  it('never changes a slot twice in one fix', () => {
+    const occasions = Object.keys(OCCASIONS) as Occasion[];
+    const piece = (slot: string) =>
+      fc
+        .constantFrom(...GARMENTS.filter((g) => g.slot === slot))
+        .chain((g) => fc.constantFrom(...pickerColors(g)).map((c): PieceIds => [g.id, c]));
+    fc.assert(
+      fc.property(
+        piece('top'),
+        piece('bottom'),
+        piece('footwear'),
+        fc.constantFrom(...occasions),
+        (top, bottom, footwear, occasion) => {
+          for (const fix of checkOutfit(ids(null, top, bottom, footwear), { occasion }).fixes) {
+            const slots = fix.changes.map((c) => c.slot);
+            expect(new Set(slots).size).toBe(slots.length);
+          }
+        },
+      ),
+      { numRuns: 300 },
+    );
+  });
+
   it('falls back to the garment’s first usual colour when it isn’t sold in yours', () => {
     const v = checkOutfit(
       ids(null, ['crew-tee', 'black'], ['wool-trousers', 'charcoal'], ['oxford', 'black']),

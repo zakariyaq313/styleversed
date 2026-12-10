@@ -251,7 +251,8 @@ The repo's design documentation is Storybook, not the design export.
   - `ev`: the event id (`none` for Any); the occasion is derived from it.
   - `o`: the outfit on stage (on the check path, the user's outfit). An own colour is written after its paired-as id: `top:ocbd.burgundy.6b2337` (the design wrote `~72303f`, but `~` separates slots).
   - `p`: the pin bitmask in hex, i.e. what the user chose. Slot *i* in `SLOTS` order uses bit 2*i* for its garment and bit 2*i*+1 for its colour; `0c` means the top's garment and colour were chosen.
-  - A link with no `o` reopens on the step it describes.
+  - A link with no `o` reopens on the step it describes. On step 3 it carries the pieces chosen so far in `c`, a colour only where one was chosen: `c=top:ocbd.optic-white~footwear:derby`.
+  - A query with none of these keys (a tracking tag on a visit) is a fresh start, not a broken link.
   - `sh`: the shoe school (`c`/`e`).
   - `tm=1`: Temperature-matched is on.
   - A suit is written once, on the layer: `layer:suit.navy`.
@@ -300,7 +301,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 7. Enumeration with pairwise pruning; the full ranked list; perf test. ✅ 2026-12-10 (exact against the naive ranking; 4–16× faster than it, short of the budget)
 7b. Speed to budget: express the clothing rules (restraint, N10, R3, R6a, R12, R13, three accents, tonal, the white-shirt canon) as per-piece and per-pair combinators so the clothing stage is tabulated, not run per combination; measure on a real phone through the worker. ✅ 2026-12-10 (pair folds, exact by property and differential tests; 4–13× faster; under budget at 4× throttling except chosen shoes, about 350 ms; the real-phone measurement moves to session 9 with the worker)
 8. Diversity selection, paging, swaps, strategies, explanations, empty-result reasons. ✅ 2026-12-10 (strategy order: specific names first; swap lists proven equal to the filtered full ranking; every rank reachable by paging, filtered or not)
-9. URL encode/decode with Zod, the check verdict and fixes, the whole-outfit seeding, the worker wrapper, and the real-phone measurement through it (§7.12). ✅ 2026-12-10 (links round-trip by property test; fixes re-check by property test; whole outfits one seed per canon pair; the worker and `bench.html`; the phone numbers are recorded in `docs/decisions.md` once run)
+9. URL encode/decode with Zod, the check verdict and fixes, the whole-outfit seeding, the worker wrapper, and the real-phone measurement through it (§7.12). Built 2026-12-10 (links round-trip by property test; fixes re-check by property test; whole outfits one seed per canon pair; the worker and `bench.html`). **Open until the real-phone numbers from `bench.html` are recorded in `docs/decisions.md`.**
 10. `deriveTheme` and the contrast invariant suite.
 
 **Phase 3: design (owner, in Claude Design, alongside phase 2):** ✅ approved 2026-12-09. Build from the pages listed in `design-reference/design-handoff.md` (local only); prompts 1–5 in `docs/design-prompts.md` are history.

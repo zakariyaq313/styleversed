@@ -159,8 +159,10 @@ function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
       for (const [slot, p] of Object.entries(seedPieces) as [SlotRead, Piece][]) {
         chosen[slot] = { garmentId: p.garment.id, colorId: p.color.id as ColorId };
       }
+      // The same pieces as an earlier seed: that seed carries this pair too, if it holds there.
       const same = out.find((x) => JSON.stringify(x.seed.chosen) === JSON.stringify(chosen));
       if (same) {
+        if (!holdsNearTop(same.list, pair, ctx)) continue;
         same.seed.pairIds.push(pair.id);
         break;
       }

@@ -12,10 +12,12 @@ import type { Ask, Message, Reply } from './service';
 export interface WorkerLike {
   postMessage(message: Message): void;
   onmessage: ((event: { data: Reply }) => void) | null;
+  /** The worker failed to load or crashed: nothing in flight will be answered. */
+  onerror: ((event: unknown) => void) | null;
   terminate(): void;
 }
 
-/** Results that a newer request replaced before they arrived. */
+/** Results, or a page or swaps of a list, that newer results replaced before they arrived. */
 export class Superseded extends Error {
   constructor() {
     super('Superseded by a newer request.');
@@ -43,16 +45,29 @@ export function createClient(worker: WorkerLike): EngineClient {
   let nextId = 1;
   const pending = new Map<number, { resolve(reply: Reply): void; reject(error: Error): void }>();
   let latestResults = 0;
+  /** Set once the engine is closed or has failed: why every request now rejects at once. */
+  let stopped: string | null = null;
+
+  function stop(reason: string) {
+    stopped = reason;
+    worker.terminate();
+    for (const waiting of pending.values()) waiting.reject(new Error(reason));
+    pending.clear();
+  }
 
   worker.onmessage = ({ data }) => {
     const waiting = pending.get(data.id);
     if (!waiting) return;
     pending.delete(data.id);
-    if (data.kind === 'error') waiting.reject(new Error(data.message));
-    else waiting.resolve(data);
+    if (data.kind !== 'error') waiting.resolve(data);
+    else waiting.reject(data.replaced ? new Superseded() : new Error(data.message));
+  };
+  worker.onerror = () => {
+    stop('The engine stopped working.');
   };
 
   function send<K extends Reply['kind']>(body: MessageBody): Promise<ReplyOf<K>> {
+    if (stopped) return Promise.reject(new Error(stopped));
     const id = nextId++;
     if (body.kind === 'results') {
       pending.get(latestResults)?.reject(new Superseded());
@@ -83,9 +98,7 @@ export function createClient(worker: WorkerLike): EngineClient {
       }),
     check: (outfit, ctx) => send<'check'>({ kind: 'check', outfit, ctx }),
     close() {
-      worker.terminate();
-      for (const waiting of pending.values()) waiting.reject(new Error('The engine was closed.'));
-      pending.clear();
+      stop('The engine was closed.');
     },
   };
 }

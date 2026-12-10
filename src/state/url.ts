@@ -12,6 +12,7 @@ import type { OutfitIds, PieceIds } from '../engine/resolve';
 import { DEFAULT_STYLE_OPTIONS, type StyleOptions } from '../engine/rules';
 import {
   INITIAL_ANSWERS,
+  judgedColor,
   stepsFor,
   type Answers,
   type Path,
@@ -68,6 +69,16 @@ export function encodeUrl({ answers, stage, options }: Shared): string {
       parts.push(`${slot}:${piece[0]}.${piece[1]}${own}`);
     });
     params.push(['o', parts.join('~')], ['p', pins.toString(16).padStart(2, '0')]);
+  } else {
+    // On a step: the pieces chosen so far, a colour only where one was chosen.
+    const parts = SLOTS.flatMap((slot) => {
+      const chosen = answers.pieces[slot];
+      if (!chosen) return [];
+      const color = judgedColor(chosen.color);
+      const own = chosen.color?.kind === 'custom' ? `.${hexOf(chosen.color.oklch)}` : '';
+      return [`${slot}:${chosen.garmentId}${color ? `.${color}${own}` : ''}`];
+    });
+    if (parts.length > 0) params.push(['c', parts.join('~')]);
   }
   params.push(['sh', options.shoeSchool === 'english' ? 'e' : 'c']);
   if (options.temperatureMatched) params.push(['tm', '1']);
@@ -83,6 +94,7 @@ const Params = z.object({
     .refine((id) => EVENT_BY_ID.has(id))
     .optional(),
   o: z.string().optional(),
+  c: z.string().optional(),
   p: z
     .string()
     .regex(/^[0-9a-f]{2}$/)
@@ -91,43 +103,65 @@ const Params = z.object({
   tm: z.literal('1').optional(),
 });
 
-const PART = /^(layer|top|bottom|footwear):([a-z-]+)\.([a-z-]+)(?:\.([0-9a-f]{6}))?$/;
+/** `slot:garment.colour`, an own colour's code after it; the colour is optional in `c`. */
+const PART = /^(layer|top|bottom|footwear):([a-z-]+)(?:\.([a-z-]+)(?:\.([0-9a-f]{6}))?)?$/;
 
 interface ParsedPiece {
-  ids: PieceIds;
+  garmentId: string;
+  color: ColorId | null;
   hex?: string;
 }
 
-/** `o` as pieces per slot, checked against the catalogue; null when anything is off. */
-function parseOutfit(o: string): Partial<Record<PieceSlot, ParsedPiece | 'none'>> | null {
+/**
+ * `o` (every piece, `layer:none` allowed) or `c` (some pieces, colours optional) per slot, checked
+ * against the catalogue; null when anything is off.
+ */
+function parsePieces(
+  text: string,
+  { whole }: { whole: boolean },
+): Partial<Record<PieceSlot, ParsedPiece | 'none'>> | null {
   const out: Partial<Record<PieceSlot, ParsedPiece | 'none'>> = {};
-  for (const part of o.split('~')) {
-    if (part === 'layer:none') {
+  for (const part of text.split('~')) {
+    if (part === 'layer:none' && whole) {
       if (out.layer) return null;
       out.layer = 'none';
       continue;
     }
     const m = PART.exec(part);
     if (!m) return null;
-    const [, slot, garmentId = '', colorName = '', hex] = m;
+    const [, slot, garmentId = '', colorName, hex] = m;
     const s = slot as PieceSlot;
     const garment = GARMENT_BY_ID.get(garmentId);
-    const color = resolveColorName(colorName);
-    if (out[s] || garment?.slot !== s || !color) return null;
-    out[s] = { ids: [garmentId, color], ...(hex ? { hex } : {}) };
+    const color = colorName === undefined ? null : (resolveColorName(colorName) ?? null);
+    if (out[s] || garment?.slot !== s) return null;
+    if (colorName === undefined ? whole : !color) return null;
+    out[s] = { garmentId, color, ...(hex ? { hex } : {}) };
   }
   return out;
 }
+
+const choiceOf = (piece: ParsedPiece, withColour: boolean): PieceChoice => ({
+  garmentId: piece.garmentId,
+  color:
+    !withColour || !piece.color
+      ? null
+      : piece.hex
+        ? { kind: 'custom', oklch: oklchOf(piece.hex), pairedAs: piece.color }
+        : { kind: 'library', id: piece.color },
+});
+
+/** The keys the app writes: a query with none of them (a tracking tag, say) is a plain visit. */
+const APP_KEYS = Object.keys(Params.shape);
 
 const FRESH: Shared = { answers: INITIAL_ANSWERS, stage: null, options: DEFAULT_STYLE_OPTIONS };
 const fail: Decoded = { ok: false, shared: FRESH };
 
 export function decodeUrl(search: string): Decoded {
   const raw = Object.fromEntries(new URLSearchParams(search));
-  if (Object.keys(raw).length === 0) return { ok: true, shared: FRESH };
+  if (!APP_KEYS.some((k) => k in raw)) return { ok: true, shared: FRESH };
   const parsed = Params.safeParse(raw);
   if (!parsed.success) return fail;
-  const { pa, ev, o, p, sh, tm } = parsed.data;
+  const { pa, ev, o, c, p, sh, tm } = parsed.data;
   const path = pa ? (CODE_PATH[pa] ?? null) : null;
   const event = ev ?? null;
   const options: StyleOptions = {
@@ -140,53 +174,62 @@ export function decodeUrl(search: string): Decoded {
     // The first unanswered step, or the path's last.
     const steps = stepsFor(path);
     const step = !path ? 'path' : !event ? 'event' : (steps[steps.length - 1] ?? 'path');
-    return {
-      ok: true,
-      shared: { answers: { ...INITIAL_ANSWERS, step, path, event }, stage: null, options },
+    const pieces: Answers['pieces'] = {};
+    if (c !== undefined) {
+      const parsedPieces = step === 'pieces' ? parsePieces(c, { whole: false }) : null;
+      if (!parsedPieces) return fail;
+      for (const slot of SLOTS) {
+        const piece = parsedPieces[slot];
+        if (piece && piece !== 'none') pieces[slot] = choiceOf(piece, true);
+      }
+      const layer = pieces.layer;
+      if (layer && isSuit(layer.garmentId) && pieces.bottom) return fail;
+    }
+    const answers: Answers = {
+      ...INITIAL_ANSWERS,
+      step,
+      path,
+      event,
+      pieces,
+      jacket: !!pieces.layer,
     };
+    return { ok: true, shared: { answers, stage: null, options } };
   }
 
-  if (!path || !event || p === undefined) return fail;
-  const pieces = parseOutfit(o);
+  if (c !== undefined || !path || !event || p === undefined) return fail;
+  const pieces = parsePieces(o, { whole: true });
   if (!pieces) return fail;
-  const top = pieces.top;
-  const footwear = pieces.footwear;
+  const ids = (x: ParsedPiece | 'none' | undefined): PieceIds | null =>
+    x && x !== 'none' && x.color ? [x.garmentId, x.color] : null;
   const layer = pieces.layer;
-  const suit = !!layer && layer !== 'none' && isSuit(layer.ids[0]);
-  const bottom = pieces.bottom;
-  if (!layer || top === 'none' || !top || footwear === 'none' || !footwear) return fail;
-  if (suit ? bottom : !bottom || bottom === 'none') return fail;
+  const top = ids(pieces.top);
+  const bottom = ids(pieces.bottom);
+  const footwear = ids(pieces.footwear);
+  const suit = !!layer && layer !== 'none' && isSuit(layer.garmentId);
+  if (!layer || !top || !footwear || (suit ? !!pieces.bottom : !bottom)) return fail;
 
   const pins = parseInt(p, 16);
   const chosen: Answers['pieces'] = {};
   for (const [i, slot] of SLOTS.entries()) {
     const piece = pieces[slot];
     const g = (pins & garmentBit(i)) !== 0;
-    const c = (pins & colourBit(i)) !== 0;
+    const colour = (pins & colourBit(i)) !== 0;
     const present = !!piece && piece !== 'none';
-    if ((c && !g) || (g && !present)) return fail;
-    if (present && piece.hex && !c) return fail;
+    if ((colour && !g) || (g && !present)) return fail;
+    if (present && piece.hex && !colour) return fail;
     if (path === 'check' && present !== g) return fail;
-    if (path === 'check' && present && !c) return fail;
+    if (path === 'check' && present && !colour) return fail;
     if (!g || !present) continue;
-    const [garmentId, colorId] = piece.ids;
-    const color: PieceChoice['color'] = !c
-      ? null
-      : piece.hex
-        ? { kind: 'custom', oklch: oklchOf(piece.hex), pairedAs: colorId as ColorId }
-        : { kind: 'library', id: colorId as ColorId };
-    chosen[slot] = { garmentId, color };
+    chosen[slot] = choiceOf(piece, colour);
   }
   const anyChosen = Object.keys(chosen).length > 0;
   if (path === 'find' ? !anyChosen : path === 'whole' ? anyChosen : false) return fail;
 
-  const ids = (x: ParsedPiece | 'none' | undefined): PieceIds | null =>
-    x && x !== 'none' ? x.ids : null;
   return {
     ok: true,
     shared: {
       answers: { step: 'results', path, event, pieces: chosen, jacket: !!chosen.layer },
-      stage: { layer: ids(layer), top: top.ids, bottom: ids(bottom), footwear: footwear.ids },
+      stage: { layer: ids(layer), top, bottom, footwear },
       options,
     },
   };

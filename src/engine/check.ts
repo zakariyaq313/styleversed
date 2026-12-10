@@ -111,10 +111,52 @@ function formalityFix(ids: OutfitIds, slot: SlotRead, p: Piece, before: Issue[],
   return null;
 }
 
+interface Single {
+  slot: SlotRead;
+  piece: PieceIds;
+  resolves: string;
+}
+
+/**
+ * The single fixes made together, one change per slot. Where two meet in a slot (shoes outside
+ * the event and black with country colours), the replacement shoe in its own colour, else in the
+ * first brown that clears both.
+ */
+function combine(
+  singles: readonly Single[],
+  ids: OutfitIds,
+  ok: (outfit: OutfitIds) => boolean,
+): Pick<Fix, 'changes' | 'outfit'> | null {
+  const bySlot = new Map<SlotRead, PieceIds[]>();
+  for (const { slot, piece } of singles) {
+    const had = bySlot.get(slot);
+    if (!had) {
+      bySlot.set(slot, [piece]);
+      continue;
+    }
+    // The other change here is a recolour; the replacement garment takes it.
+    const replacement = had[0]?.[0] === ids[slot]?.[0] ? piece : had[0];
+    if (!replacement) return null;
+    const garment = GARMENTS.find((g) => g.id === replacement[0]);
+    const browns = garment ? BROWNS.filter((c) => suggestedColors(garment).includes(c)) : [];
+    bySlot.set(slot, [replacement, ...browns.map((c): PieceIds => [replacement[0], c])]);
+  }
+  // Every way to pick one option per slot, in order (only a slot two fixes met has more than one).
+  let combos: Fix['changes'][] = [[]];
+  for (const [slot, options] of bySlot) {
+    combos = combos.flatMap((changes) => options.map((p) => [...changes, { slot, ids: p }]));
+  }
+  for (const changes of combos) {
+    const outfit = changes.reduce((acc, c) => withPiece(acc, c.slot, c.ids), ids);
+    if (ok(outfit)) return { changes, outfit };
+  }
+  return null;
+}
+
 export function checkOutfit(ids: OutfitIds, ctx: EvalContext): Verdict {
   const o = resolve(ids);
   const issues = issuesOf(ids, ctx);
-  const singles: { slot: SlotRead; piece: PieceIds; resolves: string }[] = [];
+  const singles: Single[] = [];
 
   if (issues.some((i) => i.ruleId === 'outside-event')) {
     for (const slot of ['layer', 'top', 'bottom', 'footwear'] as const) {
@@ -147,16 +189,10 @@ export function checkOutfit(ids: OutfitIds, ctx: EvalContext): Verdict {
     resolves: [resolves],
   }));
   if (singles.length > 1) {
-    const outfit = singles.reduce((acc, s) => withPiece(acc, s.slot, s.piece), ids);
     const targets = new Set(singles.map((s) => s.resolves));
     const clears = (after: Issue[]) => after.every((i) => !targets.has(i.ruleId));
-    if (holds(outfit, issues, ctx, clears)) {
-      fixes.push({
-        changes: singles.map(({ slot, piece }) => ({ slot, ids: piece })),
-        outfit,
-        resolves: [...targets],
-      });
-    }
+    const combined = combine(singles, ids, (outfit) => holds(outfit, issues, ctx, clears));
+    if (combined) fixes.push({ ...combined, resolves: [...targets] });
   }
   return { contrast: contrastBand(o.top.color, o.bottom.color), issues, fixes };
 }

@@ -66,7 +66,10 @@ async function run(): Promise<void> {
 }
 
 $('run').addEventListener('click', () => {
-  void run();
+  run().catch((e: unknown) => {
+    $('status').textContent = `Stopped: ${e instanceof Error ? e.message : String(e)}`;
+    ($('run') as HTMLButtonElement).disabled = false;
+  });
 });
 $('copy').addEventListener('click', () => {
   void navigator.clipboard.writeText(($('out') as HTMLTextAreaElement).value).then(() => {

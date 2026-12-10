@@ -177,6 +177,48 @@ describe('decodeUrl', () => {
     });
   });
 
+  it('treats a query with none of the app’s keys as a fresh start (a tracking tag on a visit)', () => {
+    const fresh = { answers: INITIAL_ANSWERS, stage: null, options: DEFAULT_STYLE_OPTIONS };
+    expect(decodeUrl('?utm_source=twitter')).toEqual({ ok: true, shared: fresh });
+    expect(decodeUrl('?fbclid=abc')).toEqual({ ok: true, shared: fresh });
+    // Tags beside a real link are ignored, and the link still opens.
+    expect(decodeUrl(`${encodeUrl(find)}&utm_source=x`)).toEqual({ ok: true, shared: find });
+    // The app's own keys without a version are a broken link.
+    expect(decodeUrl('?pa=f&ev=office').ok).toBe(false);
+  });
+
+  it('keeps the pieces chosen so far in a link made on step 3', () => {
+    const step3: Shared = {
+      answers: {
+        step: 'pieces',
+        path: 'check',
+        event: 'office',
+        pieces: {
+          top: { garmentId: 'ocbd', color: { kind: 'library', id: 'optic-white' } },
+          footwear: { garmentId: 'derby', color: null },
+        },
+        jacket: false,
+      },
+      stage: null,
+      options: DEFAULT_STYLE_OPTIONS,
+    };
+    const url = encodeUrl(step3);
+    expect(url).toBe('?v=1&pa=c&ev=office&c=top:ocbd.optic-white~footwear:derby&sh=c');
+    expect(decodeUrl(url)).toEqual({ ok: true, shared: step3 });
+  });
+
+  it('refuses chosen pieces where they can’t be', () => {
+    for (const bad of [
+      '?v=1&pa=w&ev=office&c=top:ocbd.navy', // whole outfits choose nothing
+      '?v=1&pa=f&c=top:ocbd.navy', // no event yet, so not on step 3
+      '?v=1&pa=f&ev=office&c=layer:none', // "none" is not a choice
+      '?v=1&pa=f&ev=office&c=top:ocbd~top:polo', // a slot twice
+      '?v=1&pa=f&ev=office&c=layer:suit.navy~bottom:chinos.stone', // a suit and trousers
+      `${encodeUrl(find)}&c=top:ocbd.navy`, // both a stage and a step
+    ])
+      expect(decodeUrl(bad).ok, bad).toBe(false);
+  });
+
   it('keeps any own colour code exactly through a round trip', () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 0xffffff }), (n) => {
@@ -199,6 +241,39 @@ describe('decodeUrl', () => {
 });
 
 describe('round trip', () => {
+  it('decodes every step-3 link to the same pieces', () => {
+    const choice = (slot: string) =>
+      fc.constantFrom(...GARMENTS.filter((g) => g.slot === slot)).chain((g) =>
+        fc.option(fc.constantFrom(...pickerColors(g)), { nil: null }).map((c) => ({
+          garmentId: g.id,
+          color: c === null ? null : ({ kind: 'library', id: c } as const),
+        })),
+      );
+    fc.assert(
+      fc.property(
+        fc.record(
+          {
+            layer: choice('layer'),
+            top: choice('top'),
+            bottom: choice('bottom'),
+            footwear: choice('footwear'),
+          },
+          { requiredKeys: [] },
+        ),
+        fc.constantFrom('find' as const, 'check' as const),
+        (pieces, path) => {
+          if (pieces.layer?.garmentId === 'suit') delete pieces.bottom;
+          const shared: Shared = {
+            answers: { step: 'pieces', path, event: 'dinner', pieces, jacket: !!pieces.layer },
+            stage: null,
+            options: DEFAULT_STYLE_OPTIONS,
+          };
+          expect(decodeUrl(encodeUrl(shared))).toEqual({ ok: true, shared });
+        },
+      ),
+    );
+  });
+
   const pieceOf = (slot: string) =>
     fc
       .constantFrom(...GARMENTS.filter((g) => g.slot === slot))

@@ -48,7 +48,8 @@ export type Reply =
   | { id: number; kind: 'page'; rows: Shown[]; next: number | null }
   | { id: number; kind: 'swaps'; size: number; rows: Shown[] }
   | { id: number; kind: 'check'; verdict: Verdict }
-  | { id: number; kind: 'error'; message: string };
+  /** `replaced`: the list asked about was replaced by newer results (a race, not a failure). */
+  | { id: number; kind: 'error'; message: string; replaced?: true };
 
 const pieceIds = (p: Piece | null): PieceIds | null => (p ? [p.garment.id, p.color.id] : null);
 
@@ -74,12 +75,18 @@ function shown(list: RankedList, rank: number, ctx: EvalContext): Shown {
   };
 }
 
+class Replaced extends Error {
+  constructor() {
+    super('That list has been replaced by a newer one.');
+  }
+}
+
 export function createService(): { handle(message: Message): Reply } {
   let current: { listId: number; ask: Ask; list: RankedList } | null = null;
   let nextListId = 1;
 
   const listFor = (listId: number) => {
-    if (current?.listId !== listId) throw new Error('That list has been replaced by a newer one.');
+    if (current?.listId !== listId) throw new Replaced();
     return current;
   };
 
@@ -138,6 +145,7 @@ export function createService(): { handle(message: Message): Reply } {
           id: message.id,
           kind: 'error',
           message: e instanceof Error ? e.message : String(e),
+          ...(e instanceof Replaced ? { replaced: true as const } : {}),
         };
       }
     },

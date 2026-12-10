@@ -34,15 +34,19 @@ describe('seedsFor', () => {
     },
   );
 
-  it('seeds a list in which its canon pair holds', () => {
+  it('seeds lists in which every pair the seed claims holds near the top', () => {
     for (const occasion of OCCASIONS) {
-      for (const s of seedsFor(ctx(occasion))) {
-        const list = rankAll({ chosen: s.chosen, ctx: ctx(occasion) });
-        for (const id of s.pairIds) {
-          const held = Array.from({ length: list.size }, (_, r) => r).some((r) =>
-            list.at(r).canon.includes(id),
-          );
-          expect(held, `${occasion} ${id}`).toBe(true);
+      for (const shoeSchool of ['continental', 'english'] as const) {
+        const c: EvalContext = { occasion, options: { shoeSchool, temperatureMatched: false } };
+        for (const s of seedsFor(c)) {
+          const list = rankAll({ chosen: s.chosen, ctx: c });
+          const near = Math.min(list.size, 200);
+          for (const id of s.pairIds) {
+            const held = Array.from({ length: near }, (_, r) => r).some((r) =>
+              list.at(r).canon.includes(id),
+            );
+            expect(held, `${occasion} ${shoeSchool} ${id}`).toBe(true);
+          }
         }
       }
     }
