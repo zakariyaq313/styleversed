@@ -1,0 +1,18 @@
+import type { StorybookConfig } from '@storybook/react-vite';
+
+const config: StorybookConfig = {
+  framework: '@storybook/react-vite',
+  stories: ['../src/docs/**/*.mdx', '../src/ui/**/*.stories.tsx'],
+  addons: ['@storybook/addon-docs', '@storybook/addon-a11y'],
+  core: { disableTelemetry: true },
+  // vite.config.ts sets the app's base, /styleversed/. Storybook is published one level below it,
+  // at /styleversed/storybook/, and its files refer to each other relatively.
+  // Storybook's own bundles (the docs blocks, axe) are large; that is not the app's budget.
+  viteFinal: (vite) => ({
+    ...vite,
+    base: './',
+    build: { ...vite.build, chunkSizeWarningLimit: 2000 },
+  }),
+};
+
+export default config;

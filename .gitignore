@@ -12,3 +12,5 @@ tests/e2e/__screenshots__/review
 
 # The Claude Design export: a local build reference, not part of the repo.
 design-reference/
+storybook-static
+*storybook.log

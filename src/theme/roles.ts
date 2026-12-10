@@ -1,0 +1,94 @@
+/** The colour roles the approved design fixes, and how deriveTheme solves each (CLAUDE.md §8.2). */
+export interface Role {
+  token: string;
+  use: string;
+  derivation: string;
+  /**
+   * The grounds this role is measured on (it must pass on the harder one), the ratio the solver
+   * aims for, and the WCAG 2.2 AA floor it may never go under (SC 1.4.3, 1.4.11).
+   */
+  against?: { tokens: readonly string[]; target: number; floor: 4.5 | 3 };
+}
+
+export const ROLES: readonly Role[] = [
+  {
+    token: 'surface',
+    use: 'Page ground.',
+    derivation:
+      'L 0.95 light, 0.20 dark; C = min(0.015, 0.15 × mean chroma) at the outfit hue. Nudged within 0.92–0.97 or 0.17–0.24 when two or more garment blocks fall under 3:1.',
+  },
+  {
+    token: 'surface-raised',
+    use: 'Cards, the input strip.',
+    derivation: 'Surface L + 0.035 light, + 0.05 dark; same C and H.',
+  },
+  {
+    token: 'panel',
+    use: 'The figure’s stage.',
+    derivation: 'Inverted against the page: L 0.255 on light, 0.915 on dark; C ≤ 0.012.',
+  },
+  {
+    token: 'on-panel',
+    use: 'Text on the panel (the outfit card).',
+    derivation: 'C 0.02 at the outfit hue; L solved by binary search.',
+    against: { tokens: ['panel'], target: 7.1, floor: 4.5 },
+  },
+  {
+    token: 'on-panel-muted',
+    use: 'Secondary text on the panel.',
+    derivation: 'C 0.018; L solved.',
+    against: { tokens: ['panel'], target: 4.7, floor: 4.5 },
+  },
+  {
+    token: 'text',
+    use: 'Body and headings.',
+    derivation: 'C 0.02 at the outfit hue; L solved against the harder of surface and raised.',
+    against: { tokens: ['surface', 'surface-raised'], target: 7.1, floor: 4.5 },
+  },
+  {
+    token: 'text-muted',
+    use: 'Labels, secondary lines.',
+    derivation: 'C 0.018; L solved.',
+    against: { tokens: ['surface', 'surface-raised'], target: 4.7, floor: 4.5 },
+  },
+  {
+    token: 'border',
+    use: 'Control edges: selects, outline buttons.',
+    derivation: 'C 0.02; L solved (SC 1.4.11).',
+    against: { tokens: ['surface', 'surface-raised'], target: 3.1, floor: 3 },
+  },
+  {
+    token: 'divider',
+    use: 'Row rules only, never the only edge of a control.',
+    derivation: 'Surface L ∓ 0.08. Decorative, so it has no target.',
+  },
+  {
+    token: 'accent',
+    use: 'Primary button, selected states.',
+    derivation:
+      'The outfit’s most chromatic colour, kept if it reaches 3.1:1, else moved in L until it does.',
+    against: { tokens: ['surface', 'surface-raised'], target: 3.1, floor: 3 },
+  },
+  {
+    token: 'accent-text',
+    use: 'The Classic seal, the eyebrow.',
+    derivation: 'Accent hue, C ≤ 0.12; L solved.',
+    against: { tokens: ['surface', 'surface-raised'], target: 4.6, floor: 4.5 },
+  },
+  {
+    token: 'on-accent',
+    use: 'Text and icons on the accent.',
+    derivation:
+      'Whichever of surface, text, near-white and near-black contrasts most with the accent.',
+    against: { tokens: ['accent'], target: 4.5, floor: 4.5 },
+  },
+];
+
+/**
+ * The focus ring's two tones, as [L, C] at the outfit hue: a near-white and a near-black.
+ * deriveTheme puts the one nearer the surface inside.
+ */
+export const FOCUS_TONES = {
+  light: [0.99, 0.005],
+  dark: [0.16, 0.01],
+} as const;

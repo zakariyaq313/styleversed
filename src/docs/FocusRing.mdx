@@ -1,0 +1,21 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { FocusRing } from './blocks/FocusRing.tsx';
+
+<Meta title="Foundations/Focus ring" />
+
+# Focus ring
+
+Two rings, 2 px each: a near-white and a near-black, both tinted to the outfit hue. The tone nearer
+the surface sits inside, so the outer ring always stands out from the page. Every library colour
+clears 4.5:1 against one of the two tones, so the ring shows on any surface and on any garment block
+(the worst case is Rust, at 4.56:1; a unit test checks every colour at every outfit hue).
+
+It appears on `:focus-visible` only, from `src/styles/base.css`, as `box-shadow: var(--focus-ring)`.
+A transparent outline stays underneath, so forced-colours modes, which drop box shadows, still draw
+a ring (SC 2.4.7, 2.4.11).
+
+{/* Unstyled: Storybook's docs styles would override the theme colours. */}
+
+<Unstyled>
+  <FocusRing />
+</Unstyled>

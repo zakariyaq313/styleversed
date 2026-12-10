@@ -1,0 +1,22 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Foundations/Accessibility" />
+
+# Accessibility
+
+StyleVersed targets WCAG 2.2 AA. These are guarantees, each checked by a test or in CI.
+
+| Guarantee                                                | How it holds                                                                                              |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Text reaches 4.5:1 on every generated surface (SC 1.4.3) | Solved by binary search, not designed; unit tests measure every role.                                     |
+| Controls and garment blocks reach 3:1 (SC 1.4.11)        | Borders and the accent are solved to 3.1:1; low-contrast blocks get a solved outline.                     |
+| Colour is never the only cue (SC 1.4.1)                  | Every swatch and block is named; selection shows a ring and a check, not just a colour.                   |
+| Focus is always visible (SC 2.4.7, 2.4.11)               | The two-tone ring, with a transparent outline for forced-colours modes.                                   |
+| Targets are at least 24 × 24, and 44 on touch (SC 2.5.8) | Header buttons are 44 px; Back and Continue are 52 px.                                                    |
+| Everything works by keyboard (SC 2.1.1)                  | Native buttons; disabled actions stay focusable (`aria-disabled`) so they can be found.                   |
+| Single-key shortcuts can be turned off (SC 2.1.4)        | A setting, with the shortcut sheet behind `?`.                                                            |
+| Changes are announced                                    | A polite live region reads each step’s question and each new result; step-3 conflicts use `role="alert"`. |
+| Motion respects the system                               | Transitions are switched off under `prefers-reduced-motion`.                                              |
+
+**Checked in CI:** axe on every app state in the end-to-end tests, and on every story and docs page
+here, in light and dark. Manual VoiceOver and NVDA passes happen before release.
