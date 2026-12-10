@@ -42,6 +42,7 @@ const preview: Preview = {
             'Accessibility',
           ],
           'Shell',
+          'Steps',
         ],
       },
     },

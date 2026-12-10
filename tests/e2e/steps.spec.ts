@@ -1,0 +1,235 @@
+/**
+ * The guided start (CLAUDE.md §2.1, §8.4): the three steps, the garment combobox, the swatch
+ * picker with search and your own colour, the suit row and step-3 conflicts, with axe on each
+ * state that opens something new.
+ */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+async function noViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(results.violations).toEqual([]);
+}
+
+/** Clicks a radio card, as a person would: the native radio inside is visually hidden. */
+async function pick(page: Page, name: string) {
+  await page
+    .locator('label')
+    .filter({ has: page.getByRole('radio', { name: new RegExp(name) }) })
+    .click();
+}
+
+async function toPieces(page: Page, path: string, event?: string) {
+  await page.goto('./');
+  await pick(page, path);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  if (event) {
+    await pick(page, event);
+    await page.getByRole('button', { name: 'Continue' }).click();
+  }
+}
+
+/** Opens a row's garment list and clicks an option. */
+async function chooseGarment(page: Page, row: string, garment: string) {
+  await page.getByRole('combobox', { name: `${row} garment` }).click();
+  await page.getByRole('option', { name: new RegExp(`^${garment}`) }).click();
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the find path reaches step 3 with no axe violations (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await toPieces(page, 'Find what goes', 'Dinner out');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'What do you already have?' }),
+    ).toBeVisible();
+    await expect(page.getByText('Step 3 of 3', { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Choose at least one piece' }),
+    ).toBeVisible();
+    await noViolations(page);
+  });
+}
+
+test('the event step names its level and the whole-outfit path ends there', async ({ page }) => {
+  await page.goto('./');
+  await pick(page, 'Suggest a whole outfit');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Step 2 of 2', { exact: true })).toBeVisible();
+  await pick(page, 'Client meeting');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Client meeting · Business formal' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show outfits' })).toHaveAttribute(
+    'aria-disabled',
+    'false',
+  );
+  await noViolations(page);
+});
+
+test('Back returns to the previous step with its answer kept', async ({ page }) => {
+  await toPieces(page, 'Check an outfit', 'Weekend out');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('radio', { name: /Weekend out/ })).toBeChecked();
+});
+
+test('the garment combobox works from the keyboard', async ({ page }) => {
+  await toPieces(page, 'Find what goes', 'Dinner out');
+  const box = page.getByRole('combobox', { name: 'Top garment' });
+  await box.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(box).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('listbox', { name: 'Top' })).toBeVisible();
+  await noViolations(page);
+  // Type-ahead lands on the first name starting with "Sw" (Sweatshirt, not Sweater).
+  await page.keyboard.type('Swea');
+  await page.keyboard.press('Escape');
+  await expect(box).toHaveAttribute('aria-expanded', 'false');
+  await expect(box).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await expect(box).toContainText('Sweater');
+});
+
+test('choosing a garment opens the colour picker, and search selects a colour', async ({
+  page,
+}) => {
+  await toPieces(page, 'Find what goes', 'Dinner out');
+  await chooseGarment(page, 'Top', 'Casual shirt');
+  const picker = page.getByRole('dialog', { name: 'Colour for your casual shirt' });
+  await expect(picker).toBeVisible();
+  const search = picker.getByRole('searchbox', { name: 'Search colours' });
+  await expect(search).toBeFocused();
+  await expect(picker.getByRole('radiogroup', { name: 'Usual for a casual shirt' })).toBeVisible();
+  await noViolations(page);
+
+  await search.fill('wine');
+  await expect(picker.getByRole('status')).toHaveText('“wine” is called Burgundy here.');
+  await expect(picker.getByRole('radio', { name: 'Burgundy' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeHidden();
+  const colour = page.getByRole('button', { name: 'Top colour: Burgundy' });
+  await expect(colour).toBeFocused();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'We’ll suggest bottom and shoes' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show outfits' })).toHaveAttribute(
+    'aria-disabled',
+    'false',
+  );
+});
+
+test('the swatch grid has one tab stop and arrows move through it', async ({ page }) => {
+  await toPieces(page, 'Find what goes', 'Dinner out');
+  await chooseGarment(page, 'Top', 'Casual shirt');
+  const group = page.getByRole('radiogroup', { name: 'Usual for a casual shirt' });
+  const first = group.getByRole('radio').first();
+  await first.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(group.getByRole('radio').nth(1)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Top colour: / })).toBeFocused();
+});
+
+test('"Show more colours" lists the rest of the library for a piece you own', async ({ page }) => {
+  await toPieces(page, 'Find what goes', 'Dinner out');
+  await chooseGarment(page, 'Top', 'Formal shirt');
+  const more = page.getByRole('button', { name: /^Show \d+ more colours/ });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await more.click();
+  await expect(page.getByRole('radiogroup', { name: 'Not usual for formal shirts' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show fewer colours' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+});
+
+test('your own colour: a far colour asks first, then shows as "Your colour"', async ({ page }) => {
+  await toPieces(page, 'Find what goes', 'Dinner out');
+  await chooseGarment(page, 'Top', 'Casual shirt');
+  await page.getByRole('button', { name: 'Can’t find your colour?' }).click();
+  const chooser = page.getByRole('group', { name: 'Choose your own colour' });
+  await expect(chooser.getByRole('slider', { name: 'Hue' })).toBeVisible();
+  await noViolations(page);
+
+  await chooser.getByRole('textbox', { name: /Colour code/ }).fill('#00FF00');
+  await chooser.getByRole('button', { name: 'Choose this colour' }).click();
+  const confirm = page.getByRole('group', { name: 'A colour we can only pair roughly' });
+  await expect(confirm).toContainText('suggestions around it will be rough');
+  await confirm.getByRole('button', { name: 'Use it anyway' }).click();
+  await expect(page.getByRole('button', { name: /^Top colour: Your colour · / })).toBeFocused();
+});
+
+test('a close colour of your own is accepted at once', async ({ page }) => {
+  await toPieces(page, 'Find what goes', 'Dinner out');
+  await chooseGarment(page, 'Top', 'Casual shirt');
+  await page.getByRole('button', { name: 'Can’t find your colour?' }).click();
+  await page.getByRole('textbox', { name: /Colour code/ }).fill('#1F2A44');
+  await page.getByRole('button', { name: 'Choose this colour' }).click();
+  await expect(page.getByRole('button', { name: /^Top colour: Your colour · / })).toBeVisible();
+  await page.getByRole('button', { name: /^Top colour: / }).click();
+  await expect(page.getByRole('button', { name: /^Your colour/ })).toBeVisible();
+});
+
+test('pieces that can’t share an outfit raise an alert with a way out', async ({ page }) => {
+  await toPieces(page, 'Find what goes', 'Dinner out');
+  await chooseGarment(page, 'Bottom', 'Joggers');
+  await page.keyboard.press('Escape');
+  await chooseGarment(page, 'Shoes', 'Closed formal lace-up');
+  await page.keyboard.press('Escape');
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('Nothing fits these yet');
+  await expect(alert).toContainText('can’t be in the same outfit');
+  await expect(page.getByText('doesn’t fit with the rest')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Show outfits' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await noViolations(page);
+  await alert.getByRole('button', { name: 'Change the event' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Where are you going?' })).toBeFocused();
+});
+
+test('a suit fills the bottom row until you wear separate trousers', async ({ page }) => {
+  await toPieces(page, 'Check an outfit', 'Wedding guest');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'What are you wearing?' }),
+  ).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: '0 of 3 pieces chosen' })).toBeVisible();
+  await page.getByRole('button', { name: /Add a jacket or coat/ }).click();
+  await chooseGarment(page, 'Jacket or coat', 'Suit');
+  await page.getByRole('radio', { name: 'Navy' }).first().click();
+  await expect(page.getByText('Suit trousers · Navy')).toBeVisible();
+  await expect(page.getByText('the suit covers jacket and trousers')).toBeVisible();
+  await noViolations(page);
+  await page.getByRole('button', { name: 'Wear separate trousers' }).click();
+  await expect(page.getByRole('combobox', { name: 'Bottom garment' })).toContainText(
+    'Choose a bottom',
+  );
+  await page.getByRole('button', { name: 'Remove the jacket' }).click();
+  await expect(page.getByRole('button', { name: /Add a jacket or coat/ })).toBeVisible();
+});
+
+test.describe('phones', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the colour picker is a bottom sheet that closes on a choice', async ({ page }) => {
+    await toPieces(page, 'Find what goes', 'Dinner out');
+    await chooseGarment(page, 'Top', 'Casual shirt');
+    // On phones a tap keeps the garment sheet open; Done closes it.
+    await page.getByRole('dialog', { name: 'Top' }).getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: /^Top colour: / }).click();
+    const sheet = page.getByRole('dialog', { name: 'Colour for your casual shirt' });
+    await expect(sheet).toBeVisible();
+    await noViolations(page);
+    await sheet.getByRole('radio', { name: 'Navy' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Top colour: Navy' })).toBeFocused();
+  });
+});

@@ -7,7 +7,7 @@
  * Shots land in tests/e2e/__screenshots__/review/ (git-ignored). Light, dark and saturated outfits
  * join the set once results exist (session 13) and deriveTheme themes them (session 10).
  */
-import { test } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 
 const WIDTHS = [1440, 1024, 768, 390];
 const DIR = 'tests/e2e/__screenshots__/review';
@@ -36,4 +36,105 @@ for (const colorScheme of ['light', 'dark'] as const) {
     for (let i = 0; i < 5; i++) await page.keyboard.press('Tab');
     await page.screenshot({ path: `${DIR}/step1-${colorScheme}-focus.png` });
   });
+}
+
+/** Clicks a radio card by its visible label. */
+async function pick(page: Page, name: string) {
+  await page
+    .locator('label')
+    .filter({ has: page.getByRole('radio', { name: new RegExp(name) }) })
+    .click();
+}
+
+async function toStep(page: Page, path: string, event?: string) {
+  await page.goto('./');
+  await page.evaluate(() => document.fonts.ready);
+  await pick(page, path);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  if (event) {
+    await pick(page, event);
+    await page.getByRole('button', { name: 'Continue' }).click();
+  }
+}
+
+async function garment(page: Page, row: string, name: string) {
+  await page.getByRole('combobox', { name: `${row} garment` }).click();
+  await page.getByRole('option', { name: new RegExp(`^${name}`) }).click();
+}
+
+/** The session-12 states, each against its design board (design-reference/design-handoff.md). */
+const STATES: Record<string, (page: Page, phone: boolean) => Promise<void>> = {
+  event: async (page) => {
+    await toStep(page, 'Find what goes');
+    await pick(page, 'Dinner out');
+  },
+  'pieces-empty': async (page) => {
+    await toStep(page, 'Find what goes', 'Dinner out');
+  },
+  'garment-list': async (page) => {
+    await toStep(page, 'Find what goes', 'Dinner out');
+    await page.getByRole('combobox', { name: 'Shoes garment' }).click();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+  },
+  picker: async (page, phone) => {
+    await toStep(page, 'Find what goes', 'Dinner out');
+    await garment(page, 'Top', 'Formal shirt');
+    if (phone) {
+      await page.getByRole('button', { name: 'Done' }).click();
+      await page.getByRole('button', { name: /^Top colour/ }).click();
+    }
+    await page.getByRole('searchbox').fill('wine');
+  },
+  chooser: async (page, phone) => {
+    await toStep(page, 'Find what goes', 'Dinner out');
+    await garment(page, 'Top', 'Casual shirt');
+    if (phone) {
+      await page.getByRole('button', { name: 'Done' }).click();
+      await page.getByRole('button', { name: /^Top colour/ }).click();
+    }
+    await page.getByRole('button', { name: 'Can’t find your colour?' }).click();
+    await page.getByRole('textbox', { name: /Colour code/ }).fill('#72303F');
+  },
+  'pieces-filled': async (page, phone) => {
+    await toStep(page, 'Find what goes', 'Dinner out');
+    for (const [row, name, colour] of [
+      ['Top', 'Casual shirt', 'Light Blue'],
+      ['Bottom', 'Chinos', 'Stone'],
+    ] as const) {
+      await garment(page, row, name);
+      if (phone) {
+        await page.getByRole('button', { name: 'Done' }).click();
+        await page.getByRole('button', { name: new RegExp(`^${row} colour`) }).click();
+      }
+      await page.getByRole('radio', { name: colour, exact: true }).first().click();
+    }
+    await page.getByRole('button', { name: /Add a jacket or coat/ }).click();
+  },
+  conflict: async (page) => {
+    await toStep(page, 'Find what goes', 'Dinner out');
+    for (const [row, name] of [
+      ['Bottom', 'Joggers'],
+      ['Shoes', 'Closed formal lace-up'],
+    ] as const) {
+      await garment(page, row, name);
+      await page.keyboard.press('Escape');
+    }
+  },
+};
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const width of [1440, 390]) {
+    for (const [name, reach] of Object.entries(STATES)) {
+      test(`${name} · ${colorScheme} · ${String(width)}`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme });
+        await page.setViewportSize({ width, height: width < 768 ? 844 : 1100 });
+        await reach(page, width < 768);
+        await page.screenshot({
+          path: `${DIR}/${name}-${colorScheme}-${String(width)}.png`,
+          fullPage: true,
+        });
+      });
+    }
+  }
 }

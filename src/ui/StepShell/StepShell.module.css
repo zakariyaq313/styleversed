@@ -196,3 +196,8 @@
       'next';
   }
 }
+
+/* The question takes focus on a step change only to set the reading position; it is not a control. */
+.question:focus-visible {
+  box-shadow: none;
+}

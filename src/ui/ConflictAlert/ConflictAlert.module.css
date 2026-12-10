@@ -1,0 +1,97 @@
+/* Step 3's conflicts (design v2, Flow and PhoneFlow): a raised panel ringed in the text colour. */
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1.5px var(--text);
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--surface);
+  font-weight: 700;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.line {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.change {
+  flex: none;
+  min-height: var(--target);
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+@media (width < 768px) {
+  .alert {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 10px;
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .mark {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+
+  .text {
+    display: contents;
+  }
+
+  .title {
+    align-self: center;
+    font-size: 16px;
+  }
+
+  .line,
+  .muted,
+  .change {
+    grid-column: 1 / -1;
+  }
+
+  .line {
+    font-size: 14.5px;
+  }
+
+  .change {
+    justify-self: start;
+    margin-top: 4px;
+  }
+}

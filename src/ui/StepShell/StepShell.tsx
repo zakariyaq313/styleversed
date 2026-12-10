@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Icon } from '../icons/Icon.tsx';
 import styles from './StepShell.module.css';
 
@@ -18,6 +18,8 @@ export interface StepShellProps {
   /** Until the step is answered, Continue is aria-disabled (it stays focusable) and does nothing. */
   canContinue: boolean;
   onContinue: () => void;
+  /** The question's id, when the answers need it for their name; generated otherwise. */
+  headingId?: string;
   /** The step's answers. */
   children?: ReactNode;
 }
@@ -36,9 +38,21 @@ export function StepShell({
   nextNote = '',
   canContinue,
   onContinue,
+  headingId: givenId,
   children,
 }: StepShellProps) {
-  const headingId = useId();
+  const generatedId = useId();
+  const headingId = givenId ?? generatedId;
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  // A new step whose control took focus with it ("Change the event") hands focus to the question,
+  // so keyboard and screen-reader users carry on from the question, not the top of the page.
+  const shown = useRef(question);
+  useEffect(() => {
+    if (shown.current === question) return;
+    shown.current = question;
+    if (document.activeElement === document.body) heading.current?.focus();
+  }, [question]);
 
   return (
     <main className={styles.step} aria-labelledby={headingId}>
@@ -54,7 +68,7 @@ export function StepShell({
           </span>
         </div>
         <div className={styles.heading}>
-          <h1 id={headingId} className={styles.question}>
+          <h1 id={headingId} ref={heading} tabIndex={-1} className={styles.question}>
             {question}
           </h1>
           {sub ? <p className={styles.sub}>{sub}</p> : null}
