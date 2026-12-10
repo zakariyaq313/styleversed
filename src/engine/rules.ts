@@ -132,7 +132,6 @@ export const meetsEveryPiece = (e: EveryPiece, o: ResolvedOutfit, level: number)
 
 export const optionsOf = (ctx: EvalContext): StyleOptions => ctx.options ?? DEFAULT_STYLE_OPTIONS;
 
-/** "coral dress shirt": the colour and garment, in lower case, for notes. */
 /** Lowercase a name's first letter for mid-sentence, unless the name needs it (T-shirt). */
 export const midSentence = (s: string): string =>
   /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;

@@ -116,6 +116,26 @@ describe('explain', () => {
     expect(explained(o, ctx).note ?? '').not.toMatch(/business-formal uniform/);
   });
 
+  it('uses "an" before a vowel sound', () => {
+    const formal: EvalContext = { occasion: 'business-formal' };
+    const white = outfit(['suit', 'navy'], ['dress-shirt', 'optic-white'], null, [
+      'oxford',
+      'black',
+    ]);
+    expect(explained(white, formal).reason).toMatch(
+      /^A navy suit with an optic white formal shirt /,
+    );
+    const olive = outfit(
+      ['unstructured-blazer', 'olive'],
+      ['ocbd', 'optic-white'],
+      ['chinos', 'stone'],
+      ['leather-sneaker', 'optic-white'],
+    );
+    expect(explained(olive, { occasion: 'smart-casual' }).reason).toMatch(
+      /^An olive soft blazer over /,
+    );
+  });
+
   it('names High-Low by its tailored piece over the casual base', () => {
     const ctx: EvalContext = { occasion: 'smart-casual' };
     const o = outfit(

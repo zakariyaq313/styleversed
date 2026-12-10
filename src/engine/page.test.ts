@@ -45,6 +45,14 @@ describe('page', () => {
     );
   });
 
+  it('rejects a cursor outside the list', () => {
+    const list = rankAll(SUIT);
+    for (const from of [-3, 0.5, Number.NaN, list.size + 1]) {
+      expect(() => page(list, { from })).toThrow(RangeError);
+      expect(() => page(list, { from, band: 'soft' })).toThrow(RangeError);
+    }
+  });
+
   it('returns an empty last page with no cursor past the end', () => {
     const list = rankAll(SUIT);
     expect(page(list, { from: list.size })).toEqual({ ranks: [], next: null });

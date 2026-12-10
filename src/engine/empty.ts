@@ -24,6 +24,20 @@ export interface EmptyReason {
 
 const ids = (p: Piece | null): PieceIds | null => (p ? [p.garment.id, p.color.id] : null);
 
+/** A large prime (Knuth's multiplicative hash constant): coprime to any space we enumerate. */
+const SPREAD = 2_654_435_761;
+
+/**
+ * `tries` distinct indices into a space of `n`, spread over it deterministically: k × SPREAD
+ * mod n. An even stride would alias with the fastest-changing slot (a stride of 2 over an even
+ * number of shoes never samples the odd ones); a multiplier coprime to n can't.
+ */
+export function sampleIndices(n: number, tries: number): number[] {
+  if (tries >= n) return Array.from({ length: n }, (_, i) => i);
+  if (n >= SPREAD) throw new RangeError('The space is too large to sample.');
+  return Array.from({ length: tries }, (_, k) => (k * SPREAD) % n);
+}
+
 /** The gate that removes the most of the request's combinations (stride-sampled past `sample`). */
 function worstGate({ chosen, ctx }: RankRequest, sample: number): EmptyReason['gate'] {
   // Free slots hold only pieces that fit the event, as in rankAll; chosen pieces stay as chosen.
@@ -48,8 +62,7 @@ function worstGate({ chosen, ctx }: RankRequest, sample: number): EmptyReason['g
   if (n === 0) return null;
   const tries = Math.min(n, sample);
   const removed = new Map<string, number>();
-  for (let k = 0; k < tries; k++) {
-    let i = Math.floor((k * n) / tries);
+  for (let i of sampleIndices(n, tries)) {
     const shoe = shoes[i % shoes.length];
     i = Math.floor(i / shoes.length);
     const top = tops[i % tops.length];
@@ -62,9 +75,7 @@ function worstGate({ chosen, ctx }: RankRequest, sample: number): EmptyReason['g
       footwear: ids(shoe) ?? ['', ''],
     });
     const failed = failedGates(o, ctx).map((r) => r.ruleId);
-    const formality = failed.filter((id) => FORMALITY_GATES.includes(id));
-    for (const id of formality.length ? formality : failed)
-      removed.set(id, (removed.get(id) ?? 0) + 1);
+    for (const id of failed) removed.set(id, (removed.get(id) ?? 0) + 1);
   }
   // The most removals beyond formality, GATES order on a tie; formality only if nothing else.
   const most = (gates: readonly Rule[]): EmptyReason['gate'] => {

@@ -42,7 +42,7 @@ describe('slotsApart', () => {
     expect(slotsApart(a, b)).toBe(2);
   });
 
-  it('counts a suit in both the slots it fills', () => {
+  it('counts a suit as one piece, as the editor shows it', () => {
     const suit = resolve({
       layer: ['suit', 'navy'],
       top: ['dress-shirt', 'optic-white'],
@@ -55,7 +55,15 @@ describe('slotsApart', () => {
       bottom: null,
       footwear: ['oxford', 'black'],
     });
-    expect(slotsApart(suit, grey)).toBe(2);
+    const separates = resolve({
+      layer: ['sport-coat', 'navy'],
+      top: ['dress-shirt', 'optic-white'],
+      bottom: ['wool-trousers', 'navy'],
+      footwear: ['oxford', 'black'],
+    });
+    // A suit is one row: another suit colour is one change; separates replace both its slots.
+    expect(slotsApart(suit, grey)).toBe(1);
+    expect(slotsApart(suit, separates)).toBe(2);
   });
 });
 

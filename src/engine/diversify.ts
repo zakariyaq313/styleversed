@@ -14,10 +14,16 @@ export const DIVERSITY_SCAN = 2000;
 
 const SLOT_KEYS = ['layer', 'top', 'bottom', 'footwear'] as const;
 
-/** The slots whose garment or colour differ; a missing layer differs from any layer. */
+const isSuit = (o: ResolvedOutfit): boolean => o.layer?.garment.id === o.bottom.garment.id;
+
+/**
+ * The slots whose garment or colour differ; a missing layer differs from any layer. A suit is
+ * one row in the editor, so between two suits only the layer counts.
+ */
 export function slotsApart(a: ResolvedOutfit, b: ResolvedOutfit): number {
   let n = 0;
   for (const slot of SLOT_KEYS) {
+    if (slot === 'bottom' && isSuit(a) && isSuit(b)) continue;
     const pa = a[slot];
     const pb = b[slot];
     if (pa?.garment.id !== pb?.garment.id || pa?.color.id !== pb?.color.id) n++;

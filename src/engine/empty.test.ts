@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ColorId } from '../data/colors';
-import { EMPTY_SAMPLE, whyEmpty, without } from './empty';
+import { EMPTY_SAMPLE, sampleIndices, whyEmpty, without } from './empty';
 import { rankAll, type RankRequest, type SlotChoice } from './enumerate';
 import type { EvalContext } from './rules';
 
@@ -69,6 +69,24 @@ describe('whyEmpty', () => {
 
   it('suggests another colour, not another piece, when a colour is enough', () => {
     expect(whyEmpty(TWO_ACCENTS)?.release?.what).toBe('colour');
+  });
+
+  it('credits a gate with every combination it fails, formality or not', () => {
+    // At smart casual some combinations also fail the formality gap; two accents still
+    // fails every one of them.
+    const req = { ...TWO_ACCENTS, ctx: { occasion: 'smart-casual' } as const };
+    expect(rankAll(req).size).toBe(0);
+    expect(whyEmpty(req)?.gate).toMatchObject({ id: 'two-accents', share: 1 });
+  });
+
+  it('samples evenly, without aliasing on the fastest-changing slot', () => {
+    const indices = sampleIndices(200_000, 100_000);
+    expect(new Set(indices).size).toBe(100_000);
+    for (const i of indices) expect(i >= 0 && i < 200_000).toBe(true);
+    for (const shoes of [2, 6, 40]) {
+      expect(new Set(indices.map((i) => i % shoes)).size).toBe(shoes);
+    }
+    expect(sampleIndices(10, 100)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
   it('samples a deterministic subset of a large space', () => {

@@ -20,18 +20,24 @@ export interface Page {
 }
 
 /**
- * One page of See all, in pure rank order. A filtered page scans forward from `from` until it
- * holds `size` outfits in the band, then finds where the next one starts, so "Show more" is
- * offered only when there is more; paging on reaches every outfit in the band.
+ * One page of See all, in pure rank order. A filtered page takes the next `size` outfits in
+ * the band, then finds where the next one starts, so "Show more" is offered only when there is
+ * more; paging on reaches every outfit in the band.
  */
 export function page(
-  list: Pick<RankedList, 'size' | 'band'>,
+  list: Pick<RankedList, 'size' | 'nextInBand'>,
   { from = 0, band, size = PAGE_SIZE }: PageQuery,
 ): Page {
-  const fits = (r: number) => !band || list.band(r) === band;
+  if (!Number.isInteger(from) || from < 0 || from > list.size) {
+    throw new RangeError(`No page starts at rank ${String(from)}.`);
+  }
+  const next = (r: number): number | null =>
+    r >= list.size ? null : band ? list.nextInBand(band, r) : r;
   const ranks: number[] = [];
-  let r = from;
-  for (; r < list.size && ranks.length < size; r++) if (fits(r)) ranks.push(r);
-  while (r < list.size && !fits(r)) r++;
-  return { ranks, next: r < list.size ? r : null };
+  let r = next(from);
+  while (r !== null && ranks.length < size) {
+    ranks.push(r);
+    r = next(r + 1);
+  }
+  return { ranks, next: r };
 }

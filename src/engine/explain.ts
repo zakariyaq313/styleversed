@@ -30,6 +30,9 @@ const list = (items: readonly string[]): string =>
     ? (items[0] ?? '')
     : `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}`;
 
+/** "a navy suit", "an optic white formal shirt": every library colour name is said as spelt. */
+const an = (name: string): string => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
+
 const clause = (note: string): string => midSentence(note.replace(/\.$/, ''));
 
 /** Each piece's sentence name, a suit once, shoes in the plural. */
@@ -41,11 +44,11 @@ function lead(id: Strategy['id'], o: ResolvedOutfit): string {
   const bottom = pieceName(o.bottom);
   switch (id) {
     case 'business-classic':
-      return `A ${pieceName(o.layer ?? o.bottom)} with a ${top} and ${shoes(o)}: the business-formal uniform`;
+      return `${an(pieceName(o.layer ?? o.bottom))} with ${an(top)} and ${shoes(o)}: the business-formal uniform`;
     case 'high-low': {
       const rule = WHITELIST.find((w) => w.all.every((ref) => matches(ref, garmentPieces(o))));
       const layer = o.layer ? pieceName(o.layer) : top;
-      return `A ${layer} over ${bottom} and ${shoes(o)}: ${clause(rule?.note ?? '')}`;
+      return `${an(layer)} over ${bottom} and ${shoes(o)}: ${clause(rule?.note ?? '')}`;
     }
     case 'denim-anchor':
       return `Denim works like a neutral, so the ${top} sits easily on the ${bottom}`;

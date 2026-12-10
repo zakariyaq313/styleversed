@@ -352,3 +352,19 @@ describe('RankedList.band', () => {
     }
   });
 });
+
+describe('RankedList.nextInBand', () => {
+  it('finds the first rank at or after a point in a band, the same as scanning', () => {
+    const list = rankAll({
+      chosen: { top: pick('dress-shirt', 'coral') },
+      ctx: ctx('business-casual'),
+    });
+    for (const band of ['high', 'balanced', 'soft'] as const) {
+      for (const from of [0, 1, 17, 400, list.size - 1, list.size]) {
+        let r = from;
+        while (r < list.size && list.band(r) !== band) r++;
+        expect(list.nextInBand(band, from)).toBe(r < list.size ? r : null);
+      }
+    }
+  });
+});

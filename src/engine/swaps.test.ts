@@ -44,6 +44,20 @@ describe('swaps', () => {
     for (const o of options) expect(o.bottom.garment.id).toBe('chinos');
   });
 
+  it('frees the colour of a garment the user chose', () => {
+    const navy: RankRequest = {
+      chosen: {
+        layer: { garmentId: 'sport-coat', colorId: 'navy' },
+        top: { garmentId: 'ocbd', colorId: 'optic-white' },
+      },
+      ctx: smart,
+    };
+    const stageN = rankAll(navy).outfit(0);
+    const options = outfits(swaps(navy, stageN, 'layer'));
+    expect(new Set(options.map((o) => o.layer?.color.id)).size).toBeGreaterThan(1);
+    for (const o of options) expect(o.layer?.garment.id).toBe('sport-coat');
+  });
+
   describe('with a suit on stage', () => {
     const suitReq: RankRequest = {
       chosen: { top: { garmentId: 'dress-shirt', colorId: 'optic-white' } },
