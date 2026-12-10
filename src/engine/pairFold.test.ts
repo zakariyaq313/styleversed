@@ -6,7 +6,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { ColorId } from '../data/colors.ts';
-import { GARMENTS, coveredSlots, suggestedColors } from '../data/garments.ts';
+import { COLORS } from '../data/colors.ts';
+import { GARMENTS, coveredSlots } from '../data/garments.ts';
 import { GATES } from './gates.ts';
 import {
   TONAL_SPAN,
@@ -114,11 +115,10 @@ function current(id: string, o: ResolvedOutfit, ctx: EvalContext): number {
   return term.evaluate(o, ctx).score;
 }
 
-// Every piece each slot can hold, in any library colour the garment is sold in, plus suits.
+// Every piece each slot can hold, in any library colour (a piece you own may be any, D31), plus
+// suits.
 const piecesFor = (slot: string): PieceIds[] =>
-  GARMENTS.filter((g) => g.slot === slot).flatMap((g) =>
-    suggestedColors(g).map((c): PieceIds => [g.id, c]),
-  );
+  GARMENTS.filter((g) => g.slot === slot).flatMap((g) => COLORS.map((c): PieceIds => [g.id, c.id]));
 const LAYERS = piecesFor('layer');
 const TOPS = piecesFor('top');
 const BOTTOMS = piecesFor('bottom');
@@ -143,6 +143,7 @@ const outfit = fc
 
 const context = fc.record({
   occasion: fc.constantFrom(
+    'lounge',
     'casual',
     'smart-casual',
     'business-casual',

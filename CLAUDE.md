@@ -163,7 +163,7 @@ Pure functions, deterministic, no React. The rules, weights, canon, occasions, r
    - **Desktop (session 7b):** 60–90 ms in Chrome and 70–110 ms in Node, about 4× faster than session 7 with a top, bottom or jacket chosen and about 13× faster with shoes chosen.
    - **Phone proxy** (Chromium at 4× CPU throttling, on the main thread, since throttling doesn't reach workers): 250–290 ms with a top, bottom or jacket chosen; about 350 ms with shoes chosen, where every clothing combination is distinct.
    - **Not yet confirmed on a real phone.** That needs the worker, so it happens in session 9; next steps if the shoe case misses are in `docs/decisions.md`.
-   - `enumerate.perf.test.ts` guards against regressions (bounds about 5× desktop); `BENCH=1 pnpm exec vitest run enumerate.bench` prints eight cases.
+   - `enumerate.perf.test.ts` guards against regressions (bounds about 10× desktop); `BENCH=1 pnpm exec vitest run enumerate.bench` prints eight cases.
 
 ## 8. Colour, theming and UI
 

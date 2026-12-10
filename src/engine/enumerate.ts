@@ -694,13 +694,14 @@ export function rankAll(request: RankRequest): RankedList {
   const pairTB = pairTable(T, B, (_, j) => unaryB?.[j] ?? 0);
 
   let n = 0;
-  // Room for every combination the loop can visit (a suit has one bottom), up to a cap.
+  // Room for every combination the loop can visit (a suit has one bottom), capped at 2^20 (about
+  // 13 MB, more than the largest valid list needs); grow() covers anything past it.
   const plainLayers = suitBottomOf.filter((bi) => bi < 0).length;
   const visits =
     (plainLayers * plainBottoms.length + (layers.length - plainLayers)) *
     (cands[T]?.length ?? 0) *
     (cands[F]?.length ?? 0);
-  const capacity = Math.max(1, Math.min(visits, 1 << 22));
+  const capacity = Math.max(1, Math.min(visits, 1 << 20));
   let packed = new Uint32Array(capacity);
   let scores = new Float64Array(capacity);
   let tonal = new Uint8Array(capacity);
@@ -868,14 +869,18 @@ export function rankAll(request: RankRequest): RankedList {
   const classOfId = new Int32Array(valueOfId.length);
   const classStart: number[] = [];
   let classes = -1;
-  let previous = Infinity;
+  // A class holds the scores within SCORE_EPSILON of its highest, so scores can't drift down a
+  // class one small step at a time.
+  let classTop = Infinity;
   let filled = 0;
   for (const id of byValue) {
     const x = valueOfId[id] ?? 0;
-    if (classes < 0 || previous - x > SCORE_EPSILON) classStart[++classes] = filled;
+    if (classes < 0 || classTop - x > SCORE_EPSILON) {
+      classStart[++classes] = filled;
+      classTop = x;
+    }
     classOfId[id] = classes;
     filled += countOfId[id] ?? 0;
-    previous = x;
   }
   classStart.push(n);
   const order = new Uint32Array(n);
