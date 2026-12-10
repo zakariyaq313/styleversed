@@ -44,6 +44,32 @@ export const ALL_SLOTS: readonly SlotRead[] = ['layer', 'top', 'bottom', 'footwe
 /** Which pieces a per-piece or per-pair rule runs over (see metrics: garmentPieces, clothing). */
 export type Scope = 'garments' | 'clothing';
 
+/** One of the three pairs of clothing slots. In 'layer-top' and 'layer-bottom' the layer may be null. */
+export type ClothingPair = 'layer-top' | 'layer-bottom' | 'top-bottom';
+
+/**
+ * A rule over the three clothing slots that is exactly a fold of its pairs: `bits` gives a pair's
+ * facts as up to `width` bit flags, and the rule's value depends only on the OR of the three
+ * pairs' flags (an "every pair" condition is written as "no pair fails it"). The rule's own
+ * `evaluate` is built from these, so the enumerator can tabulate clothing by pairs instead of
+ * running the rule on every layer, top and bottom combination.
+ */
+export interface PairFold {
+  width: number;
+  bits(pair: ClothingPair, a: Piece | null, b: Piece, ctx: EvalContext): number;
+  /** Gates: non-zero fails. Score terms: the score. Canon parts: 1 when the part holds. */
+  value(bits: number, ctx: EvalContext): number;
+}
+
+/** The OR of a fold's flags over the outfit's three clothing pairs. */
+export function foldPairs(fold: PairFold, o: ResolvedOutfit, ctx: EvalContext): number {
+  return (
+    fold.bits('layer-top', o.layer, o.top, ctx) |
+    fold.bits('layer-bottom', o.layer, o.bottom, ctx) |
+    fold.bits('top-bottom', o.top, o.bottom, ctx)
+  );
+}
+
 export interface Rule {
   id: string;
   school: School;
@@ -67,6 +93,8 @@ export interface Rule {
   allOf?: readonly (readonly string[])[];
   /** Gates only: the outfit fails exactly when some pair of pieces in scope fails. */
   perPair?: { scope: Scope; fails(a: Piece, b: Piece, ctx: EvalContext): boolean };
+  /** Reads exactly the three clothing slots, as a fold of their pairs (see PairFold). */
+  pairFold?: PairFold;
   /**
    * Score terms only: the score is `score(n)` for the number of `parts` that hold (the canon,
    * capped), so the enumerator can count parts separately.
@@ -76,6 +104,9 @@ export interface Rule {
       reads: readonly Read[];
       /** As Rule.allOf: the part holds exactly when every ref of some list is present. */
       allOf?: readonly (readonly string[])[];
+      /** As Rule.pairFold: the part holds exactly when the fold's value is 1. */
+      pairFold?: PairFold;
+      everyPiece?: EveryPiece;
       holds(o: ResolvedOutfit, ctx: EvalContext): boolean;
     }[];
     score(held: number): number;
@@ -84,6 +115,20 @@ export interface Rule {
   /** Score terms: the score alone, without building the note (for ranking many outfits). */
   scoreOf?(o: ResolvedOutfit, ctx: EvalContext): number;
 }
+
+/**
+ * A canon part that holds exactly when the outfit is at `level` and every slot's piece passes its
+ * own test (a missing layer is null). One condition per piece, so the enumerator keeps a bit per
+ * candidate instead of running the part per outfit.
+ */
+export interface EveryPiece {
+  level: number;
+  pieces: Record<SlotRead, (p: Piece | null) => boolean>;
+}
+
+/** Whether an outfit at `level` meets an EveryPiece part. */
+export const meetsEveryPiece = (e: EveryPiece, o: ResolvedOutfit, level: number): boolean =>
+  level === e.level && ALL_SLOTS.every((s) => e.pieces[s](o[s]));
 
 export const optionsOf = (ctx: EvalContext): StyleOptions => ctx.options ?? DEFAULT_STYLE_OPTIONS;
 

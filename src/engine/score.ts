@@ -5,12 +5,11 @@
  */
 import type { ColorId } from '../data/colors';
 import { DARK_ACCENTS } from '../data/colors';
-import { WHITELIST, pickerColors, suggestedColors } from '../data/garments';
+import { WHITELIST, coveredSlots, pickerColors, suggestedColors } from '../data/garments';
 import { OCCASIONS } from '../data/occasions';
 import { BROWN_SHOES } from './gates';
 import {
   chroma,
-  clothing,
   colorDistance,
   contrastBand,
   deltaL,
@@ -18,23 +17,35 @@ import {
   hueDistance,
   isChromatic,
   isRare,
-  isTonal,
   lightness,
   outfitLevel,
   sameHueFamily,
+  tonalBits,
+  tonalFromBits,
 } from './metrics';
 import type { Piece, ResolvedOutfit } from './resolve';
 import {
   ALL_SLOTS,
   capital,
+  foldPairs,
   hasRole,
   hasTag,
   matches,
+  meetsEveryPiece,
   optionsOf,
   pieceName as name,
   refSlots,
 } from './rules';
-import type { EvalContext, Read, Rule, RuleResult, School } from './rules';
+import type {
+  ClothingPair,
+  EvalContext,
+  EveryPiece,
+  PairFold,
+  Read,
+  Rule,
+  RuleResult,
+  School,
+} from './rules';
 
 /**
  * Weights (styling-rules.md, "Weights"). Tuned on 2026-12-09 against the golden fixtures and the
@@ -129,8 +140,39 @@ interface CanonDef {
   /** What `test` looks at (see Rule.reads). */
   reads: readonly Read[];
   allOf?: readonly (readonly string[])[];
+  pairFold?: PairFold;
+  everyPiece?: EveryPiece;
   test(o: ResolvedOutfit, f: Facts): boolean;
 }
+
+/** A canon pair over the three clothing slots, defined by its pair fold. */
+function foldCanon(def: Omit<CanonDef, 'reads' | 'test' | 'pairFold'>, fold: PairFold): CanonDef {
+  return {
+    ...def,
+    reads: ['layer', 'top', 'bottom'],
+    pairFold: fold,
+    test: (o, { ctx }) => fold.value(foldPairs(fold, o, ctx), ctx) === 1,
+  };
+}
+
+/** A canon pair defined by a condition on every piece and the level. */
+function everyPieceCanon(
+  def: Omit<CanonDef, 'reads' | 'test' | 'everyPiece'>,
+  everyPiece: EveryPiece,
+): CanonDef {
+  return {
+    ...def,
+    reads: ['layer', 'top', 'bottom', 'footwear', 'level'],
+    everyPiece,
+    test: (o, { level }) => meetsEveryPiece(everyPiece, o, level),
+  };
+}
+
+const WHITE_SHIRT_TOPS: readonly string[] = ['dress-shirt', 'ocbd'];
+const isWhiteShirt = (p: Piece): boolean =>
+  WHITE_SHIRT_TOPS.includes(p.garment.id) && is(p, ['optic-white', 'light-blue']);
+const isNavyOrGreyTailoring = (p: Piece): boolean =>
+  hasTag(p, 'tailored') && is(p, ['navy', ...GREYS]);
 
 export interface CanonPair extends CanonDef {
   holds(o: ResolvedOutfit, ctx: EvalContext): boolean;
@@ -143,15 +185,24 @@ const CANON_DEFS: readonly CanonDef[] = [
     reads: ['layer', 'bottom'],
     test: (o) => is(oddJacket(o), ['navy']) && is(o.bottom, GREYS),
   },
-  {
-    id: 'white-shirt-with-navy-or-grey-tailoring',
-    label: 'a white or light-blue shirt with navy or grey tailoring',
-    reads: ['layer', 'top', 'bottom'],
-    test: (o) =>
-      ['dress-shirt', 'ocbd'].includes(o.top.garment.id) &&
-      is(o.top, ['optic-white', 'light-blue']) &&
-      clothingGarments(o).some((p) => hasTag(p, 'tailored') && is(p, ['navy', ...GREYS])),
-  },
+  // The shirt is in two pairs (with the layer, with the bottom); either can bring the tailoring.
+  foldCanon(
+    {
+      id: 'white-shirt-with-navy-or-grey-tailoring',
+      label: 'a white or light-blue shirt with navy or grey tailoring',
+    },
+    {
+      width: 1,
+      bits: (pair, a, b) => {
+        if (pair === 'layer-bottom') return 0;
+        const top = pair === 'layer-top' ? b : a;
+        const other = pair === 'layer-top' ? a : b;
+        if (!top || !isWhiteShirt(top)) return 0;
+        return Number(isNavyOrGreyTailoring(top) || (!!other && isNavyOrGreyTailoring(other)));
+      },
+      value: (bits) => bits,
+    },
+  ),
   {
     id: 'navy-with-black-or-dark-brown-shoes',
     label: 'navy with dark shoes',
@@ -191,19 +242,19 @@ const CANON_DEFS: readonly CanonDef[] = [
       ((hasTag(o.footwear, 'slip-on') && is(o.footwear, [...DARK_BROWNS, 'oxblood'])) ||
         (o.footwear.garment.id === 'leather-sneaker' && is(o.footwear, ['optic-white']))),
   },
-  {
-    id: 'business-formal-template',
-    label: 'the business-formal uniform',
-    reads: ['layer', 'top', 'bottom', 'footwear', 'level'],
-    test: (o, { level }) =>
-      level === 5 &&
-      isSuit(o) &&
-      is(o.bottom, ['navy', 'charcoal', 'mid-grey']) &&
-      o.top.garment.id === 'dress-shirt' &&
-      is(o.top, ['optic-white', 'light-blue']) &&
-      hasTag(o.footwear, 'smooth-leather') &&
-      is(o.footwear, ['black', ...DARK_BROWNS]),
-  },
+  // Every piece has its own condition (a suit's bottom half carries the suit's colour).
+  everyPieceCanon(
+    { id: 'business-formal-template', label: 'the business-formal uniform' },
+    {
+      level: 5,
+      pieces: {
+        layer: (p) => !!p && coveredSlots(p.garment).includes('bottom'),
+        top: (p) => !!p && p.garment.id === 'dress-shirt' && is(p, ['optic-white', 'light-blue']),
+        bottom: (p) => !!p && is(p, ['navy', 'charcoal', 'mid-grey']),
+        footwear: (p) => !!p && hasTag(p, 'smooth-leather') && is(p, ['black', ...DARK_BROWNS]),
+      },
+    },
+  ),
   {
     id: 'high-low',
     label: 'the smart-casual high-low',
@@ -258,7 +309,7 @@ function term(
   ref: string,
   reads: readonly Read[],
   evaluate: (o: ResolvedOutfit, f: Facts) => Outcome,
-  shape: Pick<Rule, 'perPiece' | 'counts'> = {},
+  shape: Pick<Rule, 'perPiece' | 'counts' | 'pairFold'> = {},
 ): Term {
   const run = (o: ResolvedOutfit, f: Facts): RuleResult => result(id, evaluate(o, f));
   return {
@@ -303,7 +354,47 @@ function pieceTerm(
   );
 }
 
+/**
+ * A term over the three clothing slots, defined by its pair fold (Rule.pairFold): the score comes
+ * only from the folded bits; the note reads the outfit to name the pieces.
+ */
+function foldTerm(
+  id: string,
+  school: School,
+  ref: string,
+  fold: PairFold,
+  note: (o: ResolvedOutfit, score: number) => string,
+): Term {
+  return term(
+    id,
+    school,
+    ref,
+    ['layer', 'top', 'bottom'],
+    (o, { ctx }) => {
+      const score = fold.value(foldPairs(fold, o, ctx), ctx);
+      return score ? [score, () => note(o, score)] : null;
+    },
+    { pairFold: fold },
+  );
+}
+
+/** Two pieces that are separate garments: not the suit's jacket paired with its own trousers. */
+const separate = (pair: ClothingPair, a: Piece | null, b: Piece): a is Piece =>
+  !!a && !(pair === 'layer-bottom' && a.garment === b.garment);
+const coloured = (p: Piece): boolean => isChromatic(p.color);
+const temperatureColoured = (p: Piece): boolean => coloured(p) && !isNeutral(p);
+
 const W = WEIGHTS;
+
+// N10 flags for a pair of coloured garments: their intensity gap.
+const N10_CLOSE = 1;
+const N10_BETWEEN = 2;
+const N10_APART = 4;
+
+// R12 flags: the layer and top too close in lightness; the layer is a suit; then tonalBits.
+const R12_CLOSE = 1;
+const R12_SUIT = 2;
+const R12_TONAL_SHIFT = 2;
 
 const canonScore = (held: number): number => Math.min(W.canonCap, held * W.canonPair);
 
@@ -345,26 +436,45 @@ const TERMS: readonly Term[] = [
     },
     (labels) => `${labels.join(' ')} We never suggest one.`,
   ),
-  term('restraint', 'consensus', 'R1', ['layer', 'top', 'bottom'], (o) =>
-    clothing(o).some((p) => hasRole(p, 'accent'))
-      ? null
-      : [W.restraint, 'No statement colour: neutrals carry the whole outfit.'],
+  // No accent anywhere: one flag for "this pair holds an accent".
+  foldTerm(
+    'restraint',
+    'consensus',
+    'R1',
+    {
+      width: 1,
+      bits: (_pair, a, b) => Number((!!a && hasRole(a, 'accent')) || hasRole(b, 'accent')),
+      value: (bits) => (bits ? 0 : W.restraint),
+    },
+    () => 'No statement colour: neutrals carry the whole outfit.',
   ),
-  term('N10-intensity', 'consensus', 'N10', ['layer', 'top', 'bottom'], (o) => {
-    const coloured = clothingGarments(o).filter((p) => isChromatic(p.color));
-    if (coloured.length < 2) return null;
-    const cs = coloured.map((p) => chroma(p.color));
-    const spread = Math.max(...cs) - Math.min(...cs);
-    if (spread <= INTENSITY_HARMONY) {
-      return [
-        W.intensityHarmony,
-        'The colours share a similar intensity, so they sit well together.',
-      ];
-    }
-    return spread > INTENSITY_CLASH
-      ? [W.intensityClash, 'The colours differ a lot in intensity, so one shouts over the rest.']
-      : null;
-  }),
+  // The spread of intensity among the coloured garments is the widest gap of any pair of them.
+  foldTerm(
+    'N10-intensity',
+    'consensus',
+    'N10',
+    {
+      width: 3,
+      bits: (pair, a, b) => {
+        if (!separate(pair, a, b) || !coloured(a) || !coloured(b)) return 0;
+        const gap = Math.abs(chroma(a.color) - chroma(b.color));
+        if (gap <= INTENSITY_HARMONY) return N10_CLOSE;
+        return gap > INTENSITY_CLASH ? N10_APART : N10_BETWEEN;
+      },
+      value: (bits) =>
+        bits & N10_APART
+          ? W.intensityClash
+          : bits & N10_BETWEEN
+            ? 0
+            : bits & N10_CLOSE
+              ? W.intensityHarmony
+              : 0,
+    },
+    (_o, score) =>
+      score > 0
+        ? 'The colours share a similar intensity, so they sit well together.'
+        : 'The colours differ a lot in intensity, so one shouts over the rest.',
+  ),
   term('occasion', 'heuristic', 'R7, Occasion', ['nudged'], (_o, { ctx, nudged }) => {
     const { target, name: occasion } = OCCASIONS[ctx.occasion];
     if (target === null) return null;
@@ -395,38 +505,58 @@ const TERMS: readonly Term[] = [
         ]
       : null,
   ),
-  term('R3-temperature', 'one-school', 'R3', ['layer', 'top', 'bottom'], (o, { ctx }) => {
-    if (!optionsOf(ctx).temperatureMatched) return null;
-    const coloured = clothingGarments(o).filter((p) => isChromatic(p.color) && !isNeutral(p));
-    const warm = coloured.find((p) => p.color.temperature === 'warm');
-    const cool = coloured.find((p) => p.color.temperature === 'cool');
-    return warm && cool
-      ? [
-          W.temperature,
-          () =>
-            `The warm ${name(warm)} and cool ${name(cool)} cross temperatures (Temperature-matched is on).`,
-        ]
-      : null;
-  }),
-  term('R6a-complementary', 'heuristic', 'R6a', ['layer', 'top', 'bottom'], (o) => {
-    const coloured = clothingGarments(o).filter((p) => isChromatic(p.color));
-    for (const a of coloured) {
-      for (const b of coloured) {
-        if (
-          a !== b &&
-          !(isNeutral(a) && isNeutral(b)) &&
-          hueDistance(a.color, b.color) >= COMPLEMENTARY_DEG
-        ) {
-          return [
-            W.complementary,
-            () =>
-              `The ${name(a)} and ${name(b)} sit opposite each other on the colour wheel and fight for attention.`,
-          ];
-        }
-      }
-    }
-    return null;
-  }),
+  // A warm and a cool garment: some pair crosses temperatures.
+  foldTerm(
+    'R3-temperature',
+    'one-school',
+    'R3',
+    {
+      width: 1,
+      bits: (pair, a, b) => {
+        if (!separate(pair, a, b) || !temperatureColoured(a) || !temperatureColoured(b)) return 0;
+        const ta = a.color.temperature;
+        const tb = b.color.temperature;
+        return Number((ta === 'warm' && tb === 'cool') || (ta === 'cool' && tb === 'warm'));
+      },
+      value: (bits, ctx) => (bits && optionsOf(ctx).temperatureMatched ? W.temperature : 0),
+    },
+    (o) => {
+      const pieces = clothingGarments(o).filter(temperatureColoured);
+      const warm = pieces.find((p) => p.color.temperature === 'warm');
+      const cool = pieces.find((p) => p.color.temperature === 'cool');
+      return `The warm ${warm ? name(warm) : ''} and cool ${cool ? name(cool) : ''} cross temperatures (Temperature-matched is on).`;
+    },
+  ),
+  foldTerm(
+    'R6a-complementary',
+    'heuristic',
+    'R6a',
+    {
+      width: 1,
+      bits: (pair, a, b) =>
+        Number(
+          separate(pair, a, b) &&
+            coloured(a) &&
+            coloured(b) &&
+            !(isNeutral(a) && isNeutral(b)) &&
+            hueDistance(a.color, b.color) >= COMPLEMENTARY_DEG,
+        ),
+      value: (bits) => (bits ? W.complementary : 0),
+    },
+    (o) => {
+      const pieces = clothingGarments(o).filter(coloured);
+      const clash = pieces
+        .flatMap((a) => pieces.map((b) => [a, b] as const))
+        .find(
+          ([a, b]) =>
+            a !== b &&
+            !(isNeutral(a) && isNeutral(b)) &&
+            hueDistance(a.color, b.color) >= COMPLEMENTARY_DEG,
+        );
+      const [a, b] = clash ?? [o.top, o.bottom];
+      return `The ${name(a)} and ${name(b)} sit opposite each other on the colour wheel and fight for attention.`;
+    },
+  ),
   term('R8-lighter-shoe', 'consensus', 'R8', ['bottom', 'footwear'], (o) => {
     const excess = lightness(o.footwear.color) - lightness(o.bottom.color) - SHOE_ALLOWANCE;
     if (excess <= 0 || (hasTag(o.footwear, 'sneaker') && is(o.footwear, LIGHT_SNEAKERS))) {
@@ -470,27 +600,44 @@ const TERMS: readonly Term[] = [
         ]
       : null,
   ),
-  term('R12-layer-separation', 'consensus', 'R12', ['layer', 'top', 'bottom'], (o) => {
-    const layer = o.layer;
-    return layer && !isSuit(o) && deltaL(layer.color, o.top.color) < LAYER_SEPARATION && !isTonal(o)
-      ? [
-          W.layerSeparation,
-          () => `The ${name(layer)} and ${name(o.top)} are too close to read as separate layers.`,
-        ]
-      : null;
-  }),
-  term('R13-accent-layer', 'heuristic', 'R13', ['layer', 'top', 'bottom'], (o) => {
-    const layer = o.layer;
-    return layer &&
-      hasRole(layer, 'accent') &&
-      [o.top, o.bottom].some((p) => !isNeutral(p) && !hasRole(p, 'soft-accent'))
-      ? [
-          W.accentLayer,
-          () =>
-            `A statement-colour ${layer.garment.name.toLowerCase()} wants a neutral top and bottom.`,
-        ]
-      : null;
-  }),
+  // A layer too close to the top, unless it is a suit or the outfit is tonal (R4, by its pairs).
+  foldTerm(
+    'R12-layer-separation',
+    'consensus',
+    'R12',
+    {
+      width: 4,
+      bits: (pair, a, b) =>
+        (pair === 'layer-top' && a && deltaL(a.color, b.color) < LAYER_SEPARATION ? R12_CLOSE : 0) |
+        (pair === 'layer-bottom' && a?.garment === b.garment ? R12_SUIT : 0) |
+        (tonalBits(a, b) << R12_TONAL_SHIFT),
+      value: (bits) =>
+        bits & R12_CLOSE && !(bits & R12_SUIT) && !tonalFromBits(bits >> R12_TONAL_SHIFT)
+          ? W.layerSeparation
+          : 0,
+    },
+    (o) =>
+      `The ${o.layer ? name(o.layer) : ''} and ${name(o.top)} are too close to read as separate layers.`,
+  ),
+  foldTerm(
+    'R13-accent-layer',
+    'heuristic',
+    'R13',
+    {
+      width: 1,
+      bits: (pair, a, b) =>
+        Number(
+          pair !== 'top-bottom' &&
+            !!a &&
+            hasRole(a, 'accent') &&
+            !isNeutral(b) &&
+            !hasRole(b, 'soft-accent'),
+        ),
+      value: (bits) => (bits ? W.accentLayer : 0),
+    },
+    (o) =>
+      `A statement-colour ${o.layer?.garment.name.toLowerCase() ?? 'layer'} wants a neutral top and bottom.`,
+  ),
   term(
     'N1-shirt-lighter-than-jacket',
     'consensus',

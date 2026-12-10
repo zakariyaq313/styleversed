@@ -60,15 +60,35 @@ export function garmentPieces(o: ResolvedOutfit): Piece[] {
   return [...(o.layer ? [o.layer] : []), o.top, ...(suit ? [] : [o.bottom]), o.footwear];
 }
 
+/** A pair of clothing pieces in different hue families. */
+export const TONAL_APART = 1;
+/** A pair of clothing pieces at least TONAL_SPAN apart in lightness. */
+export const TONAL_SPANS = 2;
+
+/**
+ * R4 per pair of clothing pieces (a suit counts in both its slots): every pair in one family is
+ * "no pair apart", and the lightest-to-darkest span is the widest pair's. `a` may be a missing
+ * layer.
+ */
+export function tonalBits(a: Piece | null, b: Piece): number {
+  if (!a) return 0;
+  return (
+    (sameHueFamily(a.color, b.color) ? 0 : TONAL_APART) |
+    (deltaL(a.color, b.color) >= TONAL_SPAN ? TONAL_SPANS : 0)
+  );
+}
+
+/** R4 from the OR of the clothing pairs' tonalBits. */
+export const tonalFromBits = (bits: number): boolean => bits === TONAL_SPANS;
+
 /**
  * R4: all clothing in one hue family (all-achromatic counts as one), spanning ΔL ≥ 0.25 from
  * lightest to darkest.
  */
 export function isTonal(o: ResolvedOutfit): boolean {
-  const pieces = clothing(o);
-  const oneFamily = pieces.every((p) => pieces.every((q) => sameHueFamily(p.color, q.color)));
-  const ls = pieces.map((p) => lightness(p.color));
-  return oneFamily && Math.max(...ls) - Math.min(...ls) >= TONAL_SPAN;
+  return tonalFromBits(
+    tonalBits(o.layer, o.top) | tonalBits(o.layer, o.bottom) | tonalBits(o.top, o.bottom),
+  );
 }
 
 /** A colour outside the garment's usual list: less common, or not listed at all (D31). */

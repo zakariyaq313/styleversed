@@ -143,7 +143,13 @@ export interface RankedOutfit {
 ## 7. Pairing engine
 Pure functions, deterministic, no React. The rules, weights, canon, occasions, ranking tests and golden fixtures are specified in `docs/styling-rules.md`.
 1. **Candidates:** for each free slot, take every garment whose formality fits the occasion window and is within one step of every pinned piece (R7). Colours come from `suggestedColors(garment)` (the picker's colours minus `pickOnlyColors`); a pinned piece may be any colour the garment is sold in. The layer can also be "none". A suit fills Bottom too.
-2. **Prune early** (`enumerate.ts`): per-piece rules are settled once per candidate (occasion window, rare and pick-only colours); pairwise gates (formality gap, two accents, too few neutrals, double denim) become pair tables; "all of these garments" rules (vetoes, the high-low canon) become bitmasks. Every other rule declares what it `reads`; rules with the same reads are grouped, evaluated once per distinct combination by the rule's own code, and reused from a table. Groups that read neither the shoes nor a level run once per layer, top and bottom. A differential test checks the result equals the one-by-one evaluation exactly, and a fuzz test checks every `reads` declaration.
+2. **Prune early** (`enumerate.ts`):
+   - Per-piece rules are settled once per candidate (occasion window, rare and pick-only colours).
+   - Pairwise gates (formality gap, two accents, too few neutrals, double denim) and the two-garment vetoes become pair tables. The longer vetoes and the high-low canon become bitmasks, and the business-formal canon a bit per slot (`EveryPiece`).
+   - The three-slot clothing rules (restraint, N10, R3, R6a, R12, R13, three accents, tonal, the white-shirt canon) are folds of their pairs (`Rule.pairFold`). Each is evaluated once per distinct combination of the three pair words; `pairFold.test.ts` checks every fold against the rule's direct definition.
+   - Every other rule declares what it `reads`. Rules with the same reads are grouped, evaluated once per distinct combination by the rule's own code, and reused from a table. Groups that read at most two clothing slots are summed into the pair tables up front. Groups that read the shoes or a level run per outfit, merged while their tables stay small.
+   - The sort is lazy: classes of equal score by a counting sort, each tie-broken when first read.
+   - A differential test checks the result equals the one-by-one evaluation exactly, and a fuzz test checks every `reads` declaration.
 3. **Score:** add the weighted score terms (canon bonus first). Every term records its rule id so the explanation can cite it.
 4. **Rank:** sort by score, then the fixed tie-break (non-tonal first, darker shoe, common before rare, library order). Never a hash.
 5. **Diversify the first screen:** the top pick, then up to 5 alternatives (shown as six cards with the top pick on stage) taken in rank order. Each must differ from every outfit already shown in at least two slots (garment or colour), or carry a different strategy. If fewer than 5 qualify, fill by rank.
@@ -153,7 +159,11 @@ Pure functions, deterministic, no React. The rules, weights, canon, occasions, r
 9. **Conflicts before results:** `conflicts(input)` returns the pieces two or more levels apart from each other, or whose range doesn't reach the event's window (target ± 1), one sentence each, for step 3. One level of give is allowed (decision 2026-12-09). **Empty result** (gates beyond formality): report which gate removed the most candidates, and the choice whose release would restore the most outfits.
 10. **Check:** no enumeration. Evaluate the user's outfit; the verdict lists failing gates and large penalties with their school and source. **Fixes:** for each failing piece, the nearest garment in that slot that fits the event (same colour if it allows it, else its first usual colour, then closest formality midpoint); brown (tobacco, chocolate, espresso, cognac, first available) for black shoes with khaki, stone or sand; plus "both changes" when there are two or more. Each fix is re-checked before it is offered.
 11. **Find needs at least one chosen piece.** With nothing chosen the space is tens of millions of outfits. **Whole outfit:** seed with each canon pair that fits the event (as two pins), rank each seed, merge by score, then diversify.
-12. **Budget:** with one chosen piece (the worst case: 400–630k *valid* outfits at casual, smart casual or Any), ranking takes under 300 ms on a mid-range phone, in the worker. **Not met yet** (session 7, desktop Node): 0.5–0.8 s with a top, bottom or jacket chosen; about 2.5 s with shoes chosen, where every clothing combination is distinct and the clothing rules run once each; 0.1–0.4 s at business levels. Session 7b closes the gap (§13). `enumerate.perf.test.ts` guards against regressions with generous bounds.
+12. **Budget:** with one chosen piece (the worst case: 400–630k *valid* outfits at casual, smart casual or Any), ranking takes under 300 ms on a mid-range phone, in the worker.
+   - **Desktop (session 7b):** 60–90 ms in Chrome and 70–110 ms in Node, about 4× faster than session 7 with a top, bottom or jacket chosen and about 13× faster with shoes chosen.
+   - **Phone proxy** (Chromium at 4× CPU throttling, on the main thread, since throttling doesn't reach workers): 250–290 ms with a top, bottom or jacket chosen; about 350 ms with shoes chosen, where every clothing combination is distinct.
+   - **Not yet confirmed on a real phone.** That needs the worker, so it happens in session 9; next steps if the shoe case misses are in `docs/decisions.md`.
+   - `enumerate.perf.test.ts` guards against regressions (bounds about 5× desktop); `BENCH=1 pnpm exec vitest run enumerate.bench` prints eight cases.
 
 ## 8. Colour, theming and UI
 
@@ -285,9 +295,9 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 6b. Catalogue retail audit applied (D17–D30): pick vs suggest, burgundy formal shirts, Mid Blue and Red, aliases and colour search, plain garment names. ✅ 2026-12-10
 6c. Design v2.1 applied (D31–D34): every colour for pieces you own, silent pairing for your own colour, search that never jumps, the lace-up names, plurals. ✅ 2026-12-10
 7. Enumeration with pairwise pruning; the full ranked list; perf test. ✅ 2026-12-10 (exact against the naive ranking; 4–16× faster than it, short of the budget)
-7b. Speed to budget: express the clothing rules (restraint, N10, R3, R6a, R12, R13, three accents, tonal, the white-shirt canon) as per-piece and per-pair combinators so the clothing stage is tabulated, not run per combination; measure on a real phone through the worker.
+7b. Speed to budget: express the clothing rules (restraint, N10, R3, R6a, R12, R13, three accents, tonal, the white-shirt canon) as per-piece and per-pair combinators so the clothing stage is tabulated, not run per combination; measure on a real phone through the worker. ✅ 2026-12-10 (pair folds, exact by property and differential tests; 4–13× faster; under budget at 4× throttling except chosen shoes, about 350 ms; the real-phone measurement moves to session 9 with the worker)
 8. Diversity selection, paging, swaps, strategies, explanations, empty-result reasons.
-9. URL encode/decode with Zod, the check verdict and fixes, the whole-outfit seeding, the worker wrapper.
+9. URL encode/decode with Zod, the check verdict and fixes, the whole-outfit seeding, the worker wrapper, and the real-phone measurement through it (§7.12).
 10. `deriveTheme` and the contrast invariant suite.
 
 **Phase 3: design (owner, in Claude Design, alongside phase 2):** ✅ approved 2026-12-09. Build from the pages listed in `design-reference/design-handoff.md` (local only); prompts 1–5 in `docs/design-prompts.md` are history.
@@ -321,6 +331,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 - **Gamut mapping:** naive clipping shifts hue; CSS Color 4 reduces chroma at constant L and h; property-tested against a reference implementation.
 - **Contrast against generated surfaces:** solved, not designed: binary search plus an outline guard, with an invariant enforced across the whole combination space.
 - **Deterministic ranking at scale:** exhaustive enumeration in a Web Worker; rules declare what they read, so the enumerator memoises each rule group by exactly those inputs, with pair tables and bitmasks for the rest; a differential test proves it equals the one-by-one evaluation; a fixed visible tie-break packed into integer keys; diversity on the first screen; full reachability by paging.
+- **Rules as pair folds:** a three-piece rule rewritten as a function of the OR of its three pairs' flags ("every pair passes" as "no pair fails", a spread as its widest pair), so 600k outfits cost a few thousand rule evaluations; property-tested against the old direct definitions. Measured, not guessed: a profiler and a benchmark guided each step, and three plausible optimisations were dropped because they measured no faster.
 - **Rules as labelled data:** consensus vs one school vs heuristic, every threshold checked against named pairs, and golden plus ranking tests as the spec.
 - **Research to data:** a sourced catalogue (50 colours, 29 garments) with honest evidence tiers and an excluded-conventions list; retail evidence decides what can be picked, style authorities what is suggested.
 - **The card:** a pure layout model drawn to canvas from OKLCH, because screenshot tools can't read modern CSS colour.
