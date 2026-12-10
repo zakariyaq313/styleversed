@@ -71,9 +71,9 @@ export function isTonal(o: ResolvedOutfit): boolean {
   return oneFamily && Math.max(...ls) - Math.min(...ls) >= TONAL_SPAN;
 }
 
-/** The piece's colour is one of its garment's `rareColors` ("Less common" in the picker). */
+/** A colour outside the garment's usual list: less common, or not listed at all (D31). */
 export const isRare = ({ garment, color }: Piece): boolean =>
-  (garment.rareColors ?? []).includes(color.id as ColorId);
+  !garment.colors.includes(color.id as ColorId);
 
 export interface Range {
   min: number;

@@ -179,6 +179,13 @@ describe('colour and garment terms', () => {
     ).toBe(0);
   });
 
+  it('D31: charge a colour the garment isn’t usually made in like a pick-only one, and as rare', () => {
+    // A green formal shirt: not in any of the dress shirt's lists, but the user may own one
+    const ids = outfit(['dress-shirt', 'sage'], ['wool-trousers', 'charcoal'], ['oxford', 'black']);
+    expect(term(ids, 'pick-only-colour')).toBe(W.pickOnly);
+    expect(term(ids, 'rare-colour')).toBe(W.rarePerPiece);
+  });
+
   it('reward restraint: no accent in the clothing', () => {
     expect(
       term(outfit(shirt('optic-white'), ['chinos', 'stone'], ['derby', 'tobacco']), 'restraint'),

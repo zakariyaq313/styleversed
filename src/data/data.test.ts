@@ -133,6 +133,31 @@ describe('resolveColorName', () => {
     expect(resolveColorName('off white')).toBe('cream');
   });
 
+  it('knows the shop names the design’s search uses, when they mean the same colour (D33)', () => {
+    const shop: Record<string, string> = {
+      bone: 'ecru',
+      oat: 'stone',
+      rose: 'dusty-pink',
+      blush: 'pale-pink',
+      indigo: 'indigo-rinse',
+      'army green': 'olive',
+      cinnamon: 'rust',
+      gold: 'ochre',
+      graphite: 'charcoal',
+      ash: 'light-grey',
+      silver: 'light-grey',
+      jet: 'black',
+      snow: 'optic-white',
+      pearl: 'cream',
+    };
+    for (const [word, id] of Object.entries(shop))
+      expect.soft(resolveColorName(word), word).toBe(id);
+    // Brights the audit deferred (D26) are not quietly renamed to a different colour
+    for (const word of ['royal blue', 'mint', 'emerald']) {
+      expect.soft(resolveColorName(word), word).toBeUndefined();
+    }
+  });
+
   it('returns undefined for unknown names', () => {
     expect(resolveColorName('chartreuse')).toBeUndefined();
     expect(resolveColorName('')).toBeUndefined();
@@ -162,7 +187,9 @@ describe('garment taxonomy', () => {
         .not.toContain(colorId);
     }
     expect(garment.name, 'plain name').toMatch(/^[A-Z]/);
+    expect(garment.name.length, 'plain name fits the design’s field').toBeLessThanOrEqual(21);
     expect(garment.term, 'precise term').toMatch(/^[A-Z]/);
+    expect(garment.plural, 'plural for sentences').toMatch(/s$/);
 
     for (const colorId of all) {
       const color = COLOR_BY_ID.get(colorId);
@@ -181,6 +208,26 @@ describe('garment taxonomy', () => {
     const guided = new Set(pickerColors(garment));
     for (const colorId of garment.peakColors ?? []) {
       expect.soft(guided.has(colorId), `${garment.id} peak → ${colorId}`).toBe(true);
+    }
+  });
+
+  it('names the two formal lace-ups as a pair (owner, 2026-12-10)', () => {
+    expect(GARMENTS.find((g) => g.id === 'oxford')?.name).toBe('Closed formal lace-up');
+    expect(GARMENTS.find((g) => g.id === 'derby')?.name).toBe('Open formal lace-up');
+  });
+
+  it('gives every garment in a confusable group a how-to-tell line (D28)', () => {
+    const groups = [
+      ['dress-shirt', 'ocbd'],
+      ['oxford', 'derby'],
+      ['penny-loafer', 'suede-loafer'],
+      ['chelsea-boot', 'suede-chelsea', 'chukka'],
+      ['suit', 'sport-coat', 'unstructured-blazer'],
+      ['chinos', 'wool-trousers', 'linen-trousers'],
+      ['leather-sneaker', 'canvas-sneaker', 'running-sneaker'],
+    ];
+    for (const id of groups.flat()) {
+      expect.soft(GARMENTS.find((g) => g.id === id)?.tell, id).toMatch(/\.$/);
     }
   });
 
