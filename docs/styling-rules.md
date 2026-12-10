@@ -168,7 +168,7 @@ Derek Guy is for it; Permanent Style 2025 *(excerpt)* argues the reverse works t
 
 ## N5 · Grey is the universal odd trouser: Consensus, with a conflict
 Permanent Style ranks mid grey, light grey and charcoal first *(excerpt)*; an older Permanent Style ranking put cream first. Flusser sides with grey: the medium-grey trouser is "the blue blazer of odd dress slacks", the companion for any sport coat, with tan as the first alternative (pp. 113–114).
-**Engine:** a versatility bonus for grey bottoms under a non-grey odd jacket. Cream gets half of it.
+**Engine:** a versatility bonus for grey bottoms under a non-grey odd jacket. Cream and khaki each get half of it: cream after the older Permanent Style ranking, khaki as Flusser's tan (owner decision 2026-12-10).
 
 ## N6 · No tan or light shoes with dark tailoring: Consensus
 "Tan shoes look cheap with dark suits" (Permanent Style); "tan should be avoided at all costs" with a navy suit (MR PORTER *(excerpt)*); Derek Guy; Flusser p. 190 (light tan "not considered appropriate" with a dark blue suit, after *Apparel Arts*).
@@ -315,7 +315,7 @@ Implemented in `src/engine/score.ts` (`WEIGHTS`). Tuned against the golden fixtu
 | N3 odd jacket matching its trousers | −4 (consensus; outweighs the canon a navy-on-navy outfit would otherwise collect) |
 | R13 accent layer | −2 |
 | N4 dark over light | +0.5 |
-| N5 grey odd trouser | +1 (cream +0.5) |
+| N5 grey odd trouser | +1 (cream or khaki +0.5) |
 | N7 English: brown with charcoal or navy | −2 |
 | N7 Continental: black with navy at level 5 | −0.5 |
 | Contested pairing (D10) | −2 (black shoes at smart casual −1) |

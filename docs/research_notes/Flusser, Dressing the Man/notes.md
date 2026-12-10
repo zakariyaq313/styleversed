@@ -37,13 +37,13 @@ The first idea is personalisation, which v1 deliberately leaves out. The second 
 | N9 temperature and formality | Dark trousers read dressier; tan trousers sit a step below grey (pp. 110, 114, 260). | Confirms the dark half of N9. Noted in the body; the heading's label is unchanged. |
 | "No brown in town" | "The old British saw"; the dark brown suit is "every bit as dressy as the navy" (pp. 96–97). | Confirms it is dated. Cited in the excluded list. |
 
-Nothing in these chapters contradicts a rule outright; the one tension is N7's navy-with-black penalty. No threshold, weight or evidence tier changes. The only change users see is the check verdict's source lines: Flusser is now named for light shoes with dark tailoring (N6), black shoes with chinos (R10), light browns at business level (R7), the odd jacket matching its trousers (N3) and the grey odd trouser (N5), and no longer for the shirt lighter than the jacket (N1).
+Nothing in these chapters contradicts a rule outright; the one tension is N7's navy-with-black penalty. No threshold or evidence tier changes, and the only scoring change is candidate 2 below, which the owner adopted. Otherwise the change users see is the check verdict's source lines: Flusser is now named for light shoes with dark tailoring (N6), black shoes with chinos (R10), light browns at business level (R7), the odd jacket matching its trousers (N3) and the grey odd trouser (N5), and no longer for the shirt lighter than the jacket (N1).
 
-## Candidates, not adopted (each needs the owner's decision)
+## Candidates (the owner adopted 2; 1, 3 and 4 are not adopted, and 4 stays on the stretch list)
 
 Each would change the catalogue or the ranking, so each would go through the golden fixtures and ranking tests.
 1. **Dark brown suits at business formal.** Flusser rates the dark brown suit as dressy as navy (p. 97). Today chocolate and espresso suits are rare colours that stop at level 4. Other sources keep business formal to navy and grey, so this would be one school.
-2. **Tan as the second odd trouser.** N5 gives cream half of grey's versatility bonus. Flusser puts tan there instead (p. 114), and an older Permanent Style ranking put cream first. Either way it's a small weight.
+2. **Tan as the second odd trouser. Adopted (owner, 2026-12-10).** N5 gave cream half of grey's versatility bonus; Flusser puts tan there (p. 114). Khaki, the library's tan trouser colour, now gets the same half bonus as cream. Every golden fixture and ranking test still passes.
 3. **Two of three separates in one colour family** (p. 259). He offers it as a "rule of thumb" for a modern look. It would be a new score term.
 4. **Yellow and gold shirts.** He calls them "highly desirable but… underrated", with any suit "from the browns through the grays to navy" (p. 138). This supports adding pale yellow (D15, stretch).
 5. **Medium blue flatters more faces than white** (p. 138). This is about the wearer's complexion, which v1 leaves out.

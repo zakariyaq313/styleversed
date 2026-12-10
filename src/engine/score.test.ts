@@ -417,7 +417,10 @@ describe('layer terms', () => {
       );
     expect(term(coat('navy', 'mid-grey'), 'N4-dark-over-light')).toBe(W.darkOverLight);
     expect(term(coat('navy', 'mid-grey'), 'N5-grey-odd-trouser')).toBe(W.greyOddTrouser);
-    expect(term(coat('navy', 'cream'), 'N5-grey-odd-trouser')).toBe(W.creamOddTrouser);
+    expect(term(coat('navy', 'cream'), 'N5-grey-odd-trouser')).toBe(W.secondOddTrouser);
+    // Flusser's first alternative to grey is tan (p. 114): khaki in the library.
+    expect(term(coat('navy', 'khaki'), 'N5-grey-odd-trouser')).toBe(W.secondOddTrouser);
+    expect(term(coat('navy', 'stone'), 'N5-grey-odd-trouser')).toBe(0);
     expect(term(coat('mid-grey', 'charcoal'), 'N5-grey-odd-trouser')).toBe(0);
   });
 });

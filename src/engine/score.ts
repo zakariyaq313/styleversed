@@ -76,7 +76,7 @@ export const WEIGHTS = {
   accentLayer: -2,
   darkOverLight: 0.5,
   greyOddTrouser: 1,
-  creamOddTrouser: 0.5,
+  secondOddTrouser: 0.5,
   englishBrown: -2,
   continentalNavyBlack: -0.5,
   contested: -2,
@@ -679,8 +679,11 @@ const TERMS: readonly Term[] = [
     if (is(o.bottom, GREYS)) {
       return [W.greyOddTrouser, 'Grey trousers go with almost any odd jacket.'];
     }
-    return is(o.bottom, ['cream'])
-      ? [W.creamOddTrouser, 'Cream trousers go with most odd jackets.']
+    // The runners-up: cream (an older Permanent Style ranking) and tan, i.e. khaki (Flusser p. 114).
+    if (is(o.bottom, ['cream']))
+      return [W.secondOddTrouser, 'Cream trousers go with most odd jackets.'];
+    return is(o.bottom, ['khaki'])
+      ? [W.secondOddTrouser, 'Khaki trousers go with most odd jackets.']
       : null;
   }),
   term('N7-english-brown', 'one-school', 'N7', ['bottom', 'footwear'], (o, { ctx }) =>
