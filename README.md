@@ -12,3 +12,5 @@ pnpm install
 pnpm dev       # http://localhost:5173/styleversed/
 pnpm check     # typecheck, lint, format, unit tests, e2e + axe
 ```
+
+© 2026 Zakariya Qureshi. All rights reserved.

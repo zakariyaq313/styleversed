@@ -186,6 +186,7 @@ A link that can't be read opens the start and says so; it never crashes. Old col
 ## 9. How the project is run
 
 - **Roles.** The owner sets direction, makes the product and design calls, and merges. Claude (the AI coding agent) writes the code, on one branch per session, and opens a pull request. Every pull request gets a code review before it is handed over. CI must pass, and `main` only changes through merged pull requests.
+- **Private for now.** The repo is private during development (11 Dec), so nothing deploys: the deploy steps wait for a repository variable, `DEPLOY_PAGES`. Hosting for launch is still open.
 - **Decisions.** Every decision that changes the spec is logged with its reason in `docs/decisions.md`.
 - **Research.** The styling rules come from researched sources. Each rule is labelled by evidence tier, and rules are never invented.
 
@@ -284,6 +285,9 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - Why hues are averaged as angles (as points on a circle), not as plain numbers.
   - Why the page nudge scans its band instead of binary-searching it: the count of pieces that disappear doesn't move in one direction.
   - Why tokens are rounded before they are measured: the test checks what the browser is given.
+
+**Repo made private (11 Dec).**
+- *Owner's call:* StyleVersed may earn on its own, so the know-how in the repo stays private until he decides otherwise. No paid plan for now: deploys are paused instead, and the live site is offline. He's open to a free or cheap backend later.
 
 **Still to come:**
 - 13–14: the results screen, editor and check screen.
