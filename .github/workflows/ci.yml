@@ -37,15 +37,17 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+      # Deploys are off while the repo is private (GitHub Pages needs a paid plan for private repos).
+      # Set the repository variable DEPLOY_PAGES to true to turn them back on.
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: vars.DEPLOY_PAGES == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           path: dist
 
   deploy:
     name: Deploy to GitHub Pages
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: vars.DEPLOY_PAGES == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write

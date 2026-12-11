@@ -275,3 +275,11 @@ The owner provided the book. Six chapters were read (colour, suit, odd jackets a
 - **Block outlines are solved for both grounds a block appears on:** the figure panel (the design's Final tokens board measures blocks there) and the page (chips in the editor and the picker).
 - **Text on the accent falls back to pure white or black.** The invariant's property test over visitors' own colours (D32) found an outfit whose most chromatic colour was a mid grey (L ≈ 0.56): the best of the design's four candidates reached 4.48:1. One of pure white and pure black always reaches about 4.58:1, so it is used when no candidate reaches 4.5:1. No library colour triggers it.
 - **Coverage:** every library colour alone in every slot and every top-and-bottom pair, exhaustively; the golden outfits; 400 random whole outfits with suits; 300 random outfits with own colours. A one-off hunt of 5,000 outfits with an own colour in every slot, over the full lightness range, found nothing further. The suite was checked by planting lowered targets, which it caught.
+
+**2026-12-11 · The repo is private during development; deploys are paused.**
+The owner made the repository private. StyleVersed began as a portfolio piece, but it may earn on its own, and the repo holds the know-how a copier would want: the research, the rules with their sources, the decisions and the plan. The live site only ever exposes the built, minified bundle (no source maps are published). On GitHub's free plan a private repo can't use GitHub Pages and its rulesets aren't enforced, and the owner chose not to pay for GitHub Pro while nobody uses the deployed site. So:
+- The deploy steps in CI run only when the repository variable `DEPLOY_PAGES` is `true`; the checks still run on every PR and every push to `main` (about three minutes a run, well inside the free plan's 2,000 minutes a month).
+- The live site and the published Storybook go offline, which also stops Storybook's foundations pages from explaining the theme derivation publicly.
+- The rule that `main` changes only through merged pull requests now holds by practice.
+- The README carries an all-rights-reserved notice.
+- Hosting for launch and a possible free or cheap backend are open decisions (CLAUDE.md §15). For interviews, the plan is a public case study plus read access to the repo on request.
