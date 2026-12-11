@@ -64,6 +64,19 @@ This is built from scratch (`color/`), because it is part of what the project de
 - **Gamut mapping.** Some OKLCH colours can't be shown on a normal screen. Simply clipping them shifts the hue, so a blue turns purple. The CSS Color 4 method lowers the colour's intensity (chroma) at the same lightness and hue until it fits. It is property-tested against a reference library over 10,000 random colours.
 - **Contrast** uses the WCAG 2.x formula on the colour actually shown. It is never estimated from lightness alone.
 
+### The theme from the outfit (`theme/deriveTheme.ts`)
+
+There is no brand colour. Every colour on the page is worked out from what is being worn, so the outfit stays the most colourful thing on screen. `deriveTheme(items, mode)` takes the outfit's coloured blocks and returns every colour role for light or dark mode:
+1. **The outfit hue.** An average of the pieces' hues, taken around the colour circle (350° and 10° average to 0°, not 180°). Bigger, more colourful pieces count for more; near-greys have no real hue and don't count.
+2. **The page.** A very pale (or, in dark mode, very dark) tint of that hue. If two or more pieces would almost disappear into it, the page's lightness shifts a little within a narrow band to set them apart. Cards sit slightly lighter. The figure's stage is the inverse: dark on a light page, pale on a dark one.
+3. **Text, borders, the accent.** Each is *solved*, not picked: a binary search on lightness finds the value nearest the page that still reaches its contrast target (7.1:1 for body text, 4.7:1 for muted text, 3.1:1 for borders and the accent). The accent is the outfit's most colourful piece, moved in lightness only if it is too close to the page.
+4. **Outlines.** A piece that still blends into its background (a charcoal jacket on the dark stage) gets a thin outline in its own hue, solved to 3:1.
+5. **Caching.** `themeFor` derives both modes once per outfit, so switching mode costs nothing.
+
+Before any piece is chosen, the theme comes from a neutral grey; that result is exactly what `tokens.css` ships, and a test keeps the two in step.
+
+**The contrast invariant** is the guarantee behind it: whatever the outfit, in both modes, text reaches 4.5:1 and controls and garment blocks 3:1 on whatever they sit on. It is tested over every library colour alone, every pair of library colours, the golden outfits, random whole outfits, and random colours of the visitor's own (since "Can't find your colour?" accepts any colour). Testing it that way found one real gap: see the session 10 log.
+
 ## 5. The engine
 
 ### One outfit's path through the rules
@@ -127,7 +140,7 @@ The engine runs in a **Web Worker**, a background thread, so the page never free
 - `ConflictAlert` flags pieces that can't go together, with the reason.
 - `Sheet` is the bottom sheet used on phones.
 
-**Design tokens.** Colours, type and spacing are CSS custom properties in `styles/tokens.css`. The first-load colours are checked by tests against their contrast targets. From session 10, the token values are generated from the outfit.
+**Design tokens.** Colours, type and spacing are CSS custom properties in `styles/tokens.css`. The first-load colours are checked by tests against their contrast targets. `deriveTheme` (session 10) generates the values from the outfit; session 15 writes them to the page.
 
 **Storybook** is the design-system documentation: the foundations (token roles, type scale, focus ring, colour library, accessibility) and every component state. Axe, an automated accessibility checker, runs on every story in light and dark mode.
 
@@ -166,6 +179,7 @@ A link that can't be read opens the start and says so; it never crashes. Old col
 - **Property tests** (fast-check) state a rule and try thousands of random inputs. For example: "every link decodes back to what was encoded", or "every fix re-checks clean".
 - **Golden fixtures and ranking tests** come from the styling rules. They are the spec for the scoring weights, so a weight changes only if these still pass.
 - **A differential test:** the fast ranking must equal the slow one exactly.
+- **The contrast invariant:** every generated theme is measured with the exact contrast maths across thousands of outfits (section 4). A test that can't fail proves nothing, so it was checked by planting lowered targets and watching it catch them.
 - **Browser tests** (Playwright) cover the real flows, with axe on each state and on every Storybook story.
 - `pnpm check` runs everything CI runs; nothing merges unless it passes.
 
@@ -262,8 +276,16 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Owner's calls:* he provided the book, so the rules now rest on a primary source where they had a second-hand summary. Of four changes the book suggested, he adopted one (khaki ranks next to cream as a versatile trouser) and kept dark brown suits, a new colour-family rule and pale yellow shirts out of v1.
 - *Worth understanding:* why a source confirming a rule doesn't change its weight (weights change only through the golden and ranking tests), and why complexion advice, the book's main colour theory, stays out of v1.
 
+**Session 10 (11 Dec): the theme from the outfit.**
+- *Built:* `deriveTheme`, rebuilt test-first from the approved design's own theme code, and the contrast invariant suite. With no pieces chosen it reproduces `tokens.css` exactly.
+- *Found by the tests:* with a visitor's own mid grey as the most colourful piece, none of the design's four candidates for text on the accent reached 4.5:1 (best 4.48). Pure white or pure black is now the fallback; one of them always reaches about 4.58:1 against any colour. Library colours never triggered it.
+- *Worth understanding:*
+  - Solving a colour by binary search, against the harder of two backgrounds.
+  - Why hues are averaged as angles (as points on a circle), not as plain numbers.
+  - Why the page nudge scans its band instead of binary-searching it: the count of pieces that disappear doesn't move in one direction.
+  - Why tokens are rounded before they are measured: the test checks what the browser is given.
+
 **Still to come:**
-- 10: the theme from the outfit.
 - 13–14: the results screen, editor and check screen.
 - 15: theme transitions and dark mode.
 - 16–17: the outfit card and sharing.

@@ -37,7 +37,9 @@ describe('blockGuard', () => {
           expect(guard, color.id).not.toBeNull();
           if (!guard) continue;
           expect(contrastRatio(guard, ground), color.id).toBeGreaterThanOrEqual(3);
-          if (color.oklch[1] >= 0.02) expect(guard[2]).toBe(color.oklch[2]);
+          // In its own hue, to the tenth of a degree a token is written with.
+          if (color.oklch[1] >= 0.02)
+            expect(Math.abs(guard[2] - color.oklch[2])).toBeLessThan(0.06);
         }
       }
     }

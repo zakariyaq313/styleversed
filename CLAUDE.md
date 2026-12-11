@@ -181,12 +181,13 @@ Goals: the outfit is the most chromatic thing on screen; text ≥ 4.5:1; outfit 
 1. **Outfit hue:** the circular mean of the hues, weighted by `areaWeight × chroma`, ignoring C < 0.02.
 2. **Surface:**
    - Light mode L 0.95, dark mode L 0.20; `C = min(0.015, avgC × 0.15)`, at the outfit hue.
-   - If two or more blocks fall below 3:1, nudge L within its band (light 0.92–0.97, dark 0.17–0.24) by binary search.
-   - **Raised surface:** L + 0.035 (light) or + 0.05 (dark). **Figure panel:** inverted against the page (L 0.915 on dark, 0.255 on light; C ≤ 0.012).
+   - If two or more blocks fall below 3:1, nudge L within its band (light 0.92–0.97, dark 0.17–0.24): scan the band in 40 steps for the fewest blocks under 3:1, nearest the usual L on a tie (the count isn't monotonic, so a binary search could miss).
+   - **Raised surface:** L + 0.035 (light) or + 0.05 (dark). **Figure panel:** inverted against the page (L 0.915 on dark, 0.255 on light; C = min(0.012, 1.2 × surface C + 0.004)).
+   - Every token is gamut-mapped and rounded as written (L and C to 3 places, H to 1) before anything is measured against it.
    - **Before any piece is chosen:** derive from a neutral grey, `[0.62, 0, 0]`.
-3. **Block outline guard:** any block still below 3:1 gets a 1.5 px outline in its own hue, with L solved to reach ≥ 3:1 against the surface.
+3. **Block outline guard:** any block still below 3:1 gets a 1.5 px outline in its own hue (C 0.02–0.06), with L solved to reach 3.1:1. Solved separately for the figure panel and for the page (the harder of surface and raised).
 4. **Text:** same hue, C ≈ 0.02, L solved by binary search for ≥ 4.5:1 (aim for 7:1 on body copy). `textMuted` must also reach ≥ 4.5:1.
-5. **Accent:** the most chromatic garment colour, gamut-mapped, with L solved for ≥ 3:1 (controls). `accentText` is solved for ≥ 4.5:1.
+5. **Accent:** the most chromatic garment colour, gamut-mapped, with L solved for ≥ 3:1 (controls). `accentText` is solved for ≥ 4.5:1. `onAccent` is whichever of surface, text, near-white and near-black contrasts most with the accent; if none reaches 4.5:1 (a mid-grey accent), pure white or black, one of which always does.
    **Focus ring:** two 2 px rings, near-white `[0.99, 0.005, hue]` and near-black `[0.16, 0.01, hue]`, the tone nearer the surface inside.
    The prototype's implementation is `design-reference/source/theme.js`; rebuild it test-first here.
 6. **Cache:** both modes, per outfit key.
@@ -197,7 +198,7 @@ Goals: the outfit is the most chromatic thing on screen; text ≥ 4.5:1; outfit 
 
 The token *roles* are fixed by the approved design; the derivation above produces their values.
 
-**Invariant test:** for every library colour combination the engine can produce, in both modes, text is ≥ 4.5 and blocks are ≥ 3, measured with the exact maths.
+**Invariant test** (`deriveTheme.invariant.test.ts`): in both modes, every role meets its floor on its grounds, every block reaches 3:1 on the panel and the page or has an outline that does, and the focus ring shows on the page and on every block. Exhaustive over single library colours and every top-and-bottom pair; property-tested over whole library outfits (suits included) and over colours of the visitor's own.
 
 ### 8.3 The outfit figure (`OutfitView`)
 A stylised figure built from flat colour blocks in a fixed-ratio box (no layout shift). It has a top block, an optional layer framing it, a bottom split into legs, and footwear. The layer is told apart by shape, never by altering its colour. A suit draws its layer and bottom in the same colour. The figure carries no captions (cut as repetition); every piece is named in the editor beside its chip, and the figure has an accessible name listing the pieces, so **colour is never the only cue**. The exact shapes come from the approved design. The component reads a `ResolvedOutfit` and nothing else.
@@ -303,7 +304,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 7b. Speed to budget: express the clothing rules (restraint, N10, R3, R6a, R12, R13, three accents, tonal, the white-shirt canon) as per-piece and per-pair combinators so the clothing stage is tabulated, not run per combination; measure on a real phone through the worker. ✅ 2026-12-10 (pair folds, exact by property and differential tests; 4–13× faster; under budget at 4× throttling except chosen shoes, about 350 ms; the real-phone measurement moves to session 9 with the worker)
 8. Diversity selection, paging, swaps, strategies, explanations, empty-result reasons. ✅ 2026-12-10 (strategy order: specific names first; swap lists proven equal to the filtered full ranking; every rank reachable by paging, filtered or not)
 9. URL encode/decode with Zod, the check verdict and fixes, the whole-outfit seeding, the worker wrapper, and the real-phone measurement through it (§7.12). ✅ 2026-12-10 (links round-trip by property test; fixes re-check by property test; whole outfits one seed per canon pair; the worker and `bench.html`; on the owner's phone 31–87 ms typical, 182 ms at worst on the very first request).
-10. `deriveTheme` and the contrast invariant suite.
+10. `deriveTheme` and the contrast invariant suite. ✅ 2026-12-11 (reproduces the first-load `tokens.css`; the suite found a mid-grey accent with no text colour at 4.5:1, fixed with a white-or-black fallback)
 
 **Phase 3: design (owner, in Claude Design, alongside phase 2):** ✅ approved 2026-12-09. Build from the pages listed in `design-reference/design-handoff.md` (local only); prompts 1–5 in `docs/design-prompts.md` are history.
 
