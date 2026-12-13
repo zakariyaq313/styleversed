@@ -21,6 +21,8 @@ export const SOURCES: Readonly<Record<string, readonly string[]>> = {
   'veto:suit-with-leather-sneaker': [GG],
   'veto:oxford-with-jeans': [],
   'veto:oxford-with-shorts': [],
+  'veto:derby-with-shorts': ['Real Men Real Style'],
+  'veto:shorts-with-tailored-jacket': ['Art of Manliness', 'Dappered'],
   'veto:overcoat-over-athleisure': [],
   'veto:three-way-spread': [],
   'two-accents': [...R1, ...R6.filter((n) => !R1.includes(n))],

@@ -114,6 +114,12 @@ const isSuit = (o: ResolvedOutfit): boolean => !!o.layer && o.layer.garment === 
 /** A tailored jacket that isn't half of a suit. */
 const oddJacket = (o: ResolvedOutfit): Piece | null =>
   o.layer && hasTag(o.layer, 'tailored-jacket') && !isSuit(o) ? o.layer : null;
+/**
+ * Rules that name trousers mean trousers: shorts and joggers are bottoms, not trousers
+ * (owner decision 2026-12-13). A suit's bottom half counts.
+ */
+const NOT_TROUSERS: readonly string[] = ['shorts', 'sweatpants'];
+const trousers = (p: Piece): boolean => !NOT_TROUSERS.includes(p.garment.id);
 const dressShoe = (o: ResolvedOutfit, ids: readonly ColorId[]): boolean =>
   hasTag(o.footwear, 'dress-shoe') && is(o.footwear, ids);
 /** Each clothing garment once (a suit once). */
@@ -183,7 +189,7 @@ const CANON_DEFS: readonly CanonDef[] = [
     id: 'navy-jacket-with-grey-trousers',
     label: 'a navy jacket with grey trousers',
     reads: ['layer', 'bottom'],
-    test: (o) => is(oddJacket(o), ['navy']) && is(o.bottom, GREYS),
+    test: (o) => is(oddJacket(o), ['navy']) && trousers(o.bottom) && is(o.bottom, GREYS),
   },
   // The shirt is in two pairs (with the layer, with the bottom); either can bring the tailoring.
   foldCanon(
@@ -230,7 +236,9 @@ const CANON_DEFS: readonly CanonDef[] = [
     label: 'light trousers with tan or mid-brown shoes',
     reads: ['bottom', 'footwear'],
     test: (o) =>
-      is(o.bottom, ['khaki', 'stone', 'sand']) && dressShoe(o, ['tan', 'cognac', 'tobacco']),
+      trousers(o.bottom) &&
+      is(o.bottom, ['khaki', 'stone', 'sand']) &&
+      dressShoe(o, ['tan', 'cognac', 'tobacco']),
   },
   {
     id: 'dark-jeans-with-loafers-or-white-sneakers',
@@ -675,7 +683,7 @@ const TERMS: readonly Term[] = [
   }),
   term('N5-grey-odd-trouser', 'consensus', 'N5', ['layer', 'bottom'], (o) => {
     const jacket = oddJacket(o);
-    if (!jacket || is(jacket, GREYS)) return null;
+    if (!jacket || is(jacket, GREYS) || !trousers(o.bottom)) return null;
     if (is(o.bottom, GREYS)) {
       return [W.greyOddTrouser, 'Grey trousers go with almost any odd jacket.'];
     }

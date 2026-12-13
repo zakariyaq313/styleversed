@@ -62,6 +62,42 @@ describe('score terms', () => {
   });
 });
 
+describe('trousers mean trousers (owner decision 2026-12-13)', () => {
+  const blazer: PieceIds = ['sport-coat', 'navy'];
+  const shirt: PieceIds = ['ocbd', 'optic-white'];
+  const loafers: PieceIds = ['derby', 'tobacco'];
+
+  it('gives light trousers with mid-brown shoes to chinos, not to shorts', () => {
+    expect(canon(outfit(shirt, ['chinos', 'khaki'], loafers))).toContain(
+      'light-trousers-with-mid-brown-shoes',
+    );
+    expect(canon(outfit(shirt, ['shorts', 'khaki'], loafers))).not.toContain(
+      'light-trousers-with-mid-brown-shoes',
+    );
+  });
+
+  it('gives a navy jacket with grey trousers to trousers, not to shorts', () => {
+    expect(canon(outfit(shirt, ['wool-trousers', 'mid-grey'], loafers, blazer))).toContain(
+      'navy-jacket-with-grey-trousers',
+    );
+    expect(canon(outfit(shirt, ['shorts', 'mid-grey'], loafers, blazer))).not.toContain(
+      'navy-jacket-with-grey-trousers',
+    );
+  });
+
+  it('gives N5’s odd-trouser bonus to trousers, not to shorts', () => {
+    expect(term(outfit(shirt, ['chinos', 'khaki'], loafers, blazer), 'N5-grey-odd-trouser')).toBe(
+      W.secondOddTrouser,
+    );
+    expect(term(outfit(shirt, ['shorts', 'khaki'], loafers, blazer), 'N5-grey-odd-trouser')).toBe(
+      0,
+    );
+    expect(
+      term(outfit(shirt, ['shorts', 'mid-grey'], loafers, blazer), 'N5-grey-odd-trouser'),
+    ).toBe(0);
+  });
+});
+
 describe('canon', () => {
   const suit = (colour: string, shoe: string): OutfitIds => ({
     layer: ['suit', colour],
