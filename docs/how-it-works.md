@@ -139,16 +139,19 @@ The engine runs in a **Web Worker**, a background thread, so the page never free
 - `PiecesStep` holds a `PieceRow` per slot. Each row has a `GarmentCombobox` (plain name plus precise term) and a `ColorPicker` (search, usual colours, less common ones, "Can't find your colour?").
 - `ConflictAlert` flags pieces that can't go together, with the reason.
 - `Sheet` is the bottom sheet used on phones.
+- `Toast` confirms a change, with Undo where it can be undone, such as "Wear separate trousers". It stays until dismissed.
 
 **The results screen** (session 13) shows the find and whole-outfit results:
 - `ResultsScreen` asks the engine worker for the ranking, holds which outfit is on stage, and lays the parts out: stage and cards on the left, the editor on the right; on phones, one column.
 - `OutfitView` draws an outfit as the design's colour-block figure: twelve flat shapes on a 240 × 400 grid, scaled to any height. A suit's jacket and trousers share one colour; the jacket is told apart by its shape. A piece too close in colour to the panel behind it gets a thin outline in its own hue. Its accessible name lists the pieces, so colour is never the only cue. Every outfit on screen goes through it, so garment photos can replace the blocks in one place (session 13b).
 - `ResultStage` is the outfit on stage: its figure, rank line ("BEST MATCH · 01 OF 214"), name, reason, the Classic seal and rule tags.
 - `Alternatives` are the first screen's six outfits as cards; a sideways rail on phones.
-- `ResultEditor` ("Your choices") holds the event, which re-ranks in place when changed, and every piece as yours or suggested. Change on one of yours goes back to step 3 with that piece's colour picker open.
+- `ResultEditor` ("Your choices") holds the event, which re-ranks in place when changed, and every piece as yours or suggested. Change on one of yours goes back to step 3 with that piece's colour picker open. Swap on a suggested piece (Add, for no jacket) opens its `SwapList`: the best five options with everything else held, then Show all. A dropdown on wider screens, a bottom sheet on phones. A pick goes on stage with the engine's own explanation, and the rank line says "WITH YOUR SWAP". Under the pieces, Style options holds the shoe school and temperature matching; changing either re-ranks in place.
 - `SeeAll` is every outfit that fits, twenty at a time, filtered by contrast. It's a native modal `<dialog>`, so focus stays inside it, Escape closes it and focus returns to the button that opened it.
 
-What the screen says is worked out in `state/results.ts`, pure functions tested without a browser: the ranking request built from the answers, the card names (only the pieces that differ between cards), the editor rows, the counts and the announcement read out when a result arrives.
+**The check result** (session 14) is `CheckScreen`, built from the same parts. The stage shows a verdict ("Two things to look at") and a list of what was checked: the colours first, as a pass, then each issue with its source. Fix cards sit where the alternatives would. A fix changes your pieces and the outfit is re-checked at once; "Back to what you had" undoes it. The editor is "Your outfit": every piece is yours, and Add on No jacket goes back to step 3.
+
+What the screen says is worked out in `state/results.ts`, pure functions tested without a browser: the ranking request built from the answers, the card names (only the pieces that differ between cards), the editor rows, the swap lists, the check verdict's words and fix cards, the counts and the announcement read out when a result arrives.
 
 **The worker starts early.** The app creates the engine worker at step 2 and sends it one small ranking, so loading and compiling the engine happens while you choose your pieces, not after you press Show outfits.
 
@@ -313,9 +316,20 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - Why the cards' text is the accessible name, and why the figure inside a card is hidden from screen readers (the card already names the pieces).
   - How a tie in score is broken by a fixed order, and why two outfits tying exactly is a sign that a rule can't see a difference that matters.
 
+**Session 14 (13 Dec): swaps, Style options, suit release and the check result.**
+- *Built:* Swap and Add on every suggested piece, with the best five and Show all (a dropdown, a sheet on phones); Style options, which re-rank in place and survive Start over; the Undo toast after "Wear separate trousers"; and the check result, with its verdict, checks with sources, fixes that re-check at once and the way back. Browser tests cover each flow with axe, and every new state has stories.
+- *Owner's calls:* the photo figure (13b) waits for the decision on what stays private, since it carries the colouring method; session 14 came first.
+- *Found on screen:* the results page was 96 px narrower than the design at full width. The design's maximum width is the content alone; it had been counted with the gutters.
+- *Found in the engine:* with two pieces outside the event, the check offers a fix for one and calls it a formality fix, though the other still breaks the rule. Logged for a later session.
+- *Worth understanding:*
+  - Why a listbox of options uses a "roving" tab stop: Tab enters and leaves the list in one step, and the arrow keys move inside it.
+  - Why a toast with Undo has no timer (WCAG 2.2.1, Timing Adjustable), and why on phones it is lifted above the sticky footer (2.4.11, Focus Not Obscured).
+  - Why a fix changes the answers themselves, not a copy on screen: everything else (the editor, Change, links later) then follows without special cases.
+  - Why the verdict's wording depends on what the fixes actually clear: a sentence that is true for the design's sample can be false for a real outfit.
+
 **Still to come:**
 - 13b: the photo figure.
-- 14: swaps, Style options, the check screen, and "Nothing fits" once designed.
+- 14b: "Nothing fits", once designed.
 - 15: theme transitions and dark mode.
 - 16–17: the outfit card and sharing.
 - 18: the Lookbook.

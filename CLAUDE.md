@@ -254,7 +254,7 @@ The repo's design documentation is Storybook, not the design export.
   - `p`: the pin bitmask in hex, i.e. what the user chose. Slot *i* in `SLOTS` order uses bit 2*i* for its garment and bit 2*i*+1 for its colour; `0c` means the top's garment and colour were chosen.
   - A link with no `o` reopens on the step it describes. On step 3 it carries the pieces chosen so far in `c`, a colour only where one was chosen: `c=top:ocbd.optic-white~footwear:derby`.
   - A query with none of these keys (a tracking tag on a visit) is a fresh start, not a broken link.
-  - `sh`: the shoe school (`c`/`e`).
+  - `sh`: the shoe school (`c`/`e`), read from and decoded into `Answers.style`.
   - `tm=1`: Temperature-matched is on.
   - A suit is written once, on the layer: `layer:suit.navy`.
   - `layer:none` is valid.
@@ -314,7 +314,8 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 12. The three steps: path, events, pieces with the garment combobox and swatch picker (search, more colours, your own colour), and step-3 conflicts (`conflicts(input)`, moved here from session 9). ✅ 2026-12-10 (flows, combobox and picker keyboard paths and axe covered in `tests/e2e/steps.spec.ts`; Continue on the last step waits for session 13)
 13. `OutfitView`, the result layout (stage, alternatives, See all) and the editor. Start the engine worker by step 2 and warm it with one small ranking, so the first real request isn't a cold one (§7.12). ✅ 2026-12-13 (find and whole-outfit results with rule tags and the Classic seal; the event re-ranks in place; Change returns to step 3 with that piece's picker open; axe clean on every state and story. "Nothing fits" waits for its design)
 13b. The photo figure: garment photos in `OutfitView`, behind the same interface.
-14. Swaps, Style options, the check result with fixes, suit release with Undo, and the "Nothing fits" screen once designed.
+14. Swaps, Style options, the check result with fixes, suit release with Undo. ✅ 2026-12-13 (swap lists, best five then all, as a dropdown or a phone sheet; Style options re-rank in place and survive Start over; the check verdict with sourced checks and fixes that re-check at once; the Undo toast lifted above the phones' sticky footer; axe clean on every state and story)
+14b. The "Nothing fits" screen, once designed.
 15. Theme apply, `@property` transitions, dark mode, screenshot review loop.
 16. Outfit card: layout, canvas renderer, font loading, tests.
 17. Share: copy link, download card, Web Share on phones.
