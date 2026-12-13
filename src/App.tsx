@@ -1,9 +1,17 @@
-import { useId, useReducer } from 'react';
-import { answersReducer, INITIAL_ANSWERS, stepView, type StepId } from './state/answers.ts';
+import { useEffect, useId, useReducer, useState } from 'react';
+import {
+  answersReducer,
+  INITIAL_ANSWERS,
+  stepView,
+  type PieceSlot,
+  type StepId,
+} from './state/answers.ts';
 import { AppShell } from './ui/AppShell/AppShell.tsx';
 import { EventStep } from './ui/EventStep/EventStep.tsx';
 import { PathStep } from './ui/PathStep/PathStep.tsx';
 import { PiecesStep } from './ui/PiecesStep/PiecesStep.tsx';
+import { engineClient } from './ui/engine.ts';
+import { ResultsScreen } from './ui/ResultsScreen/ResultsScreen.tsx';
 import { StepShell } from './ui/StepShell/StepShell.tsx';
 import { useColorMode } from './ui/useColorMode.ts';
 import { useIsPhone } from './ui/useIsPhone.ts';
@@ -27,9 +35,9 @@ const CHECK_PIECES = [
 ] as const;
 
 /**
- * The guided start: three steps held in one reducer (src/state/answers.ts). Results arrive in
- * session 13; until then, Continue on the last step does nothing, and neither do the Lookbook and
- * shortcuts buttons.
+ * The guided start and the results: answers held in one reducer (src/state/answers.ts), ranking in
+ * the engine worker. The check result comes in session 14; until then Continue on the check path's
+ * last step does nothing, and neither do the Lookbook and shortcuts buttons.
  */
 export function App() {
   const { mode, toggle } = useColorMode();
@@ -37,9 +45,22 @@ export function App() {
   const headingId = useId();
   const [answers, dispatch] = useReducer(answersReducer, INITIAL_ANSWERS);
   const view = stepView(answers);
+  const results = answers.step === 'results';
+  // Change on a piece of yours goes back to step 3 with that piece's colour picker open.
+  const [opening, setOpening] = useState<PieceSlot | null>(null);
+  const [resultNews, setResultNews] = useState('');
+
+  // Start the engine by step 2, so the first ranking doesn't pay for loading it (§7.12).
+  const engineWanted = answers.step !== 'path';
+  useEffect(() => {
+    if (engineWanted) engineClient();
+  }, [engineWanted]);
   const [question, sub] =
     view.step === 'pieces' && answers.path === 'check' ? CHECK_PIECES : QUESTIONS[view.step];
   const last = view.index === view.count;
+  const startOver = () => {
+    dispatch({ type: 'start-over' });
+  };
 
   return (
     <AppShell
@@ -48,80 +69,104 @@ export function App() {
       lookbookCount={0}
       onOpenLookbook={notYet}
       onOpenShortcuts={notYet}
-      onStartOver={() => {
-        dispatch({ type: 'start-over' });
-      }}
-      announcement={`Step ${String(view.index)} of ${String(view.count)}: ${question}`}
+      onStartOver={startOver}
+      announcement={
+        results ? resultNews : `Step ${String(view.index)} of ${String(view.count)}: ${question}`
+      }
     >
-      <StepShell
-        headingId={headingId}
-        step={view.index}
-        of={view.count}
-        question={question}
-        sub={sub}
-        nextLabel={view.nextLabel}
-        nextNote={view.nextNote}
-        canContinue={view.canContinue}
-        onContinue={() => {
-          // The results screen is session 13.
-          if (!last) dispatch({ type: 'next' });
-        }}
-        {...(view.index > 1
-          ? {
-              onBack: () => {
+      {results ? (
+        <ResultsScreen
+          client={engineClient()}
+          answers={answers}
+          phone={phone}
+          onEvent={(event) => {
+            dispatch({ type: 'event', event });
+          }}
+          onChange={(slot) => {
+            setOpening(slot);
+            dispatch({ type: 'back' });
+          }}
+          onEditAnswers={() => {
+            setOpening(null);
+            dispatch({ type: 'back' });
+          }}
+          onStartOver={startOver}
+          onAnnounce={setResultNews}
+        />
+      ) : (
+        <StepShell
+          headingId={headingId}
+          step={view.index}
+          of={view.count}
+          question={question}
+          sub={sub}
+          nextLabel={view.nextLabel}
+          nextNote={view.nextNote}
+          canContinue={view.canContinue}
+          onContinue={() => {
+            // The check result is session 14.
+            if (last && answers.path === 'check') return;
+            setOpening(null);
+            dispatch({ type: 'next' });
+          }}
+          {...(view.index > 1
+            ? {
+                onBack: () => {
+                  dispatch({ type: 'back' });
+                },
+              }
+            : {})}
+        >
+          {view.step === 'path' ? (
+            <PathStep
+              labelledBy={headingId}
+              path={answers.path}
+              onSelect={(path) => {
+                dispatch({ type: 'path', path });
+              }}
+            />
+          ) : null}
+          {view.step === 'event' ? (
+            <EventStep
+              labelledBy={headingId}
+              event={answers.event}
+              onSelect={(event) => {
+                dispatch({ type: 'event', event });
+              }}
+            />
+          ) : null}
+          {view.step === 'pieces' ? (
+            <PiecesStep
+              pieces={answers.pieces}
+              opening={opening}
+              need={answers.path === 'check'}
+              jacket={answers.jacket}
+              suit={view.suit}
+              conflicts={view.conflicts}
+              flagged={view.flagged}
+              phone={phone}
+              onGarment={(slot, garmentId) => {
+                dispatch({ type: 'garment', slot, garmentId });
+              }}
+              onColor={(slot, color) => {
+                dispatch({ type: 'color', slot, color });
+              }}
+              onAddJacket={() => {
+                dispatch({ type: 'jacket/add' });
+              }}
+              onRemoveJacket={() => {
+                dispatch({ type: 'jacket/remove' });
+              }}
+              onSplitSuit={() => {
+                dispatch({ type: 'suit/split' });
+              }}
+              onChangeEvent={() => {
                 dispatch({ type: 'back' });
-              },
-            }
-          : {})}
-      >
-        {view.step === 'path' ? (
-          <PathStep
-            labelledBy={headingId}
-            path={answers.path}
-            onSelect={(path) => {
-              dispatch({ type: 'path', path });
-            }}
-          />
-        ) : null}
-        {view.step === 'event' ? (
-          <EventStep
-            labelledBy={headingId}
-            event={answers.event}
-            onSelect={(event) => {
-              dispatch({ type: 'event', event });
-            }}
-          />
-        ) : null}
-        {view.step === 'pieces' ? (
-          <PiecesStep
-            pieces={answers.pieces}
-            need={answers.path === 'check'}
-            jacket={answers.jacket}
-            suit={view.suit}
-            conflicts={view.conflicts}
-            flagged={view.flagged}
-            phone={phone}
-            onGarment={(slot, garmentId) => {
-              dispatch({ type: 'garment', slot, garmentId });
-            }}
-            onColor={(slot, color) => {
-              dispatch({ type: 'color', slot, color });
-            }}
-            onAddJacket={() => {
-              dispatch({ type: 'jacket/add' });
-            }}
-            onRemoveJacket={() => {
-              dispatch({ type: 'jacket/remove' });
-            }}
-            onSplitSuit={() => {
-              dispatch({ type: 'suit/split' });
-            }}
-            onChangeEvent={() => {
-              dispatch({ type: 'back' });
-            }}
-          />
-        ) : null}
-      </StepShell>
+              }}
+            />
+          ) : null}
+        </StepShell>
+      )}
     </AppShell>
   );
 }
