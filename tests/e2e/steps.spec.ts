@@ -242,12 +242,37 @@ test('a suit fills the bottom row until you wear separate trousers', async ({ pa
   const bottom = page.getByRole('combobox', { name: 'Bottom garment' });
   await expect(bottom).toContainText('Choose a bottom');
   await expect(bottom).toBeFocused();
+
+  // A toast says what happened, and Undo puts the suit back.
+  const toast = page.getByRole('status').filter({ hasText: 'Suit removed' });
+  await expect(toast).toHaveText(/Suit removed, so the trousers are yours to choose\./);
+  await noViolations(page);
+  await toast.getByRole('button', { name: 'Undo' }).click();
+  await expect(toast).toHaveCount(0);
+  await expect(page.getByText('Suit trousers · Navy')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Wear separate trousers' })).toBeFocused();
+
+  // Released again, then dismissed.
+  await page.getByRole('button', { name: 'Wear separate trousers' }).click();
+  await toast.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(toast).toHaveCount(0);
   await page.getByRole('button', { name: 'Remove the jacket' }).click();
   await expect(page.getByRole('button', { name: /Add a jacket or coat/ })).toBeFocused();
 });
 
 test.describe('phones', () => {
   test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the suit toast sits above the sticky Back and Continue', async ({ page }) => {
+    await toPieces(page, 'Check an outfit', 'Wedding guest');
+    await page.getByRole('button', { name: /Add a jacket or coat/ }).click();
+    await chooseGarment(page, 'Jacket or coat', 'Suit');
+    await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: 'Wear separate trousers' }).click();
+    const toast = await page.getByRole('status').filter({ hasText: 'Suit removed' }).boundingBox();
+    const back = await page.getByRole('button', { name: 'Back' }).boundingBox();
+    expect(toast && back && toast.y + toast.height <= back.y).toBe(true);
+  });
 
   test('the colour picker is a bottom sheet that closes on a choice', async ({ page }) => {
     await toPieces(page, 'Find what goes', 'Dinner out');
