@@ -1,0 +1,139 @@
+.stage {
+  display: flex;
+  gap: 32px;
+  padding: 26px;
+  border-radius: 30px;
+  background: var(--surface-raised);
+}
+
+.panel {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 320px;
+  height: 460px;
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.eyebrow {
+  color: var(--text-muted);
+  font: var(--type-data-m);
+  font-size: 12px;
+  letter-spacing: var(--tracking-data-s);
+}
+
+.title {
+  font: var(--type-display-xl);
+  letter-spacing: -0.02em;
+}
+
+.reason {
+  font: var(--type-voice-l);
+}
+
+.rough {
+  color: var(--text-muted);
+  font: var(--type-ui-body);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.seal {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 14px 0 8px;
+  border: 1px solid var(--accent-text);
+  border-radius: var(--radius-pill);
+  color: var(--accent-text);
+  font: var(--type-ui-label);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font: var(--type-data-s);
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: var(--tracking-data-s);
+}
+
+@media (width < 768px) {
+  .stage {
+    flex-direction: column;
+    gap: 14px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .panel {
+    width: auto;
+    height: 300px;
+  }
+
+  .text {
+    padding-top: 0;
+  }
+
+  .eyebrow {
+    font-size: 11.5px;
+  }
+
+  .title {
+    margin-top: -4px;
+    font: var(--type-display-l);
+    letter-spacing: -0.015em;
+  }
+
+  .reason {
+    font-size: 18px;
+    line-height: 1.45;
+  }
+
+  .seal {
+    min-height: 30px;
+    padding: 0 12px 0 7px;
+    font-size: 10.5px;
+  }
+
+  .tags {
+    gap: 6px;
+  }
+
+  .tag {
+    min-height: 26px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,9 @@
+.figure {
+  position: relative;
+  flex: none;
+}
+
+.shape {
+  position: absolute;
+  display: block;
+}

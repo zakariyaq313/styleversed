@@ -43,6 +43,7 @@ const preview: Preview = {
           ],
           'Shell',
           'Steps',
+          'Results',
         ],
       },
     },

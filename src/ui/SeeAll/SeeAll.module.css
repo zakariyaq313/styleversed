@@ -1,0 +1,327 @@
+.dialog {
+  inset: 32px 0;
+  width: min(920px, calc(100% - 2 * var(--page-gutter)));
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 28px;
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: 0 40px 80px -30px oklch(0.05 0.02 270 / 0.7);
+}
+
+.dialog::backdrop {
+  background: oklch(0.1 0.01 260 / 0.42);
+}
+
+[data-mode='dark'] .dialog::backdrop {
+  background: oklch(0.1 0.01 260 / 0.62);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.header {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px 32px 20px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  font: var(--type-display-l);
+  font-size: 36px;
+  line-height: 1.1;
+}
+
+.for {
+  color: var(--text-muted);
+  font: var(--type-ui-body);
+}
+
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter {
+  position: relative;
+  display: flex;
+}
+
+/* The native radio keeps the arrow keys and the checked state; the chip is what shows. */
+.radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font: var(--type-ui-label);
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.radio:checked + .chip {
+  background: var(--text);
+  color: var(--surface-raised);
+  box-shadow: none;
+}
+
+.radio:focus-visible + .chip {
+  box-shadow: var(--focus-ring);
+}
+
+.rows {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 12px 22px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  min-height: 92px;
+  padding: 8px 16px 8px 10px;
+  border-radius: 16px;
+  text-align: left;
+}
+
+.row[data-on='true'] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: var(--surface);
+  }
+}
+
+.rank {
+  flex: none;
+  width: 28px;
+  color: var(--text-muted);
+  font: var(--type-data-m);
+  font-size: 13px;
+}
+
+.mini {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 76px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nameLine {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.name {
+  font: var(--type-display-s);
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.parts {
+  font: var(--type-ui-body);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.tag {
+  flex: none;
+  color: var(--text-muted);
+  font: var(--type-data-s);
+  font-weight: 400;
+  letter-spacing: var(--tracking-data-s);
+}
+
+.state {
+  flex: none;
+  width: 76px;
+  color: var(--accent-text);
+  font: var(--type-ui-label);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 32px;
+  border-top: 1px solid var(--divider);
+}
+
+.shown {
+  color: var(--text-muted);
+  font: var(--type-ui-body);
+  font-size: 14px;
+}
+
+.moreButton {
+  min-height: var(--target);
+  padding: 0 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font: var(--type-ui-label);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+@media (width < 768px) {
+  .dialog {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    background: var(--surface);
+    box-shadow: none;
+  }
+
+  .header {
+    gap: 12px;
+    padding: 12px 12px 14px 20px;
+  }
+
+  .titleRow {
+    align-items: center;
+    gap: 12px;
+  }
+
+  .title {
+    font-size: 26px;
+  }
+
+  /* The chips scroll sideways rather than wrap. */
+  .filters {
+    flex-wrap: nowrap;
+    margin: 0 -12px 0 -20px;
+    padding: 2px 12px 4px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter {
+    flex: none;
+  }
+
+  .rows {
+    gap: 2px;
+    padding: 8px 10px 16px;
+  }
+
+  .row {
+    gap: 12px;
+    min-height: 84px;
+    padding: 8px 10px;
+  }
+
+  .row[data-on='true'] {
+    background: var(--surface);
+  }
+
+  .rank {
+    width: auto;
+    font-size: 11.5px;
+  }
+
+  .mini {
+    width: 46px;
+    height: 68px;
+  }
+
+  .words {
+    gap: 2px;
+  }
+
+  .name {
+    font-size: 17px;
+  }
+
+  .parts {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .tag {
+    font-size: 10.5px;
+  }
+
+  .footer {
+    padding: 12px 16px;
+  }
+}
