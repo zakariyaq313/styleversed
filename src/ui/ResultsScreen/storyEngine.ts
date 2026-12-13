@@ -4,6 +4,7 @@
  */
 import { createClient, type EngineClient, type WorkerLike } from '../../engine/client.ts';
 import { resolve, type ResolvedOutfit } from '../../engine/resolve.ts';
+import type { SlotRead } from '../../engine/rules.ts';
 import { createService, type Ask, type Reply, type Shown } from '../../engine/service.ts';
 import { INITIAL_ANSWERS, type Answers } from '../../state/answers.ts';
 import { askOf } from '../../state/results.ts';
@@ -32,6 +33,25 @@ export function resultsFor(ask: Ask): Extract<Reply, { kind: 'results' }> & { ro
   const page = service.handle({ id: 2, kind: 'page', listId: reply.listId, query: {} });
   if (page.kind !== 'page') throw new Error(page.kind);
   return { ...reply, rows: page.rows };
+}
+
+/** A slot's swap list for the best match of a ranking, computed on the spot. */
+export function swapsFor(ask: Ask, slot: SlotRead, limit?: number) {
+  const service = createService();
+  const reply = service.handle({ id: 1, kind: 'results', ask });
+  if (reply.kind !== 'results') throw new Error(reply.kind);
+  const [best] = reply.picks;
+  if (!best) throw new Error('The engine returned nothing.');
+  const swaps = service.handle({
+    id: 2,
+    kind: 'swaps',
+    listId: reply.listId,
+    stage: best.ids,
+    slot,
+    ...(limit === undefined ? {} : { limit }),
+  });
+  if (swaps.kind !== 'swaps') throw new Error(swaps.kind);
+  return { best, ...swaps };
 }
 
 export const findAnswers = (pieces: Answers['pieces'], event = 'dinner'): Answers => ({

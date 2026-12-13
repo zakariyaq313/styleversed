@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useReducer } from 'react';
-import { answersReducer, stepView, type Answers } from '../../state/answers.ts';
+import { answersReducer, INITIAL_ANSWERS, stepView, type Answers } from '../../state/answers.ts';
 import { useIsPhone } from '../useIsPhone.ts';
 import { PiecesStep } from './PiecesStep.tsx';
 
@@ -42,7 +42,7 @@ function Live({ answers }: { answers: Answers }) {
   );
 }
 
-const find: Answers = { step: 'pieces', path: 'find', event: 'dinner', pieces: {}, jacket: false };
+const find: Answers = { ...INITIAL_ANSWERS, step: 'pieces', path: 'find', event: 'dinner' };
 
 const meta = {
   title: 'Steps/PiecesStep',

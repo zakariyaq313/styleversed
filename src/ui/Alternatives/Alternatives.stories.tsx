@@ -24,9 +24,9 @@ const meta = {
   args: {
     cards: cardsOn(0),
     own: {},
-    moreLabel: `See all ${countText(find.size)}`,
+    title: 'Other ways to wear it',
+    more: { label: `See all ${countText(find.size)}`, onClick: () => undefined },
     onPick: () => undefined,
-    onSeeAll: () => undefined,
     headingId: 'alt-h',
     phone: false,
   },

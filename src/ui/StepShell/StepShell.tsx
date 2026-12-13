@@ -75,7 +75,7 @@ export function StepShell({
         </div>
         {children}
       </div>
-      <div className={styles.footer}>
+      <div className={styles.footer} data-sticky-footer>
         {onBack ? (
           <button type="button" className={styles.back} onClick={onBack}>
             <Icon name="arrow-left" size={16} weight={2} />

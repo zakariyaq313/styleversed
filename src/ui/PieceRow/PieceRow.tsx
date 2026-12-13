@@ -154,7 +154,7 @@ export function PieceRow({
           {chip(sc)}
           <span className={styles.lockedText}>Suit trousers{sc ? ` · ${colorLabel(sc)}` : ''}</span>
         </span>
-        <button type="button" className={styles.split} onClick={onSplit}>
+        <button type="button" className={styles.split} onClick={onSplit} data-split-suit>
           Wear separate trousers
         </button>
         {remove}
