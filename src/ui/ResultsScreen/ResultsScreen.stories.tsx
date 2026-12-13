@@ -27,6 +27,7 @@ const meta = {
     answers: WHITE_OXFORD,
     phone: false,
     onEvent: () => undefined,
+    onStyle: () => undefined,
     onChange: () => undefined,
     onEditAnswers: () => undefined,
     onStartOver: () => undefined,

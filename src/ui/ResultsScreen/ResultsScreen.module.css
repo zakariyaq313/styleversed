@@ -4,7 +4,8 @@
   align-items: flex-start;
   gap: 32px;
   width: 100%;
-  max-width: 1344px;
+  /* The design's 1344 px is the content; the gutters come on top. */
+  max-width: calc(1344px + 2 * var(--page-gutter));
   margin: 0 auto;
   padding: 32px var(--page-gutter) 56px;
 }
