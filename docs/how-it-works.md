@@ -33,7 +33,7 @@ src/
   engine/   the styling rules and the ranking; runs in a Web Worker
   theme/    the page's colours, generated from the outfit
   card/     the outfit card (session 16)
-  state/    the answers, links, and later saved outfits
+  state/    the answers, what the results screen says, links, and later saved outfits
   ui/       React components, one folder each (component, CSS module, stories)
   docs/     Storybook pages: the design system's foundations
   styles/   global CSS: tokens, fonts, base styles
@@ -126,7 +126,7 @@ The engine runs in a **Web Worker**, a background thread, so the page never free
 
 **Measured speed** on a flagship phone, through the worker: 31–87 ms for a typical request with one piece chosen, and 182 ms for the very first one, which also pays for compiling the engine. The budget is 300 ms. The full table is in `docs/decisions.md`, session 9.
 
-## 6. The interface (built so far: the three steps)
+## 6. The interface (built so far: the three steps and the results)
 
 **Design-first.** Nothing visual is invented in code. The owner designs each screen in Claude Design and approves it, and the code implements it. The design export is kept locally as a build reference.
 
@@ -139,6 +139,18 @@ The engine runs in a **Web Worker**, a background thread, so the page never free
 - `PiecesStep` holds a `PieceRow` per slot. Each row has a `GarmentCombobox` (plain name plus precise term) and a `ColorPicker` (search, usual colours, less common ones, "Can't find your colour?").
 - `ConflictAlert` flags pieces that can't go together, with the reason.
 - `Sheet` is the bottom sheet used on phones.
+
+**The results screen** (session 13) shows the find and whole-outfit results:
+- `ResultsScreen` asks the engine worker for the ranking, holds which outfit is on stage, and lays the parts out: stage and cards on the left, the editor on the right; on phones, one column.
+- `OutfitView` draws an outfit as the design's colour-block figure: twelve flat shapes on a 240 × 400 grid, scaled to any height. A suit's jacket and trousers share one colour; the jacket is told apart by its shape. A piece too close in colour to the panel behind it gets a thin outline in its own hue. Its accessible name lists the pieces, so colour is never the only cue. Every outfit on screen goes through it, so garment photos can replace the blocks in one place (session 13b).
+- `ResultStage` is the outfit on stage: its figure, rank line ("BEST MATCH · 01 OF 214"), name, reason, the Classic seal and rule tags.
+- `Alternatives` are the first screen's six outfits as cards; a sideways rail on phones.
+- `ResultEditor` ("Your choices") holds the event, which re-ranks in place when changed, and every piece as yours or suggested. Change on one of yours goes back to step 3 with that piece's colour picker open.
+- `SeeAll` is every outfit that fits, twenty at a time, filtered by contrast. It's a native modal `<dialog>`, so focus stays inside it, Escape closes it and focus returns to the button that opened it.
+
+What the screen says is worked out in `state/results.ts`, pure functions tested without a browser: the ranking request built from the answers, the card names (only the pieces that differ between cards), the editor rows, the counts and the announcement read out when a result arrives.
+
+**The worker starts early.** The app creates the engine worker at step 2 and sends it one small ranking, so loading and compiling the engine happens while you choose your pieces, not after you press Show outfits.
 
 **Design tokens.** Colours, type and spacing are CSS custom properties in `styles/tokens.css`. The first-load colours are checked by tests against their contrast targets. `deriveTheme` (session 10) generates the values from the outfit; session 15 writes them to the page.
 
@@ -289,8 +301,21 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 **Repo made private (11 Dec).**
 - *Owner's call:* StyleVersed may earn on its own, so the know-how in the repo stays private until he decides otherwise. No paid plan for now: deploys are paused instead, and the live site is offline. He's open to a free or cheap backend later.
 
+**Session 13 (13 Dec): the results screen.**
+- *Built:* the outfit figure, the stage, six alternatives, the editor and See all, ranked by the engine in its worker; the worker starts at step 2 with a warm-up ranking. Every state has Storybook stories, axe passes on all of them in both modes, and the flows have browser tests.
+- *Owner's calls:* results first and the photo figure in its own session (13b); no buttons that do nothing yet, so Save, Share, Swap and Style options wait for their sessions.
+- *Found on screen:* the best match for a white casual shirt at Dinner out was khaki shorts with a structured blazer and formal lace-ups, with the Classic seal. Two rules that name trousers checked only the colour, so shorts counted as trousers, and they tied with chinos; the tie-break put shorts first by catalogue order.
+- *Owner's calls on it:* rules that say trousers now mean trousers (not shorts or joggers). After research, shorts are also blocked with either blazer and with the open formal lace-up, labelled one school (Art of Manliness, Dappered, Real Men Real Style). The best match is now a navy blazer, white Oxford, khaki chinos and tobacco lace-ups.
+- *Found by the tests:* the design labelled each card with a reordered version of its text. Axe flagged it (WCAG 2.5.3, Label in Name): someone using voice control says what they see, so the visible text is now the name.
+- *Worth understanding:*
+  - Why the screen asks the engine by message and keeps the last result on screen until the new one arrives (re-ranking "in place").
+  - How a native `<dialog>` with `showModal()` gives focus trapping, Escape and an inert page for free.
+  - Why the cards' text is the accessible name, and why the figure inside a card is hidden from screen readers (the card already names the pieces).
+  - How a tie in score is broken by a fixed order, and why two outfits tying exactly is a sign that a rule can't see a difference that matters.
+
 **Still to come:**
-- 13–14: the results screen, editor and check screen.
+- 13b: the photo figure.
+- 14: swaps, Style options, the check screen, and "Nothing fits" once designed.
 - 15: theme transitions and dark mode.
 - 16–17: the outfit card and sharing.
 - 18: the Lookbook.

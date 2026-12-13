@@ -72,7 +72,7 @@ src/
                  bench.cases.ts
   theme/         deriveTheme.ts, applyTheme.ts
   card/          layout.ts (pure: outfit → draw list), draw.ts (canvas), share.ts
-  state/         answers.ts, url.ts, store.ts, persistence.ts
+  state/         answers.ts, results.ts (what the results screen says), url.ts, store.ts, persistence.ts
   bench/         main.ts: the phone benchmark behind bench.html (built only with BENCH=1)
   ui/            components (one folder each: Component.tsx, Component.module.css, Component.stories.tsx)
   docs/          Storybook MDX: foundations (tokens, type, colour library, focus, accessibility)
@@ -201,7 +201,7 @@ The token *roles* are fixed by the approved design; the derivation above produce
 **Invariant test** (`deriveTheme.invariant.test.ts`): in both modes, every role meets its floor on its grounds, every block reaches 3:1 on the panel and the page or has an outline that does, and the focus ring shows on the page and on every block. Exhaustive over single library colours and every top-and-bottom pair; property-tested over whole library outfits (suits included) and over colours of the visitor's own.
 
 ### 8.3 The outfit figure (`OutfitView`)
-A stylised figure built from flat colour blocks in a fixed-ratio box (no layout shift). It has a top block, an optional layer framing it, a bottom split into legs, and footwear. The layer is told apart by shape, never by altering its colour. A suit draws its layer and bottom in the same colour. The figure carries no captions (cut as repetition); every piece is named in the editor beside its chip, and the figure has an accessible name listing the pieces, so **colour is never the only cue**. The exact shapes come from the approved design. The component reads a `ResolvedOutfit` and nothing else.
+A stylised figure built from flat colour blocks in a fixed-ratio box (no layout shift). It has a top block, an optional layer framing it, a bottom split into legs, and footwear. The layer is told apart by shape, never by altering its colour. A suit draws its layer and bottom in the same colour. The figure carries no captions (cut as repetition); every piece is named in the editor beside its chip, and the figure has an accessible name listing the pieces, so **colour is never the only cue**. The exact shapes come from the approved design. The component reads a `ResolvedOutfit`, plus the visitor's own colours by slot, shown exactly (D32; decision 2026-12-13).
 
 ### 8.4 Screens and interactions (the approved design is the layout spec; see `design-reference/design-handoff.md`)
 - **Steps:** full-screen, one question each: path (three radio cards), event (grouped radio cards, each showing its level), pieces (rows of garment `<select>` + colour button; jacket optional via "+ Add"). Back and Continue; Continue is `aria-disabled` until the step is answered, and its label says what happens next ("Show outfits", "Check my outfit").
@@ -312,8 +312,9 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 *Order (owner, 2026-12-10): 11 and 12 come before 7b–10, so the product is visible sooner; then 7b, 8, 9, 10, then 13 onwards.*
 11. `tokens.css`, fonts, Storybook set-up with the Foundations docs, app shell (desktop and mobile skeleton). From here on, every UI session ships its components' stories and docs. ✅ 2026-12-10 (axe on every story and docs page in both modes; the first-load tokens tested against their targets)
 12. The three steps: path, events, pieces with the garment combobox and swatch picker (search, more colours, your own colour), and step-3 conflicts (`conflicts(input)`, moved here from session 9). ✅ 2026-12-10 (flows, combobox and picker keyboard paths and axe covered in `tests/e2e/steps.spec.ts`; Continue on the last step waits for session 13)
-13. `OutfitView`, the result layout (stage, alternatives, See all) and the editor. Start the engine worker by step 2 and warm it with one small ranking, so the first real request isn't a cold one (§7.12).
-14. Swaps, explanation, rule tags, the check result with fixes, suit release with Undo.
+13. `OutfitView`, the result layout (stage, alternatives, See all) and the editor. Start the engine worker by step 2 and warm it with one small ranking, so the first real request isn't a cold one (§7.12). ✅ 2026-12-13 (find and whole-outfit results with rule tags and the Classic seal; the event re-ranks in place; Change returns to step 3 with that piece's picker open; axe clean on every state and story. "Nothing fits" waits for its design)
+13b. The photo figure: garment photos in `OutfitView`, behind the same interface.
+14. Swaps, Style options, the check result with fixes, suit release with Undo, and the "Nothing fits" screen once designed.
 15. Theme apply, `@property` transitions, dark mode, screenshot review loop.
 16. Outfit card: layout, canvas renderer, font loading, tests.
 17. Share: copy link, download card, Web Share on phones.
