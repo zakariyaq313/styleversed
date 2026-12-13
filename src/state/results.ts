@@ -5,17 +5,30 @@
  */
 import type { Oklch } from '../color/convert';
 import { describeColor } from '../color/describe';
-import { COLOR_BY_ID } from '../data/colors';
+import { COLOR_BY_ID, resolveColorName } from '../data/colors';
 import { GARMENTS, coveredSlots } from '../data/garments';
 import { pairColor } from '../data/lookup';
-import { EVENTS, EVENT_BY_ID, OCCASIONS } from '../data/occasions';
-import { lowerName } from '../data/wording';
+import { EVENTS, EVENT_BY_ID, OCCASIONS, type Occasion } from '../data/occasions';
+import { isPluralName, lowerName } from '../data/wording';
 import type { SlotChoice } from '../engine/enumerate';
+import type { Fix, Verdict } from '../engine/check';
 import type { EmptyReason } from '../engine/empty';
 import type { Tags } from '../engine/explain';
-import type { ContrastBand } from '../engine/metrics';
-import { resolve, type OutfitIds, type Piece, type ResolvedOutfit } from '../engine/resolve';
-import { pieceName, type SlotRead } from '../engine/rules';
+import { pieceRange, type ContrastBand } from '../engine/metrics';
+import {
+  resolve,
+  type OutfitIds,
+  type Piece,
+  type PieceIds,
+  type ResolvedOutfit,
+} from '../engine/resolve';
+import {
+  capital,
+  DEFAULT_STYLE_OPTIONS,
+  pieceName,
+  type EvalContext,
+  type SlotRead,
+} from '../engine/rules';
 import type { Ask, Shown } from '../engine/service';
 import { judgedColor, type Answers, type PieceChoice, type PieceSlot } from './answers';
 
@@ -31,11 +44,21 @@ const two = (n: number): string => String(n).padStart(2, '0');
 /** "412,345". */
 export const countText = (n: number): string => n.toLocaleString('en-GB');
 
-/** The ranking request for the answers, or null when there is nothing to rank (yet). */
-export function askOf(a: Answers): Ask | null {
+/** The engine's context for the answers: the event's occasion, and style options if changed. */
+export function contextOf(a: Answers): EvalContext | null {
   const event = a.event ? EVENT_BY_ID.get(a.event) : undefined;
   if (!event) return null;
-  const ctx = { occasion: event.occasion };
+  const style = a.style;
+  const usual =
+    style.shoeSchool === DEFAULT_STYLE_OPTIONS.shoeSchool &&
+    style.temperatureMatched === DEFAULT_STYLE_OPTIONS.temperatureMatched;
+  return { occasion: event.occasion, ...(usual ? {} : { options: style }) };
+}
+
+/** The ranking request for the answers, or null when there is nothing to rank (yet). */
+export function askOf(a: Answers): Ask | null {
+  const ctx = contextOf(a);
+  if (!ctx) return null;
   if (a.path === 'whole') return { path: 'whole', ctx };
   if (a.path !== 'find') return null;
   const chosen: Partial<Record<SlotRead, SlotChoice>> = {};
@@ -73,8 +96,10 @@ export function roughNote(a: Answers): string | null {
   return null;
 }
 
-export function eyebrow(rank: number, size: number): string {
-  return `${rank === 0 ? 'BEST MATCH · ' : 'NO. '}${two(rank + 1)} OF ${countText(size)}`;
+/** The rank line: the stage's place in the list, and whether a swap has changed it since. */
+export function eyebrow(rank: number, size: number, swapped = false): string {
+  const line = `${rank === 0 ? 'BEST MATCH · ' : 'NO. '}${two(rank + 1)} OF ${countText(size)}`;
+  return swapped ? `${line} · WITH YOUR SWAP` : line;
 }
 
 const BAND_TAG: Record<ContrastBand, string> = {
@@ -120,11 +145,13 @@ export interface AltCard {
 
 /**
  * The first screen's cards. A piece that is the same in every card says nothing about the
- * difference, so the cards leave it out.
+ * difference, so the cards leave it out. A lone card has nothing to differ from and names
+ * every piece the app chose.
  */
 export function altCards(picks: readonly Shown[], a: Answers, stageRank: number | null): AltCard[] {
   const outfits = picks.map((p) => resolve(p.ids));
   const same = CARD_SLOTS.filter((slot) => {
+    if (outfits.length < 2) return false;
     const keys = outfits.map((o) => {
       const p = pieceOf(o, slot);
       return p ? `${p.garment.id}.${p.color.id}` : 'none';
@@ -164,6 +191,10 @@ export interface EditorRow {
   text: string;
   /** The chip's colour: your own where you picked one; null for no jacket. */
   color: Oklch | null;
+  /** Change goes back to step 3; Swap and Add open the slot's ranked options. */
+  action: 'Change' | 'Swap' | 'Add';
+  /** "Shoes", "Suit": what the row is, for the swap list's title. */
+  label: string;
 }
 
 const ROW_LABEL: Record<PieceSlot, string> = {
@@ -182,7 +213,17 @@ export function editorRows(o: ResolvedOutfit, a: Answers): EditorRow[] {
     const piece = o[slot];
     const label = slot === 'layer' && suit ? 'Suit' : ROW_LABEL[slot];
     if (!piece) {
-      return [{ slot, tag: `${label} · optional`, mine: false, text: 'No jacket', color: null }];
+      return [
+        {
+          slot,
+          tag: `${label} · optional`,
+          mine: false,
+          text: 'No jacket',
+          color: null,
+          action: 'Add',
+          label,
+        },
+      ];
     }
     const mine = !!a.pieces[slot];
     const mineColor = own[slot];
@@ -194,6 +235,8 @@ export function editorRows(o: ResolvedOutfit, a: Answers): EditorRow[] {
         mine,
         text: `${piece.garment.name} · ${colour}`,
         color: mineColor ?? piece.color.oklch,
+        action: mine ? 'Change' : 'Swap',
+        label,
       },
     ];
   });
@@ -251,8 +294,9 @@ export function shownText(shown: number, total: number, band: ContrastBand | nul
 }
 
 /** "Colour Pop: coral formal shirt, sand chinos, chocolate open formal lace-ups. 5 alternatives." */
-export function announcement(best: Shown, alternatives: number): string {
-  const o = resolve(best.ids);
+/** "Colour Pop: coral dress shirt, sand wool trousers, chocolate Derbies". */
+function spoken(shown: Shown): string {
+  const o = resolve(shown.ids);
   const suit = !!o.layer && o.layer.garment === o.bottom.garment;
   const order = [
     o.top,
@@ -261,8 +305,58 @@ export function announcement(best: Shown, alternatives: number): string {
     ...(o.layer && !suit ? [o.layer] : []),
   ];
   const pieces = order.map((p) => pieceName(p, { plural: p === o.footwear }));
+  return `${shown.strategy.name}: ${pieces.join(', ')}`;
+}
+
+export function announcement(best: Shown, alternatives: number): string {
   const alts = alternatives === 1 ? '1 alternative' : `${String(alternatives)} alternatives`;
-  return `${best.strategy.name}: ${pieces.join(', ')}. ${alts}.`;
+  return `${spoken(best)}. ${alts}.`;
+}
+
+/** What a swap put on stage. */
+export const swapAnnouncement = (shown: Shown): string => `${spoken(shown)}.`;
+
+export interface SwapOption {
+  key: string;
+  /** "Derby · Tobacco", or "No jacket". */
+  text: string;
+  /** The chip's colour; null for no jacket. */
+  color: Oklch | null;
+  /** The option already on stage. */
+  selected: boolean;
+  state: '' | 'On stage' | 'Best';
+}
+
+/**
+ * A slot's swap list (CLAUDE.md §7.7): each option names the piece it puts in the slot. The one
+ * on stage says so; otherwise the first, the best with everything else held, says that.
+ */
+export function swapOptions(
+  rows: readonly Shown[],
+  slot: PieceSlot,
+  stage: ResolvedOutfit,
+): SwapOption[] {
+  const now = stage[slot];
+  return rows.map((row, i) => {
+    const piece = resolve(row.ids)[slot];
+    const selected = piece
+      ? !!now && now.garment.id === piece.garment.id && now.color.id === piece.color.id
+      : !now;
+    return {
+      key: row.key,
+      text: piece ? `${piece.garment.name} · ${piece.color.name}` : 'No jacket',
+      color: piece ? piece.color.oklch : null,
+      selected,
+      state: selected ? 'On stage' : i === 0 ? 'Best' : '',
+    };
+  });
+}
+
+/** "Best 5 of 23 for the shoes", or "3 options for the jacket" when all are shown. */
+export function swapTitle(shown: number, size: number, label: string): string {
+  const what = label.toLowerCase();
+  if (size > shown) return `Best ${String(shown)} of ${countText(size)} for the ${what}`;
+  return `${String(shown)} ${shown === 1 ? 'option' : 'options'} for the ${what}`;
 }
 
 export interface EventOption {
@@ -276,4 +370,274 @@ export function eventOptions(): EventOption[] {
     value: e.id,
     text: e.occasion === 'any' ? e.name : `${e.name} · ${OCCASIONS[e.occasion].name}`,
   }));
+}
+
+// ---------------------------------------------------------------------------------------------
+// The check result (CLAUDE.md §2.4, §7.10): the verdict on the outfit you entered, and its fixes.
+
+const ROW_ORDER: readonly PieceSlot[] = ['layer', 'top', 'bottom', 'footwear'];
+
+/** The outfit you entered on the check path, or null while a piece or colour is missing. */
+export function checkIds(a: Answers): OutfitIds | null {
+  const piece = (slot: PieceSlot): PieceIds | null => {
+    const choice = a.pieces[slot];
+    const colorId = choice ? judgedColor(choice.color) : null;
+    return choice && colorId ? [choice.garmentId, colorId] : null;
+  };
+  const top = piece('top');
+  const footwear = piece('footwear');
+  const layer = piece('layer');
+  const suit = isSuit(a.pieces.layer);
+  const bottom = suit ? null : piece('bottom');
+  if (!top || !footwear || (!suit && !bottom) || (a.pieces.layer && !layer)) return null;
+  return { layer, top, bottom, footwear };
+}
+
+export interface CheckItem {
+  pass: boolean;
+  title: string;
+  /** One sentence: what we saw. */
+  text: string;
+  /** The italic line: evidence tier and sources; null for the colours line. */
+  source: string | null;
+}
+
+export interface CheckView {
+  /** "YOUR OUTFIT · CHECKED FOR DINNER OUT". */
+  eyebrow: string;
+  /** The verdict: "This works", "Two things to look at". */
+  title: string;
+  reason: string;
+  items: CheckItem[];
+  tags: string[];
+  announcement: string;
+}
+
+const BAND_WORD: Record<ContrastBand, string> = {
+  high: 'high',
+  balanced: 'balanced',
+  soft: 'soft',
+};
+
+const BAND_PAIRING: Record<ContrastBand, string> = {
+  high: 'a crisp, deliberate pairing.',
+  balanced: 'an easy, balanced pairing.',
+  soft: 'a quiet, tonal pairing.',
+};
+
+const COUNT_WORDS = ['', 'One thing', 'Two things'];
+const verdictTitle = (n: number): string =>
+  n === 0 ? 'This works' : `${COUNT_WORDS[n] ?? `${String(n)} things`} to look at`;
+
+/** Issues about how dressed-up the outfit is, not about its colours. */
+const FORMALITY_RULES = new Set([
+  'outside-event',
+  'formality-gap',
+  'occasion',
+  'suit-at-business-casual',
+  'D10-structured-coat-with-sneakers',
+  'D10-polo-under-blazer',
+]);
+const aboutFormality = (ruleId: string): boolean =>
+  FORMALITY_RULES.has(ruleId) || ruleId.startsWith('veto:');
+
+/** A check line's short title. The engine's note, below it, says the rest. */
+const ISSUE_TITLE: Record<string, (o: ResolvedOutfit) => string> = {
+  'veto:tailoring-with-athletic': () => 'Tailoring with sportswear',
+  'veto:dress-shoe-with-lounge': () => 'Dress shoes with joggers',
+  'veto:suit-with-canvas-sneaker': () => 'Canvas sneakers with a suit',
+  'veto:suit-with-leather-sneaker': () => 'Sneakers with a suit',
+  'veto:oxford-with-jeans': () => 'Closed formal lace-ups with jeans',
+  'veto:oxford-with-shorts': () => 'Closed formal lace-ups with shorts',
+  'veto:derby-with-shorts': () => 'Formal lace-ups with shorts',
+  'veto:shorts-with-tailored-jacket': () => 'Shorts with a tailored jacket',
+  'veto:overcoat-over-athleisure': () => 'An overcoat over sportswear',
+  'veto:three-way-spread': () => 'Three pieces pulling three ways',
+  'two-accents': () => 'Two statement colours',
+  'three-accents': () => 'Three statement colours',
+  'too-few-neutrals': () => 'Too few neutrals',
+  'double-denim-gap': () => 'Denim with denim',
+  'formality-gap': () => 'Two pieces far apart in formality',
+  'brown-with-black-tailoring': () => 'Brown shoes with black tailoring',
+  'light-shoe-dark-tailoring': () => 'Light shoes with dark tailoring',
+  'rare-colour': () => 'Less common colours',
+  'pick-only-colour': () => 'A colour guides rarely suggest',
+  'N10-intensity': () => 'Colours of different strength',
+  'R1-accent-on-largest': () => 'A statement colour on a big piece',
+  'R2-soft-blur': () => 'Top and bottom blur together',
+  'R3-temperature': () => 'Warm and cool tones together',
+  'R6a-complementary': () => 'Opposite colours together',
+  'R8-lighter-shoe': (o) => `Shoes lighter than the ${lowerName(o.bottom.garment)}`,
+  'R9-oxblood-with-black': () => 'Oxblood with black',
+  'R10-black-with-country': (o) => `Black shoes with ${o.bottom.color.name.toLowerCase()}`,
+  'R11-oxblood-with-light-grey': () => 'Oxblood with light grey',
+  'R7-light-brown-at-business': () => 'Light brown shoes for business dress',
+  'R12-layer-separation': () => 'Jacket and top too alike',
+  'R13-accent-layer': () => 'A statement-colour jacket',
+  'N1-shirt-lighter-than-jacket': () => 'Shirt too close to the jacket',
+  'N3-odd-jacket-matches-trousers': () => 'Jacket too close to the trousers',
+  'N7-english-brown': () => 'Brown shoes, by the English school',
+  'N7-continental-navy-black': () => 'Black shoes with navy, by the Continental school',
+  'D10-structured-coat-with-sneakers': () => 'Sneakers with a structured jacket',
+  'D10-polo-under-blazer': () => 'A polo under a tailored jacket',
+  'D10-black-shoes-at-smart-casual': () => 'Black shoes at smart casual',
+  'suit-at-business-casual': () => 'A full suit for business casual',
+};
+
+/** "The joggers are more casual than Everyday office": the pieces outside the event's window. */
+function outsideTitle(o: ResolvedOutfit, occasion: Occasion, eventName: string): string {
+  const { window } = OCCASIONS[occasion];
+  const out = ROW_ORDER.flatMap((slot) => {
+    const p = pieceOf(o, slot);
+    if (!p) return [];
+    const range = pieceRange(p);
+    if (range.max < window[0]) return [{ p, way: 'more casual than' }];
+    if (range.min > window[1]) return [{ p, way: 'dressier than' }];
+    return [];
+  });
+  const [one] = out;
+  if (!one || out.some((x) => x.way !== one.way)) return `Not quite the level for ${eventName}`;
+  const names = out.map((x) => lowerName(x.p.garment));
+  const last = names.pop() ?? '';
+  const pieces = names.length ? `${names.join(', ')} and ${last}` : last;
+  const verb = out.length > 1 || isPluralName(one.p.garment) ? 'are' : 'is';
+  return `The ${pieces} ${verb} ${one.way} ${eventName}`;
+}
+
+/** A piece's colour in a sentence: its library name, or "your deep red" for your own (D32). */
+const colourWord = (p: Piece, own: Oklch | undefined): string =>
+  own ? `your ${describeColor(own)}` : p.color.name;
+
+/** The stage's words for a check verdict. `fixed`: a fix you applied led here. */
+export function checkView(v: Verdict, o: ResolvedOutfit, a: Answers, fixed: boolean): CheckView {
+  const event = a.event ? EVENT_BY_ID.get(a.event) : undefined;
+  const any = !event || event.occasion === 'any';
+  const eventName = event?.name ?? '';
+  const n = v.issues.length;
+  const own = ownColors(a);
+  const colours: CheckItem = {
+    pass: true,
+    title: `Colours: ${BAND_WORD[v.contrast]} contrast`,
+    text: `${capital(colourWord(o.top, own.top))} over ${colourWord(o.bottom, own.bottom).toLowerCase()} is ${BAND_PAIRING[v.contrast]}`,
+    source: null,
+  };
+  const items = v.issues.map((issue): CheckItem => ({
+    pass: false,
+    title:
+      issue.ruleId === 'outside-event' && event
+        ? outsideTitle(o, event.occasion, eventName)
+        : issue.ruleId === 'occasion' && event
+          ? `Not quite the level for ${eventName}`
+          : (ISSUE_TITLE[issue.ruleId]?.(o) ?? 'Something to look at'),
+    text: issue.note,
+    source: issue.source,
+  }));
+  const title = verdictTitle(n);
+  const against = any ? 'the rest of the outfit' : eventName;
+  let reason: string;
+  if (n === 0) {
+    reason = `Nothing here pulls against ${against}. ${fixed ? 'That change did it.' : 'Wear it as it is.'}`;
+  } else {
+    const fixedRules = new Set(v.fixes.flatMap((f) => f.resolves));
+    const fixable = v.issues.filter((i) => fixedRules.has(i.ruleId)).length;
+    const them = n === 1 ? 'it' : 'them';
+    const fix =
+      fixable === n
+        ? `a small change below fixes ${them}.`
+        : fixable > 0
+          ? `a small change below fixes ${fixable === 1 ? 'one' : 'some'} of ${them}.`
+          : 'no single change fixes this, so try changing a piece.';
+    if (!any && v.issues.every((i) => aboutFormality(i.ruleId))) {
+      const pull = n === 1 ? 'One piece pulls' : n === 2 ? 'Two things pull' : 'A few things pull';
+      reason = `The colours sit well together. ${pull} against ${eventName}; ${fix}`;
+    } else {
+      reason = capital(fix);
+    }
+  }
+  return {
+    eyebrow: any ? 'YOUR OUTFIT · CHECKED' : `YOUR OUTFIT · CHECKED FOR ${eventName.toUpperCase()}`,
+    title,
+    reason,
+    items: [colours, ...items],
+    tags: [BAND_TAG[v.contrast]],
+    announcement: `${title}.`,
+  };
+}
+
+export interface FixCard {
+  key: string;
+  /** "Tobacco leather loafer", "Both changes", "Back to what you had". */
+  name: string;
+  /** "Fixes the shoes", or the outfit you had. */
+  sub: string;
+  outfit: OutfitIds;
+  /** Fix to apply, or null for the way back. */
+  fix: Fix | null;
+  back: boolean;
+}
+
+const FIX_SUB: Record<string, string> = {
+  'outside-event': 'Fixes the formality',
+  'R10-black-with-country': 'Fixes the shoes',
+};
+
+/** "Ecru T-shirt": the colour as named, the garment as in a sentence. */
+const pieceLabel = (p: Piece): string => `${p.color.name} ${lowerName(p.garment)}`;
+
+/**
+ * The cards in place of alternatives: each fix by the piece it brings, then all of them together;
+ * once a fix is applied, the way back first (the design's *check passing after a fix*).
+ */
+export function fixCards(v: Verdict, before: Answers | null): FixCard[] {
+  const all = new Set(v.issues.map((i) => i.ruleId));
+  const cards = v.fixes.map((fix, i): FixCard => {
+    const outfit = resolve(fix.outfit);
+    const many = fix.changes.length > 1;
+    const clearsAll =
+      fix.resolves.length >= all.size && [...all].every((r) => fix.resolves.includes(r));
+    const name = many
+      ? fix.changes.length === 2
+        ? 'Both changes'
+        : `All ${String(fix.changes.length)} changes`
+      : fix.changes
+          .map((c) => {
+            const p = outfit[c.slot];
+            return p ? pieceLabel(p) : '';
+          })
+          .join(', ');
+    const sub = many
+      ? clearsAll
+        ? 'Fixes everything above'
+        : `Fixes ${fix.changes.length === 2 ? 'both' : `all ${String(fix.changes.length)}`}`
+      : (FIX_SUB[fix.resolves[0] ?? ''] ?? 'Fixes it');
+    return { key: `fix-${String(i)}`, name, sub, outfit: fix.outfit, fix, back: false };
+  });
+  const had = before ? checkIds(before) : null;
+  if (!before || !had) return cards;
+  const was = resolve(had);
+  const parts = ROW_ORDER.slice(1)
+    .concat('layer')
+    .flatMap((slot) => {
+      const p = pieceOf(was, slot);
+      return p ? [pieceLabel(p)] : [];
+    });
+  const back: FixCard = {
+    key: 'back',
+    name: 'Back to what you had',
+    sub: parts.join(', '),
+    outfit: had,
+    fix: null,
+    back: true,
+  };
+  return [back, ...cards];
+}
+
+/** Your answers with a fix's pieces in place; the rest, your own colours included, as they were. */
+export function applyFix(a: Answers, fix: Fix): Answers {
+  const pieces = { ...a.pieces };
+  for (const { slot, ids } of fix.changes) {
+    const id = resolveColorName(ids[1]);
+    if (id) pieces[slot] = { garmentId: ids[0], color: { kind: 'library', id } };
+  }
+  return { ...a, pieces };
 }

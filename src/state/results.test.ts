@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import type { ColorId } from '../data/colors';
 import { lowerName } from '../data/wording';
 import { createService, type Shown } from '../engine/service';
 import { resolve } from '../engine/resolve';
-import { INITIAL_ANSWERS, type Answers } from './answers';
+import { INITIAL_ANSWERS, type Answers, type PieceSlot } from './answers';
 import {
   altCards,
   announcement,
+  applyFix,
   askOf,
+  checkIds,
+  checkView,
+  contextOf,
+  fixCards,
   editorRows,
   emptyText,
   eventOptions,
@@ -15,6 +21,9 @@ import {
   ownColors,
   roughNote,
   shownText,
+  swapAnnouncement,
+  swapOptions,
+  swapTitle,
   tagTexts,
 } from './results';
 
@@ -73,6 +82,14 @@ describe('askOf', () => {
     expect(ask?.path === 'find' && ask.chosen.top).toEqual({ garmentId: 'ocbd' });
   });
 
+  it('passes the style options on only when they differ from the defaults', () => {
+    const english = { shoeSchool: 'english', temperatureMatched: false } as const;
+    expect(askOf({ ...find(whiteOxford), style: english })?.ctx).toEqual({
+      occasion: 'smart-casual',
+      options: english,
+    });
+  });
+
   it('asks for whole outfits by occasion alone', () => {
     expect(askOf({ ...find({}, 'client'), path: 'whole' })).toEqual({
       path: 'whole',
@@ -108,6 +125,10 @@ describe('the stage line and tags', () => {
   it('reads like the design: best match first, then its number, out of every outfit', () => {
     expect(eyebrow(0, 214)).toBe('BEST MATCH · 01 OF 214');
     expect(eyebrow(11, 412_345)).toBe('NO. 12 OF 412,345');
+  });
+
+  it('says when a swap changed the outfit on stage', () => {
+    expect(eyebrow(2, 214, true)).toBe('NO. 03 OF 214 · WITH YOUR SWAP');
   });
 
   it('writes the contrast band and the formality level', () => {
@@ -151,8 +172,21 @@ describe('alternative cards', () => {
       bottom: { garmentId: 'chinos', color: { kind: 'library', id: 'navy' } },
       footwear: { garmentId: 'penny-loafer', color: { kind: 'library', id: 'chocolate' } },
     });
-    // A single card: every piece is the same in every card, so nothing is left to name.
-    expect(altCards([first(picksFor(all))], all, null)[0]?.name).toBe('Your pieces as they are');
+    const best = first(picksFor(all));
+    const bare = { ...best, ids: { ...best.ids, layer: null } };
+    expect(altCards([bare], all, null)[0]?.name).toBe('Your pieces as they are');
+  });
+
+  it('names the suggested pieces on a lone card', () => {
+    const all = find({
+      top: { garmentId: 'ocbd', color: { kind: 'library', id: 'optic-white' } },
+      bottom: { garmentId: 'chinos', color: { kind: 'library', id: 'navy' } },
+      footwear: { garmentId: 'penny-loafer', color: { kind: 'library', id: 'chocolate' } },
+    });
+    const jacketed = picksFor(all).find((p) => p.ids.layer !== null);
+    if (!jacketed) throw new Error('expected an outfit with a jacket');
+    // One card has nothing to differ from, so it names everything the app chose.
+    expect(altCards([jacketed], all, null)[0]?.name).not.toBe('Your pieces as they are');
   });
 });
 
@@ -168,6 +202,28 @@ describe('editor rows', () => {
     });
     expect(rows[1]?.tag).toBe('Bottom · Suggested');
     expect(rows[2]?.tag).toBe('Shoes · Suggested');
+  });
+
+  it('offers Change for your pieces, Swap for suggested ones and Add for no jacket', () => {
+    const answers = find(whiteOxford);
+    const withJacket = resolve({
+      layer: ['sport-coat', 'navy'],
+      top: ['ocbd', 'optic-white'],
+      bottom: ['chinos', 'khaki'],
+      footwear: ['derby', 'tobacco'],
+    });
+    expect(editorRows(withJacket, answers).map((r) => r.action)).toEqual([
+      'Change',
+      'Swap',
+      'Swap',
+      'Swap',
+    ]);
+    const noJacket = resolve({
+      top: ['ocbd', 'optic-white'],
+      bottom: ['chinos', 'navy'],
+      footwear: ['penny-loafer', 'chocolate'],
+    });
+    expect(editorRows(noJacket, answers)[3]?.action).toBe('Add');
   });
 
   it('shows a missing jacket as optional, and a suit as one row after the top', () => {
@@ -206,6 +262,72 @@ describe('editor rows', () => {
     });
     expect(editorRows(outfit, answers)[0]?.text).toMatch(/^Casual shirt · Your colour \(.+\)$/);
     expect(editorRows(outfit, answers)[0]?.color).toEqual([0.45, 0.15, 25]);
+  });
+});
+
+function swapsFor(answers: Answers, stage: Shown, slot: PieceSlot, limit?: number) {
+  const ask = askOf(answers);
+  if (!ask) throw new Error('no ask');
+  const service = createService();
+  const results = service.handle({ id: 1, kind: 'results', ask });
+  if (results.kind !== 'results') throw new Error(results.kind);
+  const reply = service.handle({
+    id: 2,
+    kind: 'swaps',
+    listId: results.listId,
+    stage: stage.ids,
+    slot,
+    ...(limit === undefined ? {} : { limit }),
+  });
+  if (reply.kind !== 'swaps') throw new Error(reply.kind);
+  return reply;
+}
+
+describe('swap lists', () => {
+  const answers = find(whiteOxford);
+  const best = first(picksFor(answers));
+  const stage = resolve(best.ids);
+  const shoes = swapsFor(answers, best, 'footwear', 5);
+
+  it('names each option as “Garment · Colour”, marks the one on stage and the best', () => {
+    const options = swapOptions(shoes.rows, 'footwear', stage);
+    expect(options).toHaveLength(5);
+    for (const o of options) expect(o.text).toMatch(/^[A-Z][a-z].* · [A-Z]/);
+    const onStage = options.filter((o) => o.selected);
+    expect(onStage).toHaveLength(1);
+    expect(onStage[0]?.state).toBe('On stage');
+    expect(onStage[0]?.text).toBe(`${stage.footwear.garment.name} · ${stage.footwear.color.name}`);
+    // The outfit on stage is the best match, so its shoes top the list and say so once.
+    expect(options[0]?.state).toBe('On stage');
+    expect(options.filter((o) => o.state === 'Best')).toHaveLength(0);
+  });
+
+  it('labels the first option Best when it isn’t the one on stage', () => {
+    const other = {
+      ...best,
+      ids: { ...best.ids, footwear: first(shoes.rows.slice(1)).ids.footwear },
+    };
+    const options = swapOptions(shoes.rows, 'footwear', resolve(other.ids));
+    expect(options[0]?.state).toBe('Best');
+  });
+
+  it('offers no jacket as an option for the jacket, with an empty chip', () => {
+    const jackets = swapsFor(answers, best, 'layer');
+    const options = swapOptions(jackets.rows, 'layer', stage);
+    const none = options.find((o) => o.text === 'No jacket');
+    expect(none?.color).toBeNull();
+  });
+
+  it('titles the list by how much of it is shown', () => {
+    expect(swapTitle(5, 23, 'Shoes')).toBe('Best 5 of 23 for the shoes');
+    expect(swapTitle(3, 3, 'Jacket')).toBe('3 options for the jacket');
+    expect(swapTitle(1, 1, 'Suit')).toBe('1 option for the suit');
+  });
+
+  it('announces the outfit a swap puts on stage', () => {
+    expect(swapAnnouncement(first(shoes.rows))).toMatch(
+      /^[A-Z].+: optic white casual shirt, .+\.$/,
+    );
   });
 });
 
@@ -269,5 +391,153 @@ describe('words around the list', () => {
     expect(options).toHaveLength(13);
     expect(options[0]).toEqual({ value: 'office', text: 'Everyday office · Business casual' });
     expect(options.at(-1)).toEqual({ value: 'none', text: 'No particular event' });
+  });
+});
+
+const checkOf = (pieces: Answers['pieces'], event = 'dinner'): Answers => ({
+  ...INITIAL_ANSWERS,
+  step: 'results',
+  path: 'check',
+  event,
+  pieces,
+});
+
+const lib = (garmentId: string, id: ColorId) => ({
+  garmentId,
+  color: { kind: 'library' as const, id },
+});
+
+/** A tee, khaki chinos and black loafers at dinner: the design's check example. */
+const teeOutfit = checkOf({
+  top: lib('crew-tee', 'ecru'),
+  bottom: lib('chinos', 'khaki'),
+  footwear: lib('penny-loafer', 'black'),
+});
+
+function verdictFor(a: Answers) {
+  const ids = checkIds(a);
+  const ctx = contextOf(a);
+  if (!ids || !ctx) throw new Error('no outfit');
+  const reply = createService().handle({ id: 1, kind: 'check', outfit: ids, ctx });
+  if (reply.kind !== 'check') throw new Error(reply.kind);
+  return { ids, verdict: reply.verdict };
+}
+
+describe('the check result', () => {
+  it('reads the outfit you entered, a suit once', () => {
+    expect(checkIds(teeOutfit)).toEqual({
+      layer: null,
+      top: ['crew-tee', 'ecru'],
+      bottom: ['chinos', 'khaki'],
+      footwear: ['penny-loafer', 'black'],
+    });
+    const suited = checkOf({
+      layer: lib('suit', 'navy'),
+      top: lib('dress-shirt', 'optic-white'),
+      footwear: lib('oxford', 'black'),
+    });
+    expect(checkIds(suited)?.bottom).toBeNull();
+    expect(checkIds(checkOf({ top: lib('ocbd', 'navy') }))).toBeNull();
+  });
+
+  it('counts what to look at, colours first as a pass, each issue with its source', () => {
+    const { ids, verdict } = verdictFor(teeOutfit);
+    const view = checkView(verdict, resolve(ids), teeOutfit, false);
+    expect(view.eyebrow).toBe('YOUR OUTFIT · CHECKED FOR DINNER OUT');
+    expect(view.title).toBe('Two things to look at');
+    expect(view.items[0]).toEqual({
+      pass: true,
+      title: 'Colours: soft contrast',
+      text: 'Ecru over khaki is a quiet, tonal pairing.',
+      source: null,
+    });
+    expect(view.items[1]).toMatchObject({
+      pass: false,
+      title: 'Black shoes with khaki',
+      source: 'One school: Ape to Gentleman, Gentleman’s Gazette, Flusser.',
+    });
+    expect(view.items[1]?.text).toMatch(/^Black leather reads business/);
+    expect(view.tags).toEqual(['SOFT CONTRAST']);
+    expect(view.announcement).toBe('Two things to look at.');
+  });
+
+  it('says so when nothing pulls against the event, and when a change did it', () => {
+    const fine = checkOf({
+      top: lib('ocbd', 'optic-white'),
+      bottom: lib('chinos', 'navy'),
+      footwear: lib('penny-loafer', 'chocolate'),
+    });
+    const { ids, verdict } = verdictFor(fine);
+    const view = checkView(verdict, resolve(ids), fine, false);
+    expect(view.title).toBe('This works');
+    expect(view.reason).toBe('Nothing here pulls against Dinner out. Wear it as it is.');
+    expect(checkView(verdict, resolve(ids), fine, true).reason).toBe(
+      'Nothing here pulls against Dinner out. That change did it.',
+    );
+  });
+
+  it('names the pieces outside the event’s range, as the design does', () => {
+    const joggers = checkOf(
+      {
+        top: lib('polo', 'navy'),
+        bottom: lib('sweatpants', 'charcoal'),
+        footwear: lib('leather-sneaker', 'optic-white'),
+      },
+      'office',
+    );
+    const { ids, verdict } = verdictFor(joggers);
+    const titles = checkView(verdict, resolve(ids), joggers, false).items.map((i) => i.title);
+    expect(titles).toContain('The joggers are more casual than Everyday office');
+    const two = checkOf(
+      {
+        top: lib('polo', 'coral'),
+        bottom: lib('sweatpants', 'navy'),
+        footwear: lib('running-sneaker', 'black'),
+      },
+      'office',
+    );
+    const both = verdictFor(two);
+    expect(checkView(both.verdict, resolve(both.ids), two, false).items[1]?.title).toBe(
+      'The joggers and running shoe are more casual than Everyday office',
+    );
+  });
+
+  it('offers each fix by the piece it brings, then both together', () => {
+    const { ids, verdict } = verdictFor(teeOutfit);
+    const cards = fixCards(verdict, null);
+    expect(cards[0]).toMatchObject({ name: 'Tobacco leather loafer', sub: 'Fixes the shoes' });
+    for (const card of cards) expect(card.outfit).not.toEqual(ids);
+  });
+
+  it('applies a fix to your answers, and offers the way back first', () => {
+    const { verdict } = verdictFor(teeOutfit);
+    const fix = first(verdict.fixes);
+    const applied = applyFix(teeOutfit, fix);
+    expect(applied.pieces.footwear).toEqual(lib('penny-loafer', 'tobacco'));
+    expect(applied.pieces.top).toEqual(teeOutfit.pieces.top);
+    const after = verdictFor(applied);
+    const cards = fixCards(after.verdict, teeOutfit);
+    expect(cards[0]).toMatchObject({
+      back: true,
+      name: 'Back to what you had',
+      sub: 'Ecru T-shirt, Khaki chinos, Black leather loafer',
+    });
+  });
+});
+
+describe('the check result with your own colour', () => {
+  it('names it as yours in the colours line', () => {
+    const own = checkOf({
+      top: {
+        garmentId: 'ocbd',
+        color: { kind: 'custom', oklch: [0.45, 0.15, 25], pairedAs: 'red' },
+      },
+      bottom: lib('chinos', 'navy'),
+      footwear: lib('penny-loafer', 'chocolate'),
+    });
+    const { ids, verdict } = verdictFor(own);
+    expect(checkView(verdict, resolve(ids), own, false).items[0]?.text).toMatch(
+      /^Your .+ over navy is /,
+    );
   });
 });
