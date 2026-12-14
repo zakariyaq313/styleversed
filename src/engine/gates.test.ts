@@ -169,3 +169,31 @@ describe('gates', () => {
     for (const r of results) expect(r.note, r.ruleId).toMatch(/^[A-Z].*\.$/);
   });
 });
+
+describe('shorts with tailoring (owner decision 2026-12-13)', () => {
+  const shorts = (layer: string | null, shoes: readonly [string, string]): OutfitIds => ({
+    layer: layer ? [layer, 'navy'] : null,
+    top: ['ocbd', 'optic-white'],
+    bottom: ['shorts', 'khaki'],
+    footwear: shoes,
+  });
+
+  it('blocks shorts with a structured or a soft blazer', () => {
+    expect(fails(shorts('sport-coat', ['penny-loafer', 'tobacco']))).toContain(
+      'veto:shorts-with-tailored-jacket',
+    );
+    expect(fails(shorts('unstructured-blazer', ['penny-loafer', 'tobacco']))).toContain(
+      'veto:shorts-with-tailored-jacket',
+    );
+  });
+
+  it('blocks shorts with the open formal lace-up, as with the closed one', () => {
+    expect(fails(shorts(null, ['derby', 'tobacco']))).toContain('veto:derby-with-shorts');
+    expect(fails(shorts(null, ['oxford', 'tobacco']))).toContain('veto:oxford-with-shorts');
+  });
+
+  it('still allows shorts with loafers, and with a casual jacket', () => {
+    expect(fails(shorts(null, ['penny-loafer', 'tobacco']))).toEqual([]);
+    expect(fails(shorts('chore-jacket', ['suede-loafer', 'tobacco']))).toEqual([]);
+  });
+});

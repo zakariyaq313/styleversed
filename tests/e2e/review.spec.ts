@@ -4,8 +4,8 @@
  *
  *   REVIEW=1 pnpm exec playwright test review
  *
- * Shots land in tests/e2e/__screenshots__/review/ (git-ignored). Light, dark and saturated outfits
- * join the set once results exist (session 13) and deriveTheme themes them (session 10).
+ * Shots land in tests/e2e/__screenshots__/review/ (git-ignored). The results are shot with a light,
+ * a dark and a saturated outfit; the theme follows the outfit from session 15.
  */
 import { test, type Page } from '@playwright/test';
 
@@ -133,6 +133,55 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.screenshot({
           path: `${DIR}/${name}-${colorScheme}-${String(width)}.png`,
           fullPage: true,
+        });
+      });
+    }
+  }
+}
+
+/** Find results around one piece of the user's, through the real steps. */
+async function findAround(page: Page, phone: boolean, event: string, name: string, colour: string) {
+  await toStep(page, 'Find what goes', event);
+  await garment(page, 'Top', name);
+  if (phone) {
+    await page.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: /^Top colour/ }).click();
+  }
+  await page.getByRole('radio', { name: colour, exact: true }).first().click();
+  await page.getByRole('button', { name: 'Show outfits' }).click();
+  await page.getByText(/^BEST MATCH/).waitFor();
+}
+
+/** The session-13 results, each with a light, a dark or a saturated outfit on stage. */
+const RESULTS: Record<string, (page: Page, phone: boolean) => Promise<void>> = {
+  'result-light': (page, phone) =>
+    findAround(page, phone, 'Dinner out', 'Casual shirt', 'Optic White'),
+  'result-saturated': (page, phone) =>
+    findAround(page, phone, 'Drinks with friends', 'Polo shirt', 'Coral'),
+  'result-dark': async (page) => {
+    await toStep(page, 'whole outfit');
+    await pick(page, 'Job interview');
+    await page.getByRole('button', { name: 'Show outfits' }).click();
+    await page.getByText(/^BEST MATCH/).waitFor();
+  },
+  'see-all': async (page, phone) => {
+    await findAround(page, phone, 'Dinner out', 'Casual shirt', 'Optic White');
+    await page.getByRole('button', { name: /^See all/ }).click();
+    await page.getByRole('dialog').getByRole('listitem').first().waitFor();
+  },
+};
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const width of WIDTHS) {
+    for (const [name, reach] of Object.entries(RESULTS)) {
+      test(`${name} · ${colorScheme} · ${String(width)}`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme });
+        await page.setViewportSize({ width, height: width < 768 ? 844 : 1000 });
+        await reach(page, width < 768);
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({
+          path: `${DIR}/${name}-${colorScheme}-${String(width)}.png`,
+          fullPage: name !== 'see-all',
         });
       });
     }

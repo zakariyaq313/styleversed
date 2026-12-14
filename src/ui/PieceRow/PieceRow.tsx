@@ -49,6 +49,8 @@ export interface PieceRowProps {
   /** The layer row while it holds a suit. */
   suitWorn?: boolean;
   phone: boolean;
+  /** Opens the colour picker when the row appears (Change on the results). */
+  openOnMount?: boolean;
   onGarment: (garmentId: string | null) => void;
   onColor: (color: ColorRef | null) => void;
   /** The jacket row only: "Remove the jacket". */
@@ -70,6 +72,7 @@ export function PieceRow({
   suitTrousers,
   suitWorn = false,
   phone,
+  openOnMount = false,
   onGarment,
   onColor,
   onRemove,
@@ -78,7 +81,7 @@ export function PieceRow({
   const id = useId();
   const row = ROWS[slot];
   const garment = garmentOf(choice ?? undefined);
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState(openOnMount && !!choice);
   const colorButton = useRef<HTMLButtonElement>(null);
   const popover = useRef<HTMLDivElement>(null);
   const ground = parseOklch(useToken('surface'));

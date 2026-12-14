@@ -16,12 +16,12 @@ const time = (request: RankRequest): { ms: number; size: number } => {
 };
 
 describe('ranking speed with one chosen piece and no event (the worst case)', () => {
-  it('a white Oxford shirt: ~424k outfits', { timeout: 60_000 }, () => {
+  it('a white Oxford shirt: ~396k outfits', { timeout: 60_000 }, () => {
     const { ms, size } = time({
       chosen: { top: { garmentId: 'ocbd', colorId: 'optic-white' } },
       ctx: { occasion: 'any' },
     });
-    expect(size).toBeGreaterThan(400_000);
+    expect(size).toBeGreaterThan(380_000);
     expect(ms).toBeLessThan(1_000);
   });
 

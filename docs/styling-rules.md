@@ -139,6 +139,8 @@ Garment-combination vetoes live in `src/data/garments.ts` (`VETOES`), each with 
 - suit + leather sneaker (one school; D10)
 - Oxford + jeans (one school)
 - Oxford + shorts
+- Derby + shorts (one school: Real Men Real Style, "dress shoes are considered too formal to pair with shorts"; loafers are endorsed with shorts by it and Art of Manliness; owner decision 2026-12-13)
+- tailored jacket (structured or soft blazer) + shorts (one school: Art of Manliness, "Never wear shorts anywhere a jacket or blazer is expected", and Dappered; Bruce Pask in InsideHook disagrees for linen, seersucker and madras jackets, which the catalogue doesn't have; owner decision 2026-12-13). Notes: `docs/research_notes/Shorts with tailoring/notes.md`.
 - overcoat over full athleisure
 - the three-way spread
 
@@ -168,7 +170,7 @@ Derek Guy is for it; Permanent Style 2025 *(excerpt)* argues the reverse works t
 
 ## N5 · Grey is the universal odd trouser: Consensus, with a conflict
 Permanent Style ranks mid grey, light grey and charcoal first *(excerpt)*; an older Permanent Style ranking put cream first. Flusser sides with grey: the medium-grey trouser is "the blue blazer of odd dress slacks", the companion for any sport coat, with tan as the first alternative (pp. 113–114).
-**Engine:** a versatility bonus for grey bottoms under a non-grey odd jacket. Cream and khaki each get half of it: cream after the older Permanent Style ranking, khaki as Flusser's tan (owner decision 2026-12-10).
+**Engine:** a versatility bonus for grey trousers under a non-grey odd jacket. Cream and khaki each get half of it: cream after the older Permanent Style ranking, khaki as Flusser's tan (owner decision 2026-12-10). Shorts and joggers don't count as trousers (owner decision 2026-12-13).
 
 ## N6 · No tan or light shoes with dark tailoring: Consensus
 "Tan shoes look cheap with dark suits" (Permanent Style); "tan should be avoided at all costs" with a navy suit (MR PORTER *(excerpt)*); Derek Guy; Flusser p. 190 (light tan "not considered appropriate" with a dark blue suit, after *Apparel Arts*).
@@ -279,17 +281,17 @@ Sources say "navy and grey are the kings of colour", "navy blazer and grey trous
 
 | Canon pair | Basis |
 |---|---|
-| Navy tailored layer + grey bottom (light, mid or charcoal) | Permanent Style |
+| Navy tailored layer + grey trousers (light, mid or charcoal) | Permanent Style |
 | White or light-blue shirt (dress shirt or OCBD) + navy or grey tailoring | Put This On; Gentleman's Gazette |
 | Navy bottom or suit + dark-brown shoe; black counts at level 5 or under the English school | Permanent Style; Derek Guy |
 | Mid- or light-grey bottom or suit + mid or dark brown shoe (tobacco, chocolate, espresso) | Permanent Style 2009 *(excerpt)* |
 | Charcoal bottom or suit + black shoe | Permanent Style 2010 *(excerpt)* |
-| Khaki, stone or sand bottom + tan, cognac or tobacco shoe | Ape to Gentleman |
+| Khaki, stone or sand trousers + tan, cognac or tobacco shoe | Ape to Gentleman |
 | Indigo or dark-wash jeans + dark-brown or oxblood loafer, or a white leather sneaker | Ape to Gentleman |
 | The N2 business-formal template at level 5 | Gentleman's Gazette; Derek Guy |
 | Whitelisted high-low | R14 |
 
-"Shoe" in a canon pair means a dress shoe (leather or suede, not a sneaker); "loafer" means a slip-on. Implemented in `src/engine/score.ts` (`CANON`).
+"Shoe" in a canon pair means a dress shoe (leather or suede, not a sneaker); "loafer" means a slip-on. "Trousers" excludes shorts and joggers (owner decision 2026-12-13). Implemented in `src/engine/score.ts` (`CANON`).
 
 ### Weights (tuned 2026-12-09)
 Implemented in `src/engine/score.ts` (`WEIGHTS`). Tuned against the golden fixtures and ranking tests below; change one only together with those tests. A good fixture must score above **−1.5**, a score-based bad one below it. That threshold sits in the gap between the weakest good fixture (G7, +0.17) and the strongest bad one (B3, −3.5).
