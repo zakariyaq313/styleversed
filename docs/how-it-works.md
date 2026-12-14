@@ -201,7 +201,7 @@ A link that can't be read opens the start and says so; it never crashes. Old col
 ## 9. How the project is run
 
 - **Roles.** The owner sets direction, makes the product and design calls, and merges. Claude (the AI coding agent) writes the code, on one branch per session, and opens a pull request. Every pull request gets a code review before it is handed over. CI must pass, and `main` only changes through merged pull requests.
-- **Private for now.** The repo is private during development (11 Dec), so nothing deploys: the deploy steps wait for a repository variable, `DEPLOY_PAGES`. Hosting for launch is still open.
+- **Public.** The repo is public, and every merge to `main` deploys the app and Storybook to GitHub Pages. It was private from 11 to 14 Dec, with deploys paused.
 - **Decisions.** Every decision that changes the spec is logged with its reason in `docs/decisions.md`.
 - **Research.** The styling rules come from researched sources. Each rule is labelled by evidence tier, and rules are never invented.
 
@@ -326,6 +326,9 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - Why a toast with Undo has no timer (WCAG 2.2.1, Timing Adjustable), and why on phones it is lifted above the sticky footer (2.4.11, Focus Not Obscured).
   - Why a fix changes the answers themselves, not a copy on screen: everything else (the editor, Change, links later) then follows without special cases.
   - Why the verdict's wording depends on what the fixes actually clear: a sentence that is true for the design's sample can be false for a real outfit.
+
+**Repo public again (14 Dec).**
+- *Owner's call:* a public showcase, as first planned. The deploy gate from 11 Dec is gone, so every merge to `main` deploys again, and GitHub now enforces the branch ruleset. The photo figure (13b) is no longer waiting on this.
 
 **Still to come:**
 - 13b: the photo figure.
