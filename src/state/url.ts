@@ -9,7 +9,7 @@ import { resolveColorName, type ColorId } from '../data/colors';
 import { GARMENTS, coveredSlots } from '../data/garments';
 import { EVENT_BY_ID } from '../data/occasions';
 import type { OutfitIds, PieceIds } from '../engine/resolve';
-import { DEFAULT_STYLE_OPTIONS, type StyleOptions } from '../engine/rules';
+import type { StyleOptions } from '../engine/rules';
 import {
   INITIAL_ANSWERS,
   judgedColor,
@@ -24,7 +24,6 @@ export interface Shared {
   answers: Answers;
   /** The outfit on stage (on the check path, the user's own); null on a step. */
   stage: OutfitIds | null;
-  options: StyleOptions;
 }
 
 export interface Decoded {
@@ -50,7 +49,8 @@ const hexOf = (oklch: Oklch): string => srgbToHex(oklchToSrgb(oklch)).slice(1);
 /** Not rounded: rounding can move a channel one step, and the link would drift on re-share. */
 const oklchOf = (hex: string): Oklch => srgbToOklch(hexToSrgb(`#${hex}`));
 
-export function encodeUrl({ answers, stage, options }: Shared): string {
+export function encodeUrl({ answers, stage }: Shared): string {
+  const options = answers.style;
   const params: [string, string][] = [['v', '1']];
   if (answers.path) params.push(['pa', PATH_CODE[answers.path]]);
   if (answers.event) params.push(['ev', answers.event]);
@@ -153,7 +153,7 @@ const choiceOf = (piece: ParsedPiece, withColour: boolean): PieceChoice => ({
 /** The keys the app writes: a query with none of them (a tracking tag, say) is a plain visit. */
 const APP_KEYS = Object.keys(Params.shape);
 
-const FRESH: Shared = { answers: INITIAL_ANSWERS, stage: null, options: DEFAULT_STYLE_OPTIONS };
+const FRESH: Shared = { answers: INITIAL_ANSWERS, stage: null };
 const fail: Decoded = { ok: false, shared: FRESH };
 
 export function decodeUrl(search: string): Decoded {
@@ -192,8 +192,9 @@ export function decodeUrl(search: string): Decoded {
       event,
       pieces,
       jacket: !!pieces.layer,
+      style: options,
     };
-    return { ok: true, shared: { answers, stage: null, options } };
+    return { ok: true, shared: { answers, stage: null } };
   }
 
   if (c !== undefined || !path || !event || p === undefined) return fail;
@@ -228,9 +229,15 @@ export function decodeUrl(search: string): Decoded {
   return {
     ok: true,
     shared: {
-      answers: { step: 'results', path, event, pieces: chosen, jacket: !!chosen.layer },
+      answers: {
+        step: 'results',
+        path,
+        event,
+        pieces: chosen,
+        jacket: !!chosen.layer,
+        style: options,
+      },
       stage: { layer: ids(layer), top, bottom, footwear },
-      options,
     },
   };
 }

@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 import type { ResolvedOutfit } from '../../engine/resolve.ts';
+import type { CheckItem } from '../../state/results.ts';
 import { Icon } from '../icons/Icon.tsx';
 import type { OwnColors } from '../OutfitView/figure.ts';
 import { OutfitView } from '../OutfitView/OutfitView.tsx';
@@ -16,6 +17,8 @@ export interface ResultStageProps {
   /** Your own colour is far from every named colour (D32): the pairings are approximate. */
   roughNote?: string;
   classic: boolean;
+  /** The check path: what was checked, a pass or an issue each. */
+  checks?: readonly CheckItem[];
   tags: readonly string[];
   headingId: string;
   /** Focused when the first result arrives. */
@@ -32,6 +35,7 @@ export function ResultStage({
   reason,
   roughNote,
   classic,
+  checks,
   tags,
   headingId,
   headingRef,
@@ -54,6 +58,25 @@ export function ResultStage({
             <Icon name="seal" size={phone ? 17 : 18} />
             The Classic Choice
           </span>
+        ) : null}
+        {checks ? (
+          <ul aria-label="What we checked" className={styles.checks}>
+            {checks.map((c) => (
+              <li key={c.title} className={styles.check}>
+                <span className={styles.mark} data-pass={c.pass} aria-hidden="true">
+                  <Icon name={c.pass ? 'check' : 'issue'} size={phone ? 13 : 14} weight={2.6} />
+                </span>
+                <span className={styles.checkWords}>
+                  <span className={styles.checkTitle}>
+                    <span className="visually-hidden">{c.pass ? 'Fine: ' : 'To look at: '}</span>
+                    {c.title}
+                  </span>
+                  <span className={styles.checkText}>{c.text}</span>
+                  {c.source ? <span className={styles.checkSource}>{c.source}</span> : null}
+                </span>
+              </li>
+            ))}
+          </ul>
         ) : null}
         <ul aria-label="Rule tags" className={styles.tags}>
           {tags.map((t) => (

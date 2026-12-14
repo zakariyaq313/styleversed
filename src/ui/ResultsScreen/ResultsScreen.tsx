@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Superseded, type EngineClient } from '../../engine/client.ts';
 import type { ContrastBand } from '../../engine/metrics.ts';
+import type { StyleOptions } from '../../engine/rules.ts';
 import { resolve } from '../../engine/resolve.ts';
 import type { Reply, Shown } from '../../engine/service.ts';
 import type { Answers, PieceSlot } from '../../state/answers.ts';
@@ -18,6 +19,9 @@ import {
   roughNote,
   shownText,
   suggestedText,
+  swapAnnouncement,
+  swapOptions,
+  swapTitle,
   tagTexts,
 } from '../../state/results.ts';
 import { Alternatives } from '../Alternatives/Alternatives.tsx';
@@ -33,6 +37,8 @@ export interface ResultsScreenProps {
   answers: Answers;
   phone: boolean;
   onEvent: (event: string) => void;
+  /** Style options re-rank in place, like the event. */
+  onStyle: (style: StyleOptions) => void;
   /** Back to step 3 with that piece's colour picker open. */
   onChange: (slot: PieceSlot) => void;
   onEditAnswers: () => void;
@@ -45,7 +51,25 @@ type View =
   | { kind: 'waiting' }
   | { kind: 'failed' }
   | { kind: 'empty'; reply: Results }
-  | { kind: 'ready'; key: string; reply: Results; stage: Shown };
+  | {
+      kind: 'ready';
+      key: string;
+      reply: Results;
+      /** The ranked outfit on stage, by its place in the list. */
+      stage: Shown;
+      /** The same outfit after the visitor's swaps, or null if none. */
+      swapped: Shown | null;
+    };
+
+/** A suggested piece's options, as far as they've been loaded. */
+interface SwapState {
+  slot: PieceSlot;
+  size: number;
+  rows: Shown[];
+}
+
+/** The best few first; Show all loads the rest. */
+const SWAP_FIRST = 5;
 
 interface AllState {
   open: boolean;
@@ -72,6 +96,7 @@ export function ResultsScreen({
   answers,
   phone,
   onEvent,
+  onStyle,
   onChange,
   onEditAnswers,
   onStartOver,
@@ -87,6 +112,9 @@ export function ResultsScreen({
   const [all, setAll] = useState<AllState>(CLOSED);
   /** Only the latest See all request may land: a slow reply never overwrites a newer list. */
   const pageRequest = useRef(0);
+  const [swap, setSwap] = useState<SwapState | null>(null);
+  /** The same for swap lists. */
+  const swapRequest = useRef(0);
   const announce = useRef(onAnnounce);
   useLayoutEffect(() => {
     announce.current = onAnnounce;
@@ -102,8 +130,10 @@ export function ResultsScreen({
         const [best] = reply.picks;
         pageRequest.current++;
         setAll(CLOSED);
+        swapRequest.current++;
+        setSwap(null);
         if (best) {
-          setView({ kind: 'ready', key: askKey, reply, stage: best });
+          setView({ kind: 'ready', key: askKey, reply, stage: best, swapped: null });
           announce.current(announcement(best, reply.picks.length - 1));
         } else {
           setView({ kind: 'empty', reply });
@@ -151,11 +181,41 @@ export function ResultsScreen({
     );
   }
 
-  const { reply, stage } = view;
-  const outfit = resolve(stage.ids);
-  const setStage = (shown: Shown) => {
-    setView({ ...view, stage: shown });
+  const { reply, stage, swapped } = view;
+  const onStage = swapped ?? stage;
+  const outfit = resolve(onStage.ids);
+  const closeSwap = () => {
+    swapRequest.current++;
+    setSwap(null);
   };
+  const setStage = (shown: Shown) => {
+    closeSwap();
+    setView({ ...view, stage: shown, swapped: null });
+  };
+
+  // Swaps: a suggested slot's options with everything else on stage held (CLAUDE.md §7.7).
+  const loadSwaps = (slot: PieceSlot, limit?: number) => {
+    const request = ++swapRequest.current;
+    client
+      .swaps(reply.listId, onStage.ids, slot, limit)
+      .then((r) => {
+        if (request === swapRequest.current) setSwap({ slot, size: r.size, rows: r.rows });
+      })
+      .catch(() => undefined);
+  };
+  const toggleSwap = (slot: PieceSlot) => {
+    if (swap?.slot === slot) closeSwap();
+    else loadSwaps(slot, SWAP_FIRST);
+  };
+  const pickSwap = (index: number) => {
+    const row = swap?.rows[index];
+    closeSwap();
+    if (!row || row.key === onStage.key) return;
+    setView({ ...view, swapped: row });
+    announce.current(swapAnnouncement(row));
+  };
+  const rowsNow = editorRows(outfit, answers);
+  const swapRow = swap ? rowsNow.find((r) => r.slot === swap.slot) : undefined;
 
   // See all: a page at a time from the engine, for the list on stage and the chosen band.
   const loadPage = (band: ContrastBand | null, from: number, rows: Shown[]) => {
@@ -177,7 +237,7 @@ export function ResultsScreen({
     loadPage(band, 0, []);
   };
 
-  const cards = altCards(reply.picks, answers, stage.rank).map((card) => ({
+  const cards = altCards(reply.picks, answers, swapped ? null : stage.rank).map((card) => ({
     ...card,
     outfit: resolve(card.ids),
   }));
@@ -190,7 +250,7 @@ export function ResultsScreen({
       name: r.strategy.name,
       parts: suggestedText(o, answers),
       tag: BAND_TAG[r.tags.contrast],
-      onStage: r.rank === stage.rank,
+      onStage: !swapped && r.rank === stage.rank,
     };
   });
   const rough = roughNote(answers);
@@ -201,27 +261,30 @@ export function ResultsScreen({
         <ResultStage
           outfit={outfit}
           own={own}
-          eyebrow={eyebrow(stage.rank, reply.size)}
-          title={stage.strategy.name}
-          reason={stage.reason}
+          eyebrow={eyebrow(stage.rank, reply.size, !!swapped)}
+          title={onStage.strategy.name}
+          reason={onStage.reason}
           {...(rough ? { roughNote: rough } : {})}
-          classic={stage.tags.classic}
-          tags={tagTexts(stage.tags)}
+          classic={onStage.tags.classic}
+          tags={tagTexts(onStage.tags)}
           headingId={stageId}
           headingRef={heading}
           phone={phone}
         />
         {cards.length > 1 ? (
           <Alternatives
+            title="Other ways to wear it"
             cards={cards}
             own={own}
-            moreLabel={`See all ${countText(reply.size)}`}
-            onPick={(rank) => {
-              const pick = reply.picks.find((p) => p.rank === rank);
-              if (pick) setStage(pick);
+            more={{
+              label: `See all ${countText(reply.size)}`,
+              onClick: () => {
+                openAll(null);
+              },
             }}
-            onSeeAll={() => {
-              openAll(null);
+            onPick={(i) => {
+              const pick = reply.picks[i];
+              if (pick) setStage(pick);
             }}
             headingId={altId}
             phone={phone}
@@ -229,13 +292,31 @@ export function ResultsScreen({
         ) : null}
       </main>
       <ResultEditor
-        rows={editorRows(outfit, answers)}
+        rows={rowsNow}
         event={answers.event ?? 'none'}
         events={eventOptions()}
         onEvent={onEvent}
+        style={answers.style}
+        onStyle={onStyle}
         onChange={onChange}
         onEditAnswers={onEditAnswers}
         onStartOver={onStartOver}
+        swap={
+          swap && swapRow
+            ? {
+                slot: swap.slot,
+                title: swapTitle(swap.rows.length, swap.size, swapRow.label),
+                options: swapOptions(swap.rows, swap.slot, outfit),
+                allLabel: swap.size > swap.rows.length ? `Show all ${countText(swap.size)}` : null,
+              }
+            : null
+        }
+        onSwap={toggleSwap}
+        onSwapPick={pickSwap}
+        onSwapAll={() => {
+          if (swap) loadSwaps(swap.slot);
+        }}
+        onSwapClose={closeSwap}
         headingId={editorId}
         phone={phone}
       />

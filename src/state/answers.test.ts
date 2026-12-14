@@ -69,6 +69,23 @@ describe('the three steps', () => {
   });
 });
 
+describe('style options', () => {
+  const english = { shoeSchool: 'english', temperatureMatched: true } as const;
+
+  it('start as the Continental school with temperature matching off', () => {
+    expect(INITIAL_ANSWERS.style).toEqual({ shoeSchool: 'continental', temperatureMatched: false });
+  });
+
+  it('change on their own, and survive Start over, as preferences do', () => {
+    const a = run({ type: 'path', path: 'find' }, { type: 'style', style: english });
+    expect(a.style).toEqual(english);
+    expect(answersReducer(a, { type: 'start-over' })).toEqual({
+      ...INITIAL_ANSWERS,
+      style: english,
+    });
+  });
+});
+
 describe('step 3 on the find path', () => {
   const onPieces = (...more: AnswersAction[]) =>
     run(

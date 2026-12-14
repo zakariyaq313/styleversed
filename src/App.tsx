@@ -1,8 +1,9 @@
-import { useEffect, useId, useReducer, useState } from 'react';
+import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import {
   answersReducer,
   INITIAL_ANSWERS,
   stepView,
+  type Answers,
   type PieceSlot,
   type StepId,
 } from './state/answers.ts';
@@ -11,8 +12,10 @@ import { EventStep } from './ui/EventStep/EventStep.tsx';
 import { PathStep } from './ui/PathStep/PathStep.tsx';
 import { PiecesStep } from './ui/PiecesStep/PiecesStep.tsx';
 import { engineClient } from './ui/engine.ts';
+import { CheckScreen } from './ui/ResultsScreen/CheckScreen.tsx';
 import { ResultsScreen } from './ui/ResultsScreen/ResultsScreen.tsx';
 import { StepShell } from './ui/StepShell/StepShell.tsx';
+import { Toast } from './ui/Toast/Toast.tsx';
 import { useColorMode } from './ui/useColorMode.ts';
 import { useIsPhone } from './ui/useIsPhone.ts';
 
@@ -35,9 +38,8 @@ const CHECK_PIECES = [
 ] as const;
 
 /**
- * The guided start and the results: answers held in one reducer (src/state/answers.ts), ranking in
- * the engine worker. The check result comes in session 14; until then Continue on the check path's
- * last step does nothing, and neither do the Lookbook and shortcuts buttons.
+ * The guided start and the results: answers held in one reducer (src/state/answers.ts), ranking and
+ * checking in the engine worker. The Lookbook and shortcuts buttons do nothing yet.
  */
 export function App() {
   const { mode, toggle } = useColorMode();
@@ -49,6 +51,20 @@ export function App() {
   // Change on a piece of yours goes back to step 3 with that piece's colour picker open.
   const [opening, setOpening] = useState<PieceSlot | null>(null);
   const [resultNews, setResultNews] = useState('');
+  /** A confirmation with an optional Undo (the answers to put back), on the screen it was raised on. */
+  const [raised, setToast] = useState<{
+    text: string;
+    undo: Answers | null;
+    screen: Answers['step'];
+  } | null>(null);
+  const toast = raised?.screen === answers.step ? raised : null;
+  // Undo removes the toast that had focus: the suit's "Wear separate trousers" takes it back.
+  const refocusSplit = useRef(false);
+  useEffect(() => {
+    if (!refocusSplit.current) return;
+    refocusSplit.current = false;
+    document.querySelector<HTMLElement>('[data-split-suit]')?.focus();
+  });
 
   // Start the engine by step 2, so the first ranking doesn't pay for loading it (§7.12).
   const engineWanted = answers.step !== 'path';
@@ -57,7 +73,6 @@ export function App() {
   }, [engineWanted]);
   const [question, sub] =
     view.step === 'pieces' && answers.path === 'check' ? CHECK_PIECES : QUESTIONS[view.step];
-  const last = view.index === view.count;
   const startOver = () => {
     dispatch({ type: 'start-over' });
   };
@@ -74,11 +89,41 @@ export function App() {
         results ? resultNews : `Step ${String(view.index)} of ${String(view.count)}: ${question}`
       }
     >
-      {results ? (
+      {results && answers.path === 'check' ? (
+        <CheckScreen
+          client={engineClient()}
+          answers={answers}
+          phone={phone}
+          onEvent={(event) => {
+            dispatch({ type: 'event', event });
+          }}
+          onChange={(slot) => {
+            setOpening(slot);
+            dispatch({ type: 'back' });
+          }}
+          onAddJacket={() => {
+            setOpening(null);
+            dispatch({ type: 'jacket/add' });
+            dispatch({ type: 'back' });
+          }}
+          onEditAnswers={() => {
+            setOpening(null);
+            dispatch({ type: 'back' });
+          }}
+          onStartOver={startOver}
+          onAnswers={(next) => {
+            dispatch({ type: 'restore', answers: next });
+          }}
+          onAnnounce={setResultNews}
+        />
+      ) : results ? (
         <ResultsScreen
           client={engineClient()}
           answers={answers}
           phone={phone}
+          onStyle={(style) => {
+            dispatch({ type: 'style', style });
+          }}
           onEvent={(event) => {
             dispatch({ type: 'event', event });
           }}
@@ -104,8 +149,6 @@ export function App() {
           nextNote={view.nextNote}
           canContinue={view.canContinue}
           onContinue={() => {
-            // The check result is session 14.
-            if (last && answers.path === 'check') return;
             setOpening(null);
             dispatch({ type: 'next' });
           }}
@@ -158,6 +201,11 @@ export function App() {
                 dispatch({ type: 'jacket/remove' });
               }}
               onSplitSuit={() => {
+                setToast({
+                  text: 'Suit removed, so the trousers are yours to choose.',
+                  undo: answers,
+                  screen: answers.step,
+                });
                 dispatch({ type: 'suit/split' });
               }}
               onChangeEvent={() => {
@@ -167,6 +215,25 @@ export function App() {
           ) : null}
         </StepShell>
       )}
+      {toast ? (
+        <Toast
+          text={toast.text}
+          {...(toast.undo
+            ? {
+                onUndo: () => {
+                  const before = toast.undo;
+                  if (!before) return;
+                  refocusSplit.current = true;
+                  setToast(null);
+                  dispatch({ type: 'restore', answers: before });
+                },
+              }
+            : {})}
+          onDismiss={() => {
+            setToast(null);
+          }}
+        />
+      ) : null}
     </AppShell>
   );
 }

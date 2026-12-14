@@ -120,6 +120,78 @@ test('Change on your piece goes back to step 3 with its colour picker open', asy
   await expect(page.getByRole('dialog', { name: /colour/i })).toBeVisible();
 });
 
+test('Swap lists a suggested piece’s best five, and a pick goes on stage', async ({ page }) => {
+  await toResults(page);
+  const editor = page.getByRole('complementary', { name: 'Your choices' });
+  const swap = editor.getByRole('button', { name: 'Swap the shoes' });
+  await swap.click();
+  await expect(swap).toHaveAttribute('aria-expanded', 'true');
+  const list = page.getByRole('listbox', { name: /^Best 5 of \d+ for the shoes$/ });
+  const options = list.getByRole('option');
+  await expect(options).toHaveCount(5);
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(options.first()).toBeFocused();
+  await noViolations(page);
+
+  // Arrows move; Enter puts the option on stage and returns focus to Swap.
+  await page.keyboard.press('ArrowDown');
+  await expect(options.nth(1)).toBeFocused();
+  const chosen = (await options.nth(1).textContent())?.replace(/Best$/, '') ?? '';
+  await page.keyboard.press('Enter');
+  await expect(list).toHaveCount(0);
+  await expect(swap).toBeFocused();
+  await expect(page.getByText(/· WITH YOUR SWAP$/)).toBeVisible();
+  await expect(editor.getByText(chosen, { exact: true })).toBeVisible();
+  await expect(alternatives(page).first()).not.toHaveAttribute('aria-current', 'true');
+
+  // An alternative clears the swap.
+  await alternatives(page).first().click();
+  await expect(page.getByText(/^BEST MATCH · 01 OF [\d,]+$/)).toBeVisible();
+});
+
+test('Show all lists every option, and Escape closes the list', async ({ page }) => {
+  await toResults(page);
+  const swap = page.getByRole('button', { name: 'Swap the jacket' });
+  await swap.click();
+  const all = page.getByRole('button', { name: /^Show all \d+/ });
+  const total = Number((await all.textContent())?.match(/\d+/)?.[0]);
+  await all.click();
+  const list = page.getByRole('listbox', { name: /options for the jacket$/ });
+  await expect(list.getByRole('option')).toHaveCount(total);
+  await expect(list.getByRole('option', { name: 'No jacket' })).toBeVisible();
+  await expect(list.getByRole('option').nth(5)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(list).toHaveCount(0);
+  await expect(swap).toBeFocused();
+});
+
+test('Style options choose the shoe school and temperature matching, and re-rank', async ({
+  page,
+}) => {
+  await toResults(page);
+  const toggle = page.getByRole('button', { name: 'Style options' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  const school = page.getByRole('radiogroup', { name: 'Shoe school' });
+  await expect(school.getByRole('radio', { name: 'Continental' })).toBeChecked();
+  await noViolations(page);
+  await school.getByRole('radio', { name: 'English' }).check();
+  await expect(school).toHaveAccessibleDescription(/^Black shoes first/);
+  const temperature = page.getByRole('switch', { name: /Match warm and cool tones/ });
+  await expect(temperature).toHaveAttribute('aria-checked', 'false');
+  await temperature.click();
+  await expect(temperature).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText(/^BEST MATCH · 01 OF /)).toBeVisible();
+  // They are preferences: Start over keeps them.
+  await page.getByRole('button', { name: 'Start over' }).last().click();
+  await pick(page, 'whole outfit');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await pick(page, 'Client meeting');
+  await page.getByRole('button', { name: 'Show outfits' }).click();
+  await page.getByRole('button', { name: 'Style options' }).click();
+  await expect(page.getByRole('radio', { name: 'English' })).toBeChecked();
+});
+
 test('Edit answers and Start over leave the results', async ({ page }) => {
   await toResults(page);
   await page.getByRole('button', { name: 'Edit answers' }).click();
@@ -160,5 +232,16 @@ test.describe('on a phone', () => {
     const box = await page.getByRole('dialog').boundingBox();
     expect(box?.width).toBe(390);
     await noViolations(page);
+  });
+
+  test('Swap opens a bottom sheet', async ({ page }) => {
+    await toResults(page, true);
+    await page.getByRole('button', { name: 'Swap the shoes' }).click();
+    const sheet = page.getByRole('dialog', { name: /for the shoes$/ });
+    await expect(sheet.getByRole('option')).toHaveCount(5);
+    await noViolations(page);
+    await sheet.getByRole('option').nth(2).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByText(/· WITH YOUR SWAP$/)).toBeVisible();
   });
 });

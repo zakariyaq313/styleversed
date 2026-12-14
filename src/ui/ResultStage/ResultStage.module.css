@@ -65,6 +65,63 @@
   text-transform: uppercase;
 }
 
+.checks {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check {
+  display: flex;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--divider);
+}
+
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--surface);
+}
+
+.mark[data-pass='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--border);
+}
+
+.checkWords {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.checkTitle {
+  font: var(--type-ui-strong);
+  font-size: 16px;
+}
+
+.checkText {
+  font: var(--type-ui-body);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.checkSource {
+  color: var(--text-muted);
+  font: var(--type-ui-body);
+  font-size: 13px;
+  font-style: italic;
+}
+
 .tags {
   display: flex;
   flex-wrap: wrap;
@@ -108,6 +165,27 @@
 
   .eyebrow {
     font-size: 11.5px;
+  }
+
+  .check {
+    gap: 12px;
+    padding: 12px 0;
+  }
+
+  .checkWords {
+    gap: 3px;
+  }
+
+  .checkTitle {
+    font-size: 15px;
+  }
+
+  .checkText {
+    font-size: 14px;
+  }
+
+  .checkSource {
+    font-size: 12.5px;
   }
 
   .title {

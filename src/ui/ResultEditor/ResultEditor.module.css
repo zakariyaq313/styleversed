@@ -73,6 +73,7 @@
 }
 
 .row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -132,6 +133,153 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.action[data-open='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface-raised);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--divider);
+}
+
+.optionsToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--target);
+  font: var(--type-ui-strong);
+  font-size: 14.5px;
+}
+
+.chevronUp {
+  transform: rotate(180deg);
+}
+
+.optionsBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.school {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.optionWords {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.optionName {
+  font: var(--type-ui-body);
+  font-size: 14px;
+}
+
+.optionHint {
+  max-width: 22ch;
+  color: var(--text-muted);
+  font: var(--type-ui-body);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.segment {
+  flex: none;
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+}
+
+.segmentOption {
+  position: relative;
+  display: flex;
+}
+
+/* The native radio keeps the arrow keys and the checked state; the label is what shows. */
+.radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segmentLabel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font: var(--type-ui-body);
+  font-size: 13px;
+}
+
+.radio:checked + .segmentLabel {
+  background: var(--text);
+  color: var(--surface-raised);
+  font-weight: 700;
+}
+
+.radio:focus-visible + .segmentLabel {
+  box-shadow: var(--focus-ring);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: var(--target);
+}
+
+.weak {
+  color: var(--text-muted);
+  font: var(--type-voice-s);
+  font-size: 13.5px;
+}
+
+.track {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 44px;
+  height: 26px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-pill);
+}
+
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.switch[aria-checked='true'] .track {
+  border: 0;
+  background: var(--accent);
+}
+
+.switch[aria-checked='true'] .knob {
+  top: 4px;
+  left: 22px;
+  background: var(--on-accent);
 }
 
 .startOver {

@@ -152,6 +152,32 @@ async function findAround(page: Page, phone: boolean, event: string, name: strin
   await page.getByText(/^BEST MATCH/).waitFor();
 }
 
+/** The check result for three pieces of the user's, through the real steps. */
+async function checkOf(
+  page: Page,
+  phone: boolean,
+  event: string,
+  pieces: readonly (readonly [string, string, string])[],
+) {
+  await toStep(page, 'Check an outfit', event);
+  for (const [row, name, colour] of pieces) {
+    await garment(page, row, name);
+    if (phone) {
+      await page.getByRole('button', { name: 'Done' }).click();
+      await page.getByRole('button', { name: new RegExp(`^${row} colour`) }).click();
+    }
+    await page.getByRole('radio', { name: colour, exact: true }).first().click();
+  }
+  await page.getByRole('button', { name: 'Check my outfit' }).click();
+  await page.getByText(/^YOUR OUTFIT/).waitFor();
+}
+
+const TEE: readonly (readonly [string, string, string])[] = [
+  ['Top', 'T-shirt', 'Ecru'],
+  ['Bottom', 'Chinos', 'Khaki'],
+  ['Shoes', 'Leather loafer', 'Black'],
+];
+
 /** The session-13 results, each with a light, a dark or a saturated outfit on stage. */
 const RESULTS: Record<string, (page: Page, phone: boolean) => Promise<void>> = {
   'result-light': (page, phone) =>
@@ -169,6 +195,42 @@ const RESULTS: Record<string, (page: Page, phone: boolean) => Promise<void>> = {
     await page.getByRole('button', { name: /^See all/ }).click();
     await page.getByRole('dialog').getByRole('listitem').first().waitFor();
   },
+  swap: async (page, phone) => {
+    await findAround(page, phone, 'Dinner out', 'Casual shirt', 'Optic White');
+    await page.getByRole('button', { name: 'Swap the shoes' }).click();
+    await page.getByRole('listbox').getByRole('option').first().waitFor();
+  },
+  'swap-all': async (page, phone) => {
+    await findAround(page, phone, 'Drinks with friends', 'Polo shirt', 'Coral');
+    await page.getByRole('button', { name: 'Swap the jacket' }).click();
+    await page.getByRole('button', { name: /^Show all/ }).click();
+    await page.getByRole('option', { name: 'No jacket' }).waitFor();
+  },
+  'style-options': async (page, phone) => {
+    await findAround(page, phone, 'Dinner out', 'Casual shirt', 'Optic White');
+    await page.getByRole('button', { name: 'Style options' }).click();
+    await page.getByRole('radio', { name: 'English' }).check();
+    await page.getByRole('switch').click();
+    await page.getByRole('button', { name: 'Style options' }).focus();
+  },
+  check: (page, phone) => checkOf(page, phone, 'Dinner out', TEE),
+  'check-fixed': async (page, phone) => {
+    await checkOf(page, phone, 'Dinner out', TEE);
+    await page.getByRole('button', { name: /Tobacco leather loafer/ }).click();
+    await page.getByRole('heading', { name: 'This works' }).waitFor();
+  },
+  'check-saturated': (page, phone) =>
+    checkOf(page, phone, 'Everyday office', [
+      ['Top', 'Polo shirt', 'Coral'],
+      ['Bottom', 'Joggers', 'Navy'],
+      ['Shoes', 'Running shoe', 'Black'],
+    ]),
+  swapped: async (page, phone) => {
+    await findAround(page, phone, 'Drinks with friends', 'Polo shirt', 'Coral');
+    await page.getByRole('button', { name: 'Swap the bottom' }).click();
+    await page.getByRole('listbox').getByRole('option').nth(2).click();
+    await page.getByText(/WITH YOUR SWAP$/).waitFor();
+  },
 };
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -179,9 +241,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.setViewportSize({ width, height: width < 768 ? 844 : 1000 });
         await reach(page, width < 768);
         await page.evaluate(() => document.fonts.ready);
+        const fullPage = !['see-all', 'swap', 'swap-all'].includes(name);
+        // A full-page shot of a scrolled page draws the sticky header mid-page.
+        if (fullPage) {
+          await page.evaluate(() => {
+            window.scrollTo(0, 0);
+          });
+        }
         await page.screenshot({
           path: `${DIR}/${name}-${colorScheme}-${String(width)}.png`,
-          fullPage: name !== 'see-all',
+          fullPage,
         });
       });
     }

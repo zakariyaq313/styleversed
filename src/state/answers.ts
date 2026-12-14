@@ -8,6 +8,7 @@ import type { ColorId } from '../data/colors';
 import { GARMENTS, coveredSlots, pickerColors, type GarmentDef } from '../data/garments';
 import { EVENT_BY_ID, OCCASIONS } from '../data/occasions';
 import { conflicts, type Conflict } from '../engine/conflicts';
+import { DEFAULT_STYLE_OPTIONS, type StyleOptions } from '../engine/rules';
 
 export type Path = 'find' | 'check' | 'whole';
 export type StepId = 'path' | 'event' | 'pieces';
@@ -30,6 +31,8 @@ export interface Answers {
   pieces: Partial<Record<PieceSlot, PieceChoice>>;
   /** The optional jacket row is showing. */
   jacket: boolean;
+  /** Shoe school and temperature matching (CLAUDE.md §2.5): preferences, kept on Start over. */
+  style: StyleOptions;
 }
 
 export const INITIAL_ANSWERS: Answers = {
@@ -38,6 +41,7 @@ export const INITIAL_ANSWERS: Answers = {
   event: null,
   pieces: {},
   jacket: false,
+  style: DEFAULT_STYLE_OPTIONS,
 };
 
 export type AnswersAction =
@@ -51,6 +55,7 @@ export type AnswersAction =
   | { type: 'suit/split' }
   /** Undo: put back answers saved before a change. */
   | { type: 'restore'; answers: Answers }
+  | { type: 'style'; style: StyleOptions }
   | { type: 'next' }
   | { type: 'back' }
   | { type: 'start-over' };
@@ -148,8 +153,10 @@ export function answersReducer(a: Answers, action: AnswersAction): Answers {
       const i = steps.indexOf(a.step);
       return i > 0 ? { ...a, step: steps[i - 1] ?? 'path' } : a;
     }
+    case 'style':
+      return { ...a, style: action.style };
     case 'start-over':
-      return INITIAL_ANSWERS;
+      return { ...INITIAL_ANSWERS, style: a.style };
   }
 }
 

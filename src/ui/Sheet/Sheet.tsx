@@ -6,6 +6,8 @@ export interface SheetProps {
   onClose: () => void;
   /** Shown at the top and used as the dialog's name. */
   title: string;
+  /** The header button's word: "Done" where choices stay open, "Close" for a list. */
+  closeLabel?: string;
   children: ReactNode;
 }
 
@@ -14,7 +16,7 @@ export interface SheetProps {
  * page behind is inert, Escape closes it, and focus returns to what opened it. A tap on the scrim
  * closes it too.
  */
-export function Sheet({ open, onClose, title, children }: SheetProps) {
+export function Sheet({ open, onClose, title, closeLabel = 'Done', children }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
   useLayoutEffect(() => {
@@ -54,7 +56,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
         <div className={styles.header}>
           <span className={styles.title}>{title}</span>
           <button type="button" className={styles.done} onClick={onClose}>
-            Done
+            {closeLabel}
           </button>
         </div>
         <div className={styles.body}>{children}</div>

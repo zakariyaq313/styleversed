@@ -14,6 +14,7 @@ const find: Shared = {
     event: 'office',
     pieces: { top: { garmentId: 'dress-shirt', color: { kind: 'library', id: 'coral' } } },
     jacket: false,
+    style: { shoeSchool: 'continental', temperatureMatched: false },
   },
   stage: {
     layer: null,
@@ -21,7 +22,6 @@ const find: Shared = {
     bottom: ['wool-trousers', 'sand'],
     footwear: ['derby', 'chocolate'],
   },
-  options: { shoeSchool: 'continental', temperatureMatched: false },
 };
 
 describe('encodeUrl', () => {
@@ -39,6 +39,7 @@ describe('encodeUrl', () => {
         event: 'client',
         pieces: { layer: { garmentId: 'suit', color: null } },
         jacket: true,
+        style: { shoeSchool: 'english', temperatureMatched: true },
       },
       stage: {
         layer: ['suit', 'navy'],
@@ -46,7 +47,6 @@ describe('encodeUrl', () => {
         bottom: null,
         footwear: ['oxford', 'black'],
       },
-      options: { shoeSchool: 'english', temperatureMatched: true },
     };
     expect(encodeUrl(suit)).toBe(
       '?v=1&pa=f&ev=client&o=layer:suit.navy~top:dress-shirt.optic-white~footwear:oxford.black&p=01&sh=e&tm=1',
@@ -75,7 +75,6 @@ describe('encodeUrl', () => {
       encodeUrl({
         answers: { ...INITIAL_ANSWERS, step: 'event', path: 'check' },
         stage: null,
-        options: DEFAULT_STYLE_OPTIONS,
       }),
     ).toBe('?v=1&pa=c&sh=c');
   });
@@ -166,19 +165,18 @@ describe('decodeUrl', () => {
     expect(d.shared).toEqual({
       answers: INITIAL_ANSWERS,
       stage: null,
-      options: DEFAULT_STYLE_OPTIONS,
     });
   });
 
   it('treats an empty query as a fresh start, not an error', () => {
     expect(decodeUrl('')).toEqual({
       ok: true,
-      shared: { answers: INITIAL_ANSWERS, stage: null, options: DEFAULT_STYLE_OPTIONS },
+      shared: { answers: INITIAL_ANSWERS, stage: null },
     });
   });
 
   it('treats a query with none of the app’s keys as a fresh start (a tracking tag on a visit)', () => {
-    const fresh = { answers: INITIAL_ANSWERS, stage: null, options: DEFAULT_STYLE_OPTIONS };
+    const fresh = { answers: INITIAL_ANSWERS, stage: null };
     expect(decodeUrl('?utm_source=twitter')).toEqual({ ok: true, shared: fresh });
     expect(decodeUrl('?fbclid=abc')).toEqual({ ok: true, shared: fresh });
     // Tags beside a real link are ignored, and the link still opens.
@@ -198,9 +196,9 @@ describe('decodeUrl', () => {
           footwear: { garmentId: 'derby', color: null },
         },
         jacket: false,
+        style: DEFAULT_STYLE_OPTIONS,
       },
       stage: null,
-      options: DEFAULT_STYLE_OPTIONS,
     };
     const url = encodeUrl(step3);
     expect(url).toBe('?v=1&pa=c&ev=office&c=top:ocbd.optic-white~footwear:derby&sh=c');
@@ -264,9 +262,15 @@ describe('round trip', () => {
         (pieces, path) => {
           if (pieces.layer?.garmentId === 'suit') delete pieces.bottom;
           const shared: Shared = {
-            answers: { step: 'pieces', path, event: 'dinner', pieces, jacket: !!pieces.layer },
+            answers: {
+              step: 'pieces',
+              path,
+              event: 'dinner',
+              pieces,
+              jacket: !!pieces.layer,
+              style: DEFAULT_STYLE_OPTIONS,
+            },
             stage: null,
-            options: DEFAULT_STYLE_OPTIONS,
           };
           expect(decodeUrl(encodeUrl(shared))).toEqual({ ok: true, shared });
         },
@@ -302,9 +306,15 @@ describe('round trip', () => {
           });
           fc.pre(Object.keys(pieces).length > 0);
           const shared: Shared = {
-            answers: { step: 'results', path: 'find', event, pieces, jacket: !!pieces.layer },
+            answers: {
+              step: 'results',
+              path: 'find',
+              event,
+              pieces,
+              jacket: !!pieces.layer,
+              style: { shoeSchool: english ? 'english' : 'continental', temperatureMatched: false },
+            },
             stage,
-            options: { shoeSchool: english ? 'english' : 'continental', temperatureMatched: false },
           };
           expect(decodeUrl(encodeUrl(shared))).toEqual({ ok: true, shared });
         },
