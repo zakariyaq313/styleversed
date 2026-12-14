@@ -8,8 +8,6 @@ import styles from './PiecesStep.module.css';
 
 export interface PiecesStepProps {
   pieces: Partial<Record<PieceSlot, PieceChoice>>;
-  /** The row whose colour picker opens when the step appears (Change on the results). */
-  opening?: PieceSlot | null;
   /** The check path: every piece needs a garment and a colour. */
   need: boolean;
   /** The optional jacket row is showing. */
@@ -30,7 +28,6 @@ export interface PiecesStepProps {
 /** Step 3: the pieces you have (or are wearing), the optional jacket, and any conflicts. */
 export function PiecesStep({
   pieces,
-  opening = null,
   need,
   jacket,
   suit,
@@ -72,7 +69,6 @@ export function PiecesStep({
             key={slot}
             slot={slot}
             choice={pieces[slot] ?? null}
-            openOnMount={slot === opening}
             need={need}
             flagged={flagged.has(slot)}
             suitTrousers={

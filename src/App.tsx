@@ -4,6 +4,7 @@ import {
   INITIAL_ANSWERS,
   stepView,
   type Answers,
+  type ColorRef,
   type PieceSlot,
   type StepId,
 } from './state/answers.ts';
@@ -48,8 +49,6 @@ export function App() {
   const [answers, dispatch] = useReducer(answersReducer, INITIAL_ANSWERS);
   const view = stepView(answers);
   const results = answers.step === 'results';
-  // Change on a piece of yours goes back to step 3 with that piece's colour picker open.
-  const [opening, setOpening] = useState<PieceSlot | null>(null);
   const [resultNews, setResultNews] = useState('');
   /** A confirmation with an optional Undo (the answers to put back), on the screen it was raised on. */
   const [raised, setToast] = useState<{
@@ -76,6 +75,16 @@ export function App() {
   const startOver = () => {
     dispatch({ type: 'start-over' });
   };
+  const editAnswers = () => {
+    dispatch({ type: 'back' });
+  };
+  // Step 3 and the results editor change pieces through the same actions.
+  const onGarment = (slot: PieceSlot, garmentId: string | null) => {
+    dispatch({ type: 'garment', slot, garmentId });
+  };
+  const onColor = (slot: PieceSlot, color: ColorRef | null) => {
+    dispatch({ type: 'color', slot, color });
+  };
 
   return (
     <AppShell
@@ -97,19 +106,9 @@ export function App() {
           onEvent={(event) => {
             dispatch({ type: 'event', event });
           }}
-          onChange={(slot) => {
-            setOpening(slot);
-            dispatch({ type: 'back' });
-          }}
-          onAddJacket={() => {
-            setOpening(null);
-            dispatch({ type: 'jacket/add' });
-            dispatch({ type: 'back' });
-          }}
-          onEditAnswers={() => {
-            setOpening(null);
-            dispatch({ type: 'back' });
-          }}
+          onGarment={onGarment}
+          onColor={onColor}
+          onEditAnswers={editAnswers}
           onStartOver={startOver}
           onAnswers={(next) => {
             dispatch({ type: 'restore', answers: next });
@@ -127,14 +126,9 @@ export function App() {
           onEvent={(event) => {
             dispatch({ type: 'event', event });
           }}
-          onChange={(slot) => {
-            setOpening(slot);
-            dispatch({ type: 'back' });
-          }}
-          onEditAnswers={() => {
-            setOpening(null);
-            dispatch({ type: 'back' });
-          }}
+          onGarment={onGarment}
+          onColor={onColor}
+          onEditAnswers={editAnswers}
           onStartOver={startOver}
           onAnnounce={setResultNews}
         />
@@ -149,7 +143,6 @@ export function App() {
           nextNote={view.nextNote}
           canContinue={view.canContinue}
           onContinue={() => {
-            setOpening(null);
             dispatch({ type: 'next' });
           }}
           {...(view.index > 1
@@ -181,19 +174,14 @@ export function App() {
           {view.step === 'pieces' ? (
             <PiecesStep
               pieces={answers.pieces}
-              opening={opening}
               need={answers.path === 'check'}
               jacket={answers.jacket}
               suit={view.suit}
               conflicts={view.conflicts}
               flagged={view.flagged}
               phone={phone}
-              onGarment={(slot, garmentId) => {
-                dispatch({ type: 'garment', slot, garmentId });
-              }}
-              onColor={(slot, color) => {
-                dispatch({ type: 'color', slot, color });
-              }}
+              onGarment={onGarment}
+              onColor={onColor}
               onAddJacket={() => {
                 dispatch({ type: 'jacket/add' });
               }}
