@@ -213,7 +213,22 @@ const RESULTS: Record<string, (page: Page, phone: boolean) => Promise<void>> = {
     await page.getByRole('switch').click();
     await page.getByRole('button', { name: 'Style options' }).focus();
   },
+  change: async (page, phone) => {
+    await findAround(page, phone, 'Dinner out', 'Casual shirt', 'Optic White');
+    await page.getByRole('button', { name: 'Change your top' }).click();
+    await page.getByRole('dialog', { name: /^Colour for your/ }).waitFor();
+  },
+  'event-list': async (page, phone) => {
+    await findAround(page, phone, 'Dinner out', 'Casual shirt', 'Optic White');
+    await page.getByRole('combobox', { name: 'Going to' }).click();
+    await page.getByRole('option', { name: /^Dinner out/ }).waitFor();
+  },
   check: (page, phone) => checkOf(page, phone, 'Dinner out', TEE),
+  'check-add': async (page, phone) => {
+    await checkOf(page, phone, 'Dinner out', TEE);
+    await page.getByRole('button', { name: 'Add a jacket' }).click();
+    await page.getByRole('combobox', { name: 'Jacket or coat garment' }).waitFor();
+  },
   'check-fixed': async (page, phone) => {
     await checkOf(page, phone, 'Dinner out', TEE);
     await page.getByRole('button', { name: /Tobacco leather loafer/ }).click();
@@ -241,7 +256,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.setViewportSize({ width, height: width < 768 ? 844 : 1000 });
         await reach(page, width < 768);
         await page.evaluate(() => document.fonts.ready);
-        const fullPage = !['see-all', 'swap', 'swap-all'].includes(name);
+        const fullPage = !['see-all', 'swap', 'swap-all', 'change', 'event-list'].includes(name);
         // A full-page shot of a scrolled page draws the sticky header mid-page.
         if (fullPage) {
           await page.evaluate(() => {

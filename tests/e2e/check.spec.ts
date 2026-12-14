@@ -92,20 +92,79 @@ test('a fix re-checks at once, and the way back restores your pieces', async ({ 
   await expect(editor.getByText('Leather loafer · Black')).toBeVisible();
 });
 
-test('changing the event re-checks in place, focus staying on the select', async ({ page }) => {
+test('changing the event re-checks in place, focus staying on the list', async ({ page }) => {
   await toCheck(page);
-  const select = page.getByRole('combobox', { name: 'Going to' });
-  await select.focus();
-  await select.selectOption('home');
+  const going = page.getByRole('combobox', { name: 'Going to' });
+  await going.click();
+  await page.getByRole('option', { name: /^At home/ }).click();
   await expect(page.getByText('YOUR OUTFIT · CHECKED FOR AT HOME')).toBeVisible();
-  await expect(select).toBeFocused();
+  await expect(going).toBeFocused();
 });
 
-test('Add on No jacket goes back to step 3 with the jacket row', async ({ page }) => {
+test('Add puts on a jacket in place, re-checked once it has a colour', async ({ page }) => {
   await toCheck(page);
-  await page.getByRole('button', { name: 'Add a jacket' }).click();
-  await expect(page.getByRole('heading', { name: 'What are you wearing?' })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Jacket or coat garment' })).toBeVisible();
+  const editor = page.getByRole('complementary', { name: 'Your outfit' });
+  const add = editor.getByRole('button', { name: 'Add a jacket' });
+  await add.click();
+  await expect(add).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('heading', { name: 'What are you wearing?' })).toHaveCount(0);
+  await editor.getByRole('combobox', { name: 'Jacket or coat garment' }).click();
+  await page.getByRole('option', { name: /^Chore jacket/ }).click();
+  await expect(editor.getByText('Chore jacket · Choose a colour')).toBeVisible();
+  await page.getByRole('radio', { name: 'Navy', exact: true }).first().click();
+  await expect(editor.getByText('Chore jacket · Navy')).toBeVisible();
+  await expect(page.getByRole('img', { name: /Chore jacket, Navy/ })).toBeVisible();
+  await noViolations(page);
+});
+
+test('closing a piece with its colour still to choose puts back what you had', async ({ page }) => {
+  await toCheck(page);
+  const editor = page.getByRole('complementary', { name: 'Your outfit' });
+  const change = editor.getByRole('button', { name: 'Change your top' });
+  await change.click();
+  await page.keyboard.press('Escape');
+  await editor.getByRole('combobox', { name: 'Top garment' }).click();
+  // Your top can't be taken away on the check path, only changed.
+  await expect(page.getByRole('option', { name: /^Choose a top/ })).toHaveCount(0);
+  await page.getByRole('option', { name: /^Polo shirt/ }).click();
+  // Polo shirts aren't sold in ecru, so the colour is to choose again.
+  await expect(editor.getByText('Polo shirt · Choose a colour')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await change.click();
+  await expect(editor.getByText('T-shirt · Ecru')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two things to look at');
+});
+
+test('a suit changed for a blazer opens the trousers to choose next', async ({ page }) => {
+  await page.goto('./');
+  await pick(page, 'Check an outfit');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await pick(page, 'Wedding guest');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await choose(page, 'Top', 'Formal shirt', 'Optic White');
+  await choose(page, 'Shoes', 'Closed formal lace-up', 'Black');
+  await page.getByRole('button', { name: /Add a jacket or coat/ }).click();
+  await choose(page, 'Jacket or coat', 'Suit', 'Navy');
+  await page.getByRole('button', { name: 'Check my outfit' }).click();
+  await expect(page.getByText('YOUR OUTFIT · CHECKED FOR WEDDING GUEST')).toBeVisible();
+
+  const editor = page.getByRole('complementary', { name: 'Your outfit' });
+  await editor.getByRole('button', { name: 'Change your suit' }).click();
+  await page.keyboard.press('Escape');
+  await editor.getByRole('combobox', { name: 'Jacket or coat garment' }).click();
+  await page.getByRole('option', { name: /^Structured blazer/ }).click();
+  // The blazer keeps the suit's navy; the trousers are now yours to choose, and open next.
+  await expect(editor.getByText('Structured blazer · Navy')).toBeVisible();
+  const bottom = editor.getByRole('combobox', { name: 'Bottom garment' });
+  await expect(bottom).toBeFocused();
+  // Nothing is chosen yet, so nothing reads as chosen.
+  await expect(bottom).toHaveText('Choose a bottom');
+  await bottom.click();
+  await expect(page.getByRole('option', { selected: true })).toHaveCount(0);
+  await page.getByRole('option', { name: /^Formal trousers/ }).click();
+  await page.getByRole('radio', { name: 'Charcoal', exact: true }).first().click();
+  await expect(editor.getByText('Formal trousers · Charcoal')).toBeVisible();
+  await expect(page.getByRole('img', { name: /Formal trousers, Charcoal/ })).toBeVisible();
 });
 
 test.describe('on a phone', () => {
@@ -132,5 +191,13 @@ test.describe('on a phone', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two things to look at');
     await expect(page.getByRole('region', { name: 'Your outfit' })).toBeVisible();
     await noViolations(page);
+
+    // Change opens the piece under its row, and its colour picker as a bottom sheet.
+    await page.getByRole('button', { name: 'Change your shoes' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Colour for your leather loafer' });
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('radio', { name: 'Tobacco', exact: true }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('This works');
   });
 });
