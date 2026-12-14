@@ -1,10 +1,12 @@
-import { useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { cssColor, parseOklch } from '../../color/css.ts';
 import type { StyleOptions } from '../../engine/rules.ts';
-import type { PieceSlot } from '../../state/answers.ts';
+import type { ColorRef, PieceChoice, PieceSlot } from '../../state/answers.ts';
 import type { EditorRow, EventOption, SwapOption } from '../../state/results.ts';
 import { blockGuard } from '../../theme/guard.ts';
+import { Combobox } from '../Combobox/Combobox.tsx';
 import { Icon } from '../icons/Icon.tsx';
+import { PieceRow } from '../PieceRow/PieceRow.tsx';
 import { SwapList, type SwapClose } from '../SwapList/SwapList.tsx';
 import { useToken } from '../useToken.ts';
 import styles from './ResultEditor.module.css';
@@ -16,9 +18,17 @@ export interface ResultEditorProps {
   event: string;
   events: readonly EventOption[];
   onEvent: (event: string) => void;
-  /** Back to step 3 with that piece's colour picker open. */
-  onChange: (slot: PieceSlot) => void;
-  onEditAnswers: () => void;
+  /** Your pieces, which Change edits in place with step 3's garment list and colour picker. */
+  pieces: Partial<Record<PieceSlot, PieceChoice>>;
+  /** The check path: every piece needs a garment and a colour, and Add edits the jacket in place. */
+  need: boolean;
+  /** Each slot's "none" option in the garment list; null where a piece can't be taken away. */
+  noneLabels: Partial<Record<PieceSlot, string | null>>;
+  onGarment: (slot: PieceSlot, garmentId: string | null) => void;
+  onColor: (slot: PieceSlot, color: ColorRef | null) => void;
+  /** A piece's fields open, from none open; and closed again by its Change button. */
+  onEditStart?: () => void;
+  onEditEnd?: () => void;
   onStartOver: () => void;
   /** The open swap list, under its row; null when none is open. */
   swap: OpenSwap | null;
@@ -27,8 +37,6 @@ export interface ResultEditorProps {
   onSwapPick: (index: number) => void;
   onSwapAll: () => void;
   onSwapClose: () => void;
-  /** The check path: Add on No jacket goes back to step 3 with the jacket row, not to a list. */
-  onAdd?: () => void;
   /** Shoe school and temperature matching; null where they don't apply (the check path). */
   style: StyleOptions | null;
   onStyle: (style: StyleOptions) => void;
@@ -54,16 +62,23 @@ export interface OpenSwap {
 }
 
 /**
- * "Your choices" (CLAUDE.md §2.3, §8.4): where you're going, which can change in place, and every
- * piece as yours or suggested. Beside the stage on wide screens, below the alternatives on phones.
+ * "Your choices" (CLAUDE.md §2.3, §8.4): where you're going and every piece as yours or suggested,
+ * all changed in place. Change opens a piece of yours under its row in step 3's own fields; Swap
+ * opens a suggested piece's ranked options. Beside the stage on wide screens, below the
+ * alternatives on phones.
  */
 export function ResultEditor({
   rows,
   event,
   events,
   onEvent,
-  onChange,
-  onEditAnswers,
+  pieces,
+  need,
+  noneLabels,
+  onGarment,
+  onColor,
+  onEditStart,
+  onEditEnd,
   onStartOver,
   swap,
   onSwap,
@@ -75,12 +90,41 @@ export function ResultEditor({
   headingId,
   phone,
   title = 'Your choices',
-  onAdd,
 }: ResultEditorProps) {
   const [optionsOpen, setOptionsOpen] = useState(false);
   const optionsId = useId();
-  const ground = parseOklch(useToken(phone ? 'surface' : 'surface-raised'));
+  const editId = useId();
   const triggers = useRef(new Map<PieceSlot, HTMLButtonElement>());
+  /** The piece whose fields are open under its row, as the visitor last chose. */
+  const [editing, setEditing] = useState<PieceSlot | null>(null);
+  const editable = (r: EditorRow) => r.action === 'Change' || (need && r.action === 'Add');
+  const chosen = editing ? rows.find((r) => r.slot === editing) : undefined;
+  // On the check path a change can leave another piece to choose (a suit swapped for a jacket
+  // leaves the trousers), so the fields move to it; on Find a piece set back to "suggest one"
+  // is no longer yours, and its fields close.
+  const waiting = need && chosen && !chosen.missing ? rows.find((r) => r.missing) : undefined;
+  const openEdit = waiting?.slot ?? (chosen && editable(chosen) ? chosen.slot : null);
+  const panel = useRef<HTMLDivElement>(null);
+  const moved = waiting?.slot ?? null;
+  useEffect(() => {
+    if (moved) panel.current?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
+  }, [moved]);
+  // Fields that close because the piece is no longer yours leave focus on the row's new button.
+  const lost = editing && !openEdit ? editing : null;
+  useEffect(() => {
+    if (lost) triggers.current.get(lost)?.focus();
+  }, [lost]);
+  const toggleEdit = (slot: PieceSlot) => {
+    if (openEdit === slot) {
+      setEditing(null);
+      onEditEnd?.();
+      return;
+    }
+    if (swap) onSwapClose();
+    if (!openEdit) onEditStart?.();
+    setEditing(slot);
+  };
+  const ground = parseOklch(useToken(phone ? 'surface' : 'surface-raised'));
   /** Closing the list by a choice or by Escape takes focus back to the row's button. */
   const closeSwap = (reason: SwapClose) => {
     const back = swap ? triggers.current.get(swap.slot) : undefined;
@@ -94,27 +138,27 @@ export function ResultEditor({
         <h2 id={headingId} className={styles.title}>
           {title}
         </h2>
-        <button type="button" className={styles.link} onClick={onEditAnswers}>
-          Edit answers
+        <button type="button" className={styles.link} onClick={onStartOver}>
+          Start over
         </button>
       </div>
-      <label className={styles.field}>
-        <span className={styles.caps}>Going to</span>
-        <select
-          className={styles.select}
+      <div className={styles.field}>
+        <span className={styles.caps} aria-hidden="true">
+          Going to
+        </span>
+        <Combobox
+          label="Going to"
+          name="Going to"
+          options={events}
           value={event}
-          onChange={(e) => {
-            onEvent(e.target.value);
+          tellLabel={null}
+          align="end"
+          phone={phone}
+          onChange={(id) => {
+            onEvent(id ?? 'none');
           }}
-        >
-          {events.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.text}
-            </option>
-          ))}
-        </select>
-        <Icon name="chevron" size={16} weight={2} className={styles.chevron} />
-      </label>
+        />
+      </div>
       <ul aria-label="Pieces" className={styles.rows}>
         {rows.map((row) => {
           const guard = row.color && ground ? blockGuard(row.color, ground) : null;
@@ -136,26 +180,25 @@ export function ResultEditor({
                 </span>
                 <span className={styles.text}>{row.text}</span>
               </span>
-              {row.action === 'Add' && onAdd ? (
+              {editable(row) ? (
                 <button
+                  ref={(el) => {
+                    if (el) triggers.current.set(row.slot, el);
+                    else triggers.current.delete(row.slot);
+                  }}
                   type="button"
                   className={styles.action}
-                  aria-label="Add a jacket"
-                  onClick={onAdd}
-                >
-                  Add
-                  {phone ? null : <Icon name="chevron" size={13} weight={2.2} />}
-                </button>
-              ) : row.action === 'Change' ? (
-                <button
-                  type="button"
-                  className={styles.action}
-                  aria-label={`Change your ${row.label.toLowerCase()}`}
+                  aria-expanded={openEdit === row.slot}
+                  aria-controls={`${editId}-${row.slot}`}
+                  data-open={openEdit === row.slot}
+                  aria-label={
+                    row.action === 'Add' ? 'Add a jacket' : `Change your ${row.label.toLowerCase()}`
+                  }
                   onClick={() => {
-                    onChange(row.slot);
+                    toggleEdit(row.slot);
                   }}
                 >
-                  Change
+                  {row.action}
                   {phone ? null : <Icon name="chevron" size={13} weight={2.2} />}
                 </button>
               ) : (
@@ -175,6 +218,7 @@ export function ResultEditor({
                     if (open) e.nativeEvent.stopPropagation();
                   }}
                   onClick={() => {
+                    if (openEdit) setEditing(null);
                     onSwap(row.slot);
                   }}
                 >
@@ -195,6 +239,31 @@ export function ResultEditor({
                   onClose={closeSwap}
                   phone={phone}
                 />
+              ) : null}
+              {openEdit === row.slot ? (
+                <div
+                  ref={panel}
+                  id={`${editId}-${row.slot}`}
+                  className={styles.panel}
+                  data-edit={row.slot}
+                >
+                  <PieceRow
+                    inline
+                    slot={row.slot}
+                    choice={pieces[row.slot] ?? null}
+                    need={need}
+                    flagged={false}
+                    phone={phone}
+                    openOnMount={moved !== row.slot}
+                    noneLabel={noneLabels[row.slot] ?? null}
+                    onGarment={(id) => {
+                      onGarment(row.slot, id);
+                    }}
+                    onColor={(color) => {
+                      onColor(row.slot, color);
+                    }}
+                  />
+                </div>
               ) : null}
             </li>
           );
@@ -273,9 +342,6 @@ export function ResultEditor({
           ) : null}
         </div>
       ) : null}
-      <button type="button" className={styles.startOver} onClick={onStartOver}>
-        Start over
-      </button>
     </Root>
   );
 }
