@@ -8,6 +8,7 @@ declare const styles: {
   readonly flag: string;
   readonly head: string;
   readonly hint: string;
+  readonly inline: string;
   readonly label: string;
   readonly locked: string;
   readonly lockedText: string;

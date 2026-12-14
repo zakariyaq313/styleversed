@@ -136,7 +136,7 @@ The engine runs in a **Web Worker**, a background thread, so the page never free
 - `AppShell` is the page frame.
 - `StepShell` holds one step: its question, progress, and Back and Continue.
 - `PathStep` and `EventStep` are radio cards.
-- `PiecesStep` holds a `PieceRow` per slot. Each row has a `GarmentCombobox` (plain name plus precise term) and a `ColorPicker` (search, usual colours, less common ones, "Can't find your colour?").
+- `PiecesStep` holds a `PieceRow` per slot. Each row has a `GarmentCombobox` (plain name plus precise term) and a `ColorPicker` (search, usual colours, less common ones, "Can't find your colour?"). `GarmentCombobox` is a thin layer over `Combobox`, which the results' event list uses too. The results editor shows the same `PieceRow` in a compact form, under a piece's own row.
 - `ConflictAlert` flags pieces that can't go together, with the reason.
 - `Sheet` is the bottom sheet used on phones.
 - `Toast` confirms a change, with Undo where it can be undone, such as "Wear separate trousers". It stays until dismissed.
@@ -146,10 +146,10 @@ The engine runs in a **Web Worker**, a background thread, so the page never free
 - `OutfitView` draws an outfit as the design's colour-block figure: twelve flat shapes on a 240 × 400 grid, scaled to any height. A suit's jacket and trousers share one colour; the jacket is told apart by its shape. A piece too close in colour to the panel behind it gets a thin outline in its own hue. Its accessible name lists the pieces, so colour is never the only cue. Every outfit on screen goes through it, so garment photos can replace the blocks in one place (session 13b).
 - `ResultStage` is the outfit on stage: its figure, rank line ("BEST MATCH · 01 OF 214"), name, reason, the Classic seal and rule tags.
 - `Alternatives` are the first screen's six outfits as cards; a sideways rail on phones.
-- `ResultEditor` ("Your choices") holds the event, which re-ranks in place when changed, and every piece as yours or suggested. Change on one of yours goes back to step 3 with that piece's colour picker open. Swap on a suggested piece (Add, for no jacket) opens its `SwapList`: the best five options with everything else held, then Show all. A dropdown on wider screens, a bottom sheet on phones. A pick goes on stage with the engine's own explanation, and the rank line says "WITH YOUR SWAP". Under the pieces, Style options holds the shoe school and temperature matching; changing either re-ranks in place.
+- `ResultEditor` ("Your choices") holds the event and every piece as yours or suggested, and everything in it changes in place (session 14c). The event is the same kind of list as the garment list: step 2's events, grouped, each with its level. Change on one of yours opens step 3's own fields under its row, the garment list and the colour button, with the colour picker open; each change re-ranks. Start over sits at the top. Swap on a suggested piece (Add, for no jacket) opens its `SwapList`: the best five options with everything else held, then Show all. A dropdown on wider screens, a bottom sheet on phones. A pick goes on stage with the engine's own explanation, and the rank line says "WITH YOUR SWAP". Under the pieces, Style options holds the shoe school and temperature matching; changing either re-ranks in place.
 - `SeeAll` is every outfit that fits, twenty at a time, filtered by contrast. It's a native modal `<dialog>`, so focus stays inside it, Escape closes it and focus returns to the button that opened it.
 
-**The check result** (session 14) is `CheckScreen`, built from the same parts. The stage shows a verdict ("Two things to look at") and a list of what was checked: the colours first, as a pass, then each issue with its source. Fix cards sit where the alternatives would. A fix changes your pieces and the outfit is re-checked at once; "Back to what you had" undoes it. The editor is "Your outfit": every piece is yours, and Add on No jacket goes back to step 3.
+**The check result** (session 14) is `CheckScreen`, built from the same parts. The stage shows a verdict ("Two things to look at") and a list of what was checked: the colours first, as a pass, then each issue with its source. Fix cards sit where the alternatives would. A fix changes your pieces and the outfit is re-checked at once; "Back to what you had" undoes it. The editor is "Your outfit": every piece is yours, changed in place as on Find, and Add on No jacket opens the jacket's fields. Its rows come from the pieces you entered, so a piece you are changing says what it still needs ("Choose a colour"). A change only holds once the outfit is complete again: close a piece with its colour still to choose and what you had comes back; swap a suit for a blazer and the trousers open next.
 
 What the screen says is worked out in `state/results.ts`, pure functions tested without a browser: the ranking request built from the answers, the card names (only the pieces that differ between cards), the editor rows, the swap lists, the check verdict's words and fix cards, the counts and the announcement read out when a result arrives.
 
@@ -329,6 +329,15 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 
 **Repo public again (14 Dec).**
 - *Owner's call:* a public showcase, as first planned. The deploy gate from 11 Dec is gone, so every merge to `main` deploys again, and GitHub now enforces the branch ruleset. The photo figure (13b) is no longer waiting on this.
+
+**Session 14c (14 Dec): edit in place.**
+- *Built:* the results editor changes everything where it is. The step-3 garment list became a general `Combobox`, used for garments and for the event (grouped as on step 2, with each event's level and what it's for). Change and Add open step 3's own fields under the row. "Edit answers" is gone; Start over took its place.
+- *Owner's calls:* going back to step 3 from the results was unexpected and not clean, so every field works on the results, with the same components as the steps. This overrides the approved design, which sent Change back to step 3.
+- *Found on screen:* a list 420 px wide opening from a narrower field at the page's right edge ran off the screen; lists in the editor now line up with the field's right edge.
+- *Worth understanding:*
+  - Why one combobox component serves garments and events: the options carry a name, a quieter term, one line about them and an optional group, and nothing else about what they are.
+  - Why the check path holds an edit until the outfit is complete again: a verdict on half an outfit would be wrong, and an empty screen would lose your place.
+  - Why the fields open under the row instead of in a floating panel: a list inside a scrolling popover gets cut off by it.
 
 **Still to come:**
 - 13b: the photo figure.

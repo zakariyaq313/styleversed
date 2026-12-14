@@ -51,8 +51,12 @@ const meta = {
     event: 'dinner',
     events: eventOptions(),
     onEvent: () => undefined,
-    onChange: () => undefined,
-    onEditAnswers: () => undefined,
+    pieces: WHITE_OXFORD.pieces,
+    need: false,
+    // The white Oxford is the only piece chosen, so it can't go back to "suggest one".
+    noneLabels: { top: null },
+    onGarment: () => undefined,
+    onColor: () => undefined,
     onStartOver: () => undefined,
     swap: null,
     onSwap: () => undefined,
@@ -71,6 +75,37 @@ type Story = StoryObj<typeof meta>;
 
 /** Find: your top, with Change; the rest suggested. */
 export const Find: Story = {};
+
+/**
+ * Change opens your top under its row in step 3's own fields, the garment list and the colour
+ * button, with the colour picker open as on step 3.
+ */
+export const ChangeOpen: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ paddingBottom: 560 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Change your top' }));
+  },
+};
+
+/** The event list: step 2's events, grouped, each with its level; what it's for in the footer. */
+export const EventList: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ paddingBottom: 380 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('combobox', { name: 'Going to' }));
+  },
+};
 
 /** Swap open on the shoes: the best five with everything else held, then Show all. */
 export const SwapOpen: Story = {
@@ -104,28 +139,31 @@ export const StyleOptionsOpen: Story = {
   },
 };
 
+const OWN = findAnswers({
+  top: {
+    garmentId: 'ocbd',
+    color: { kind: 'custom', oklch: [0.42, 0.13, 20], pairedAs: 'burgundy' },
+  },
+});
+
 /** Your own colour, named by its description. */
 export const OwnColour: Story = {
-  args: {
-    rows: rowsFor(
-      findAnswers({
-        top: {
-          garmentId: 'ocbd',
-          color: { kind: 'custom', oklch: [0.42, 0.13, 20], pairedAs: 'burgundy' },
-        },
-      }),
-    ),
-  },
+  args: { rows: rowsFor(OWN), pieces: OWN.pieces },
 };
 
 /** Whole outfits for a job interview: every piece suggested, a suit as one row. */
 export const WholeWithSuit: Story = {
-  args: { rows: rowsFor(wholeAnswers('interview')), event: 'interview' },
+  args: {
+    rows: rowsFor(wholeAnswers('interview')),
+    event: 'interview',
+    pieces: {},
+    noneLabels: {},
+  },
 };
 
 /** No jacket suggested: the row says so, its chip dashed. */
 export const NoJacket: Story = {
-  args: { rows: rowsFor(wholeAnswers('home')), event: 'home' },
+  args: { rows: rowsFor(wholeAnswers('home')), event: 'home', pieces: {}, noneLabels: {} },
 };
 
 /** Phones: no panel; it follows the alternatives. */
@@ -140,4 +178,14 @@ export const PhoneSwap: Story = {
   args: { phone: true, swap: openSwap('footwear', 'Shoes') },
   tags: ['phone'],
   globals: { viewport: { value: 'phone', isRotated: false } },
+};
+
+/** Phones: Change opens the fields under the row, and the colour picker as a bottom sheet. */
+export const PhoneChange: Story = {
+  args: { phone: true },
+  tags: ['phone'],
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Change your top' }));
+  },
 };

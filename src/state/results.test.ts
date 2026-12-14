@@ -10,6 +10,7 @@ import {
   applyFix,
   askOf,
   checkIds,
+  checkRows,
   checkView,
   contextOf,
   fixCards,
@@ -386,11 +387,18 @@ describe('words around the list', () => {
     );
   });
 
-  it('offers every event with its level, and “No particular event” alone', () => {
+  it('offers every event as step 2 does: grouped, with its level and what it is for', () => {
     const options = eventOptions();
     expect(options).toHaveLength(13);
-    expect(options[0]).toEqual({ value: 'office', text: 'Everyday office · Business casual' });
-    expect(options.at(-1)).toEqual({ value: 'none', text: 'No particular event' });
+    expect(options[0]).toEqual({
+      id: 'office',
+      plain: 'Everyday office',
+      term: 'Business casual',
+      tell: 'Desk days and team meetings',
+      group: 'Work',
+    });
+    expect(options.at(-1)).toMatchObject({ id: 'none', plain: 'No particular event', term: '' });
+    expect([...new Set(options.map((o) => o.group))]).toEqual(['Work', 'Social', 'Everyday', 'Or']);
   });
 });
 
@@ -539,5 +547,50 @@ describe('the check result with your own colour', () => {
     expect(checkView(verdict, resolve(ids), own, false).items[0]?.text).toMatch(
       /^Your .+ over navy is /,
     );
+  });
+});
+
+describe('the check editor rows, from the pieces you entered', () => {
+  const suited = checkOf({
+    layer: lib('suit', 'navy'),
+    top: lib('dress-shirt', 'optic-white'),
+    footwear: lib('oxford', 'black'),
+  });
+
+  it('match the rows of the checked outfit when every piece is complete', () => {
+    for (const a of [teeOutfit, suited]) {
+      const ids = checkIds(a);
+      if (!ids) throw new Error('expected a complete outfit');
+      expect(checkRows(a)).toEqual(editorRows(resolve(ids), a));
+    }
+  });
+
+  it('say what is missing while you change a piece', () => {
+    const noColour = checkOf({ ...teeOutfit.pieces, top: { garmentId: 'ocbd', color: null } });
+    expect(checkRows(noColour)[0]).toMatchObject({
+      slot: 'top',
+      tag: 'Top · Yours',
+      text: 'Casual shirt · Choose a colour',
+      color: null,
+      action: 'Change',
+      missing: true,
+    });
+    // A suit swapped for a jacket leaves the trousers to choose.
+    const jacketed = checkOf({ ...suited.pieces, layer: lib('sport-coat', 'navy') });
+    expect(checkRows(jacketed).map((r) => [r.slot, r.text, r.missing])).toEqual([
+      ['top', 'Formal shirt · Optic White', false],
+      ['bottom', 'Choose a bottom', true],
+      ['footwear', 'Closed formal lace-up · Black', false],
+      ['layer', 'Structured blazer · Navy', false],
+    ]);
+  });
+
+  it('offer to add a jacket when there is none', () => {
+    expect(checkRows(teeOutfit)[3]).toMatchObject({
+      slot: 'layer',
+      text: 'No jacket',
+      action: 'Add',
+      missing: false,
+    });
   });
 });

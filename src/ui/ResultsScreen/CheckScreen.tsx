@@ -2,13 +2,13 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import type { Verdict } from '../../engine/check.ts';
 import type { EngineClient } from '../../engine/client.ts';
 import { resolve, type OutfitIds } from '../../engine/resolve.ts';
-import type { Answers, PieceSlot } from '../../state/answers.ts';
+import type { Answers, ColorRef, PieceSlot } from '../../state/answers.ts';
 import {
   applyFix,
   checkIds,
+  checkRows,
   checkView,
   contextOf,
-  editorRows,
   eventOptions,
   fixCards,
   ownColors,
@@ -24,10 +24,10 @@ export interface CheckScreenProps {
   answers: Answers;
   phone: boolean;
   onEvent: (event: string) => void;
-  /** Back to step 3 with that piece's colour picker open. */
-  onChange: (slot: PieceSlot) => void;
-  /** Back to step 3 with the jacket row added. */
-  onAddJacket: () => void;
+  /** A piece changed in place, in the editor: the outfit is re-checked once it is complete. */
+  onGarment: (slot: PieceSlot, garmentId: string | null) => void;
+  onColor: (slot: PieceSlot, color: ColorRef | null) => void;
+  /** Back to step 3, if the check fails. */
   onEditAnswers: () => void;
   onStartOver: () => void;
   /** A fix, or the way back from one, replaces your pieces. */
@@ -45,15 +45,17 @@ const noop = () => undefined;
 /**
  * The check result (CLAUDE.md §2.4, §8.4): a verdict on the outfit you entered, one line per check
  * with its source, and fix cards in place of alternatives. A fix changes your pieces and is
- * re-checked at once; "Back to what you had" undoes it.
+ * re-checked at once; "Back to what you had" undoes it. Pieces change in place in the editor; an
+ * edit holds only once the outfit is complete again, so closing a piece with its colour (or a
+ * suit's trousers) still to choose puts back what you had.
  */
 export function CheckScreen({
   client,
   answers,
   phone,
   onEvent,
-  onChange,
-  onAddJacket,
+  onGarment,
+  onColor,
   onEditAnswers,
   onStartOver,
   onAnswers,
@@ -69,6 +71,8 @@ export function CheckScreen({
   const [view, setView] = useState<View>({ kind: 'waiting' });
   /** Your pieces before the first fix you applied: where "Back to what you had" goes. */
   const [before, setBefore] = useState<Answers | null>(null);
+  /** Your pieces when you opened one to change it: put back if you leave the outfit incomplete. */
+  const editFrom = useRef<Answers | null>(null);
   const announce = useRef(onAnnounce);
   useLayoutEffect(() => {
     announce.current = onAnnounce;
@@ -177,13 +181,29 @@ export function CheckScreen({
       </main>
       <ResultEditor
         title="Your outfit"
-        rows={editorRows(outfit, answers)}
+        rows={checkRows(answers)}
         event={answers.event ?? 'none'}
         events={eventOptions()}
         onEvent={onEvent}
-        onChange={onChange}
-        onAdd={onAddJacket}
-        onEditAnswers={onEditAnswers}
+        pieces={answers.pieces}
+        need
+        noneLabels={{ layer: 'No jacket' }}
+        onGarment={(slot, garmentId) => {
+          setBefore(null);
+          onGarment(slot, garmentId);
+        }}
+        onColor={(slot, color) => {
+          setBefore(null);
+          onColor(slot, color);
+        }}
+        onEditStart={() => {
+          editFrom.current ??= answers;
+        }}
+        onEditEnd={() => {
+          const from = editFrom.current;
+          editFrom.current = null;
+          if (from && !checkIds(answers)) onAnswers(from);
+        }}
         onStartOver={onStartOver}
         swap={null}
         onSwap={noop}

@@ -51,6 +51,13 @@ export interface PieceRowProps {
   phone: boolean;
   /** Opens the colour picker when the row appears (Change on the results). */
   openOnMount?: boolean;
+  /**
+   * In the results editor, under the piece's own row: just the two fields, stacked, without the
+   * label, hint or remove button (the editor row already says which piece it is).
+   */
+  inline?: boolean;
+  /** The garment list's none option, where it differs from step 3's; null leaves it out. */
+  noneLabel?: string | null | undefined;
   onGarment: (garmentId: string | null) => void;
   onColor: (color: ColorRef | null) => void;
   /** The jacket row only: "Remove the jacket". */
@@ -73,6 +80,8 @@ export function PieceRow({
   suitWorn = false,
   phone,
   openOnMount = false,
+  inline = false,
+  noneLabel,
   onGarment,
   onColor,
   onRemove,
@@ -170,6 +179,7 @@ export function PieceRow({
         ? 'Choose a colour'
         : 'Any colour';
   const pickTitle = garment ? `Colour for your ${lowerName(garment)}` : '';
+  const Root = inline ? 'div' : 'li';
   const picker = garment ? (
     <ColorPicker
       garment={garment}
@@ -184,15 +194,19 @@ export function PieceRow({
   ) : null;
 
   return (
-    <li className={styles.row} data-slot={slot}>
-      {head}
+    <Root className={inline ? styles.inline : styles.row} data-slot={slot}>
+      {inline ? null : head}
       <GarmentCombobox
         label={row.label}
         garments={GARMENTS.filter((g) => g.slot === slot)}
         value={choice?.garmentId ?? null}
-        noneLabel={need ? row.choose : 'Not decided, suggest one'}
+        noneLabel={
+          noneLabel !== undefined ? noneLabel : need ? row.choose : 'Not decided, suggest one'
+        }
         phone={phone}
-        describedBy={hintId}
+        describedBy={inline ? undefined : hintId}
+        align={inline ? 'end' : 'start'}
+        placeholder={row.choose}
         onChange={(garmentId, closing) => {
           onGarment(garmentId);
           const next = garmentId ? GARMENTS.find((g) => g.id === garmentId) : undefined;
@@ -247,7 +261,7 @@ export function PieceRow({
           {picking ? <div className={styles.sheetBody}>{picker}</div> : null}
         </Sheet>
       ) : null}
-      {remove}
-    </li>
+      {inline ? null : remove}
+    </Root>
   );
 }

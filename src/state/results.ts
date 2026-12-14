@@ -195,6 +195,8 @@ export interface EditorRow {
   action: 'Change' | 'Swap' | 'Add';
   /** "Shoes", "Suit": what the row is, for the swap list's title. */
   label: string;
+  /** The check path while you change a piece: its garment or colour isn't chosen yet. */
+  missing: boolean;
 }
 
 const ROW_LABEL: Record<PieceSlot, string> = {
@@ -222,6 +224,7 @@ export function editorRows(o: ResolvedOutfit, a: Answers): EditorRow[] {
           color: null,
           action: 'Add',
           label,
+          missing: false,
         },
       ];
     }
@@ -237,9 +240,15 @@ export function editorRows(o: ResolvedOutfit, a: Answers): EditorRow[] {
         color: mineColor ?? piece.color.oklch,
         action: mine ? 'Change' : 'Swap',
         label,
+        missing: false,
       },
     ];
   });
+  return suitAfterTop(rows, suit);
+}
+
+/** A suit is one row, after the top. */
+function suitAfterTop(rows: EditorRow[], suit: boolean): EditorRow[] {
   if (suit)
     rows.splice(
       1,
@@ -359,16 +368,25 @@ export function swapTitle(shown: number, size: number, label: string): string {
   return `${String(shown)} ${shown === 1 ? 'option' : 'options'} for the ${what}`;
 }
 
+/** One event in the editor's list, in the shape of the step-3 garment list's options. */
 export interface EventOption {
-  value: string;
-  text: string;
+  id: string;
+  plain: string;
+  /** The level, in the quieter second place; empty for "No particular event". */
+  term: string;
+  /** What the event is for, as on its step-2 card. */
+  tell: string;
+  group: string;
 }
 
-/** The editor's event select: each event with its level, "No particular event" alone. */
+/** The editor's event list: step 2's events, grouped, each with its level and what it's for. */
 export function eventOptions(): EventOption[] {
   return EVENTS.map((e) => ({
-    value: e.id,
-    text: e.occasion === 'any' ? e.name : `${e.name} · ${OCCASIONS[e.occasion].name}`,
+    id: e.id,
+    plain: e.name,
+    term: e.occasion === 'any' ? '' : OCCASIONS[e.occasion].name,
+    tell: e.hint,
+    group: e.group,
   }));
 }
 
@@ -391,6 +409,59 @@ export function checkIds(a: Answers): OutfitIds | null {
   const bottom = suit ? null : piece('bottom');
   if (!top || !footwear || (!suit && !bottom) || (a.pieces.layer && !layer)) return null;
   return { layer, top, bottom, footwear };
+}
+
+const CHOOSE: Record<PieceSlot, string> = {
+  top: 'Choose a top',
+  bottom: 'Choose a bottom',
+  footwear: 'Choose shoes',
+  layer: 'Choose a jacket',
+};
+
+/**
+ * The check path's editor rows, read from the pieces you entered rather than the outfit last
+ * checked, so a piece you are changing shows what it still needs ("Choose a colour").
+ */
+export function checkRows(a: Answers): EditorRow[] {
+  const own = ownColors(a);
+  const suit = isSuit(a.pieces.layer);
+  const rows = CARD_SLOTS.flatMap((slot): EditorRow[] => {
+    if (slot === 'bottom' && suit) return [];
+    const choice = a.pieces[slot];
+    const label = slot === 'layer' && suit ? 'Suit' : ROW_LABEL[slot];
+    const row = { slot, tag: `${label} · Yours`, mine: true, action: 'Change' as const, label };
+    if (!choice) {
+      if (slot === 'layer') {
+        return [
+          {
+            ...row,
+            tag: `${label} · optional`,
+            mine: false,
+            text: 'No jacket',
+            color: null,
+            action: 'Add',
+            missing: false,
+          },
+        ];
+      }
+      return [{ ...row, text: CHOOSE[slot], color: null, missing: true }];
+    }
+    const garment = GARMENT_BY_ID.get(choice.garmentId);
+    const mineColor = own[slot];
+    const libColor = choice.color?.kind === 'library' ? COLOR_BY_ID.get(choice.color.id) : null;
+    const colour = mineColor
+      ? `Your colour (${describeColor(mineColor)})`
+      : (libColor?.name ?? 'Choose a colour');
+    return [
+      {
+        ...row,
+        text: `${garment?.name ?? choice.garmentId} · ${colour}`,
+        color: mineColor ?? libColor?.oklch ?? null,
+        missing: !mineColor && !libColor,
+      },
+    ];
+  });
+  return suitAfterTop(rows, suit);
 }
 
 export interface CheckItem {

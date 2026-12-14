@@ -54,6 +54,12 @@
   box-shadow: 0 28px 56px -24px oklch(0.05 0.02 270 / 0.6);
 }
 
+/* Lined up with the field's end edge, so a list wider than the field stays on the page. */
+.wrap[data-align='end'] .popup {
+  right: 0;
+  left: auto;
+}
+
 .list {
   display: flex;
   flex-direction: column;
@@ -160,4 +166,25 @@ dialog .term {
 
 dialog .check {
   top: 6px;
+}
+
+/* Options under a heading (the events, as grouped on step 2). */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.group + .group {
+  margin-top: 6px;
+}
+
+.groupName {
+  display: block;
+  padding: 8px 12px 4px;
+  color: var(--text-muted);
+  font: var(--type-ui-label);
+  font-size: 11px;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
 }

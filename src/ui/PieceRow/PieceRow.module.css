@@ -49,6 +49,13 @@
   font-weight: 600;
 }
 
+/* In the results editor, under the piece's own row: the two fields stacked. */
+.inline {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 /* ---- the colour button and its popover ---- */
 
 .colorWrap {

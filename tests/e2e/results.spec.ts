@@ -100,12 +100,21 @@ test('an alternative goes on stage when picked', async ({ page }) => {
   await expect(page.getByText(/^NO\. \d+ OF /)).toBeVisible();
 });
 
-test('changing the event re-ranks in place', async ({ page }) => {
+test('changing the event re-ranks in place, from step 2’s events', async ({ page }) => {
   await toResults(page);
   const before = await page.getByText(/^BEST MATCH · 01 OF /).textContent();
-  await page.getByRole('combobox', { name: 'Going to' }).selectOption('home');
+  const going = page.getByRole('combobox', { name: 'Going to' });
+  await going.click();
+  await expect(page.getByRole('group', { name: 'Work' })).toBeVisible();
+  await expect(page.getByRole('option', { name: /^Dinner out/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await noViolations(page);
+  await page.getByRole('option', { name: /^At home/ }).click();
   await expect(page.getByText(/^BEST MATCH · 01 OF /)).not.toHaveText(before ?? '');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(going).toBeFocused();
+  await expect(going).toContainText('At home');
 });
 
 test('a new result is announced', async ({ page }) => {
@@ -113,11 +122,33 @@ test('a new result is announced', async ({ page }) => {
   await expect(page.locator('p[aria-live="polite"]')).toContainText('optic white casual shirt');
 });
 
-test('Change on your piece goes back to step 3 with its colour picker open', async ({ page }) => {
+test('Change opens your piece in place with step 3’s fields, and each change re-ranks', async ({
+  page,
+}) => {
   await toResults(page);
-  await page.getByRole('button', { name: 'Change your top' }).click();
-  await expect(page.getByRole('heading', { name: 'What do you already have?' })).toBeVisible();
-  await expect(page.getByRole('dialog', { name: /colour/i })).toBeVisible();
+  const editor = page.getByRole('complementary', { name: 'Your choices' });
+  const change = editor.getByRole('button', { name: 'Change your top' });
+  await change.click();
+  await expect(change).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('heading', { name: 'What do you already have?' })).toHaveCount(0);
+  const picker = page.getByRole('dialog', { name: 'Colour for your casual shirt' });
+  await expect(picker).toBeVisible();
+  await noViolations(page);
+
+  await picker.getByRole('radio', { name: 'Light Blue', exact: true }).click();
+  await expect(editor.getByText('Casual shirt · Light Blue')).toBeVisible();
+  await expect(page.locator('p[aria-live="polite"]')).toContainText('light blue casual shirt');
+
+  // The only piece chosen can't go back to "suggest one": Find needs one piece of yours.
+  await editor.getByRole('combobox', { name: 'Top garment' }).click();
+  await expect(page.getByRole('option', { name: /^Not decided/ })).toHaveCount(0);
+  await page.getByRole('option', { name: /^Polo shirt/ }).click();
+  await expect(editor.getByText('Polo shirt · Light Blue')).toBeVisible();
+  await expect(page.locator('p[aria-live="polite"]')).toContainText('light blue polo shirt');
+
+  await change.click();
+  await expect(change).toHaveAttribute('aria-expanded', 'false');
+  await expect(editor.getByRole('combobox', { name: 'Top garment' })).toHaveCount(0);
 });
 
 test('Swap lists a suggested piece’s best five, and a pick goes on stage', async ({ page }) => {
@@ -192,19 +223,15 @@ test('Style options choose the shoe school and temperature matching, and re-rank
   await expect(page.getByRole('radio', { name: 'English' })).toBeChecked();
 });
 
-test('Edit answers and Start over leave the results', async ({ page }) => {
+test('Start over takes the place of Edit answers, and leaves the results', async ({ page }) => {
   await toResults(page);
-  await page.getByRole('button', { name: 'Edit answers' }).click();
-  await expect(page.getByRole('heading', { name: 'What do you already have?' })).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Show outfits' }).click();
-  await page.getByRole('button', { name: 'Start over' }).last().click();
+  await expect(page.getByRole('button', { name: 'Edit answers' })).toHaveCount(0);
+  const editor = page.getByRole('complementary', { name: 'Your choices' });
+  await editor.getByRole('button', { name: 'Start over' }).click();
   await expect(page.getByRole('heading', { name: 'What do you need today?' })).toBeVisible();
 });
 
-test('whole outfits suggest every piece, and Edit answers returns to the event', async ({
-  page,
-}) => {
+test('whole outfits suggest every piece, with nothing to change', async ({ page }) => {
   await page.goto('./');
   await pick(page, 'whole outfit');
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -214,8 +241,6 @@ test('whole outfits suggest every piece, and Edit answers returns to the event',
   const editor = page.getByRole('complementary', { name: 'Your choices' });
   await expect(editor.getByText(/· Yours$/)).toHaveCount(0);
   await expect(editor.getByRole('button', { name: /^Change/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Edit answers' }).click();
-  await expect(page.getByRole('heading', { name: 'Where are you going?' })).toBeVisible();
 });
 
 test.describe('on a phone', () => {

@@ -4,7 +4,7 @@ import type { ContrastBand } from '../../engine/metrics.ts';
 import type { StyleOptions } from '../../engine/rules.ts';
 import { resolve } from '../../engine/resolve.ts';
 import type { Reply, Shown } from '../../engine/service.ts';
-import type { Answers, PieceSlot } from '../../state/answers.ts';
+import type { Answers, ColorRef, PieceSlot } from '../../state/answers.ts';
 import {
   altCards,
   announcement,
@@ -39,8 +39,10 @@ export interface ResultsScreenProps {
   onEvent: (event: string) => void;
   /** Style options re-rank in place, like the event. */
   onStyle: (style: StyleOptions) => void;
-  /** Back to step 3 with that piece's colour picker open. */
-  onChange: (slot: PieceSlot) => void;
+  /** A piece of yours changed in place, in the editor: the results re-rank. */
+  onGarment: (slot: PieceSlot, garmentId: string | null) => void;
+  onColor: (slot: PieceSlot, color: ColorRef | null) => void;
+  /** Back to step 3, from "Nothing fits" (which waits for its design). */
   onEditAnswers: () => void;
   onStartOver: () => void;
   /** Said through the shell's live region when a new result arrives. */
@@ -88,8 +90,8 @@ const BAND_TAG: Record<ContrastBand, string> = {
 
 /**
  * The find and whole-outfit results (CLAUDE.md §2.2–2.3, §8.4): the outfit on stage, six
- * alternatives, the editor and See all. Ranking runs in the engine worker; changing the event
- * re-ranks in place, keeping the last result on screen until the new one arrives.
+ * alternatives, the editor and See all. Ranking runs in the engine worker; changing the event or
+ * a piece of yours re-ranks in place, keeping the last result on screen until the new one arrives.
  */
 export function ResultsScreen({
   client,
@@ -97,7 +99,8 @@ export function ResultsScreen({
   phone,
   onEvent,
   onStyle,
-  onChange,
+  onGarment,
+  onColor,
   onEditAnswers,
   onStartOver,
   onAnnounce,
@@ -254,6 +257,11 @@ export function ResultsScreen({
     };
   });
   const rough = roughNote(answers);
+  // Find needs at least one piece of yours, so the last one can't be set back to "suggest one".
+  const yours = Object.keys(answers.pieces) as PieceSlot[];
+  const noneLabels = Object.fromEntries(
+    yours.map((slot) => [slot, yours.length > 1 ? 'Not decided, suggest one' : null]),
+  );
 
   return (
     <div className={styles.screen} aria-busy={view.key !== askKey}>
@@ -298,8 +306,11 @@ export function ResultsScreen({
         onEvent={onEvent}
         style={answers.style}
         onStyle={onStyle}
-        onChange={onChange}
-        onEditAnswers={onEditAnswers}
+        pieces={answers.pieces}
+        need={false}
+        noneLabels={noneLabels}
+        onGarment={onGarment}
+        onColor={onColor}
         onStartOver={onStartOver}
         swap={
           swap && swapRow

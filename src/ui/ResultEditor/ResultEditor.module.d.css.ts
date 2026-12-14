@@ -2,7 +2,6 @@
 declare const styles: {
   readonly action: string;
   readonly caps: string;
-  readonly chevron: string;
   readonly chevronUp: string;
   readonly chip: string;
   readonly editor: string;
@@ -16,6 +15,7 @@ declare const styles: {
   readonly options: string;
   readonly optionsBody: string;
   readonly optionsToggle: string;
+  readonly panel: string;
   readonly radio: string;
   readonly row: string;
   readonly rows: string;
@@ -23,8 +23,6 @@ declare const styles: {
   readonly segment: string;
   readonly segmentLabel: string;
   readonly segmentOption: string;
-  readonly select: string;
-  readonly startOver: string;
   readonly switch: string;
   readonly tag: string;
   readonly text: string;
