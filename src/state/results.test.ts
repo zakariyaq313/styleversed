@@ -22,6 +22,7 @@ import {
   ownColors,
   roughNote,
   shownText,
+  stageAnnouncement,
   swapAnnouncement,
   swapOptions,
   swapTitle,
@@ -323,6 +324,12 @@ describe('swap lists', () => {
     expect(swapTitle(5, 23, 'Shoes')).toBe('Best 5 of 23 for the shoes');
     expect(swapTitle(3, 3, 'Jacket')).toBe('3 options for the jacket');
     expect(swapTitle(1, 1, 'Suit')).toBe('1 option for the suit');
+  });
+
+  it('announces an outfit picked from the alternatives or See all, with its rank', () => {
+    expect(stageAnnouncement(first(shoes.rows), 6)).toMatch(
+      /^No\. 07\. [A-Z].+: optic white casual shirt, .+\.$/,
+    );
   });
 
   it('announces the outfit a swap puts on stage', () => {

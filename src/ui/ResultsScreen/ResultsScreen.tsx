@@ -8,6 +8,7 @@ import type { Answers, ColorRef, PieceSlot } from '../../state/answers.ts';
 import {
   altCards,
   announcement,
+  stageAnnouncement,
   askOf,
   countText,
   editorRows,
@@ -194,6 +195,7 @@ export function ResultsScreen({
   const setStage = (shown: Shown) => {
     closeSwap();
     setView({ ...view, stage: shown, swapped: null });
+    announce.current(stageAnnouncement(shown, shown.rank));
   };
 
   // Swaps: a suggested slot's options with everything else on stage held (CLAUDE.md §7.7).

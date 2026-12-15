@@ -322,6 +322,10 @@ export function announcement(best: Shown, alternatives: number): string {
   return `${spoken(best)}. ${alts}.`;
 }
 
+/** An outfit picked from the alternatives or See all: "No. 07. Balanced Neutrals: …". */
+export const stageAnnouncement = (shown: Shown, rank: number): string =>
+  `No. ${two(rank + 1)}. ${spoken(shown)}.`;
+
 /** What a swap put on stage. */
 export const swapAnnouncement = (shown: Shown): string => `${spoken(shown)}.`;
 

@@ -98,6 +98,8 @@ test('an alternative goes on stage when picked', async ({ page }) => {
   await expect(second).toHaveAttribute('aria-current', 'true');
   await expect(alternatives(page).first()).not.toHaveAttribute('aria-current', 'true');
   await expect(page.getByText(/^NO\. \d+ OF /)).toBeVisible();
+  // Screen readers hear what went on stage, as they do for the first result.
+  await expect(page.locator('p[aria-live="polite"]')).toContainText(/^No\. \d+\. /);
 });
 
 test('changing the event re-ranks in place, from step 2’s events', async ({ page }) => {
