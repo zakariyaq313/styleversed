@@ -16,13 +16,13 @@ The full log, with reasons, is in `docs/decisions.md`.
 - **Styling rules come only from `docs/styling-rules.md`.** Never invent a rule. Thresholds and weights are tunable, but only with the golden fixtures and ranking tests.
 - **The catalogue is data:** `src/data/colors.ts` (50 colours) and `src/data/garments.ts` (29 garments). Components never hard-code colours or garments.
 - **Pickable is a retail fact; suggested is an authority claim** (D17). The picker offers every colour mainstream shops sell for a garment; the engine never proposes a `pickOnlyColors` entry (a black suit, a navy formal shirt), and when the user enters one it is scored, not blocked. A piece the user owns may be any library colour (D31); one outside the garment's lists is scored like a pick-only colour. Garments show a plain name first and the precise term second (D28, D34).
-- **No garment artwork in v1.** Outfits render as a **colour-block figure** (§8.3): honest flat colour. Garment photos are stretch, and everything renders through one `OutfitView`, so the upgrade is a single swap.
+- **The figure is recoloured garment photos** (2026-12-15, reversing "no garment artwork in v1"). Grey product photos, recoloured in linear light so a piece shows its exact colour (§8.3). Everything renders through one `OutfitView`, so the swap from colour blocks is a single change.
 - **The theme comes from the outfit**, not a palette picker. Surface, text, borders and accents are generated from the current outfit's colours, and the outfit stays the hero.
 - **The outfit card is in v1:** a designed, collectible image drawn on a canvas by our own code.
 - **Static app.** No backend, no login, no paid APIs. Persistence lives in LocalStorage.
 - **Photo upload and eyedropper are stretch**, not v1.
 - **The design is approved** (2026-12-09; step 3 additions v2.1, 2026-12-10). Build from the v2 and v2.1 pages of the Claude Design project, exported to `design-reference/` (screenshots, a working offline prototype and the sources). That folder is **local only and git-ignored**: a build reference, not part of the repo. `design-reference/design-handoff.md` says which page specifies what. The repo's design documentation is Storybook (§8.6). No pins, no Guided/Custom switch, no palette strip, no OKLCH values in the app.
-- **UI is design-first.** No UI work (layout, components, tokens, typography, visual styling) starts until the owner has designed and approved it in Claude Design. The agent implements approved designs; it doesn't invent UI. Logic, data, tests and infrastructure need no design.
+- **UI is design-first.** No UI work (layout, components, tokens, typography, visual styling) starts until the owner has approved its design. Since 2026-12-14 the agent creates the designs as Claude Design artifacts from Claude Code and the owner reviews them on the canvas. The agent implements approved designs; it doesn't invent UI. Logic, data, tests and infrastructure need no design.
 - **The agent commits; the owner merges.** Each session gets a short-lived branch off `main` (e.g. `session-6-scoring`). The agent commits with the `Co-Authored-By: Claude` trailer, pushes, and opens a pull request whose description says what changed and why. Each session also updates `docs/how-it-works.md`: the guide to the app's structure, and a session log entry (what was built, the owner's calls, what is worth understanding). CI runs on the PR; the owner merges. If the previous PR isn't merged yet, the new branch stacks on it and the PR says so. The agent never merges or pushes to `main`. A GitHub ruleset enforces it on the public repo: pull requests only, CI must pass, no force-push.
 
 ## 2. v1 definition of done
@@ -42,7 +42,7 @@ The full log, with reasons, is in `docs/decisions.md`.
 14. **Shipped:** deployed, with a README case study (architecture, colour maths, ranking, accessibility, how it was built with an agent).
 
 ## 3. Not in v1 (cut list)
-Garment illustrations, 3D or photos · photo upload and colour extraction · patterns · accessories (belts, socks, ties, watches) · an `outer` slot (overcoat over a suit) · accounts and sync · back views · animation beyond colour transitions · any AI or ML feature · i18n · personalisation to skin tone or face.
+Garment illustrations or 3D · back views of the photo figure · photo upload and colour extraction · patterns · accessories (belts, socks, ties, watches) · an `outer` slot (overcoat over a suit) · accounts and sync · animation beyond colour transitions · any AI or ML feature · i18n · personalisation to skin tone or face.
 
 ## 4. Stack
 - **Vite + React 19 + TypeScript** (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
@@ -72,11 +72,14 @@ src/
                  bench.cases.ts
   theme/         deriveTheme.ts, applyTheme.ts
   card/          layout.ts (pure: outfit → draw list), draw.ts (canvas), share.ts
+  figure/        assets.ts (the baked photos' manifest and decoding), plan.ts (which photo each piece uses; tucking),
+                 compose.ts (the compositor), blur.ts; golden/ (reference renders)              ← pure, golden-tested
   state/         answers.ts, results.ts (what the results screen says), url.ts, store.ts, persistence.ts
   bench/         main.ts: the phone benchmark behind bench.html (built only with BENCH=1)
   ui/            components (one folder each: Component.tsx, Component.module.css, Component.stories.tsx)
   docs/          Storybook MDX: foundations (tokens, type, colour library, focus, accessibility)
   styles/        tokens.css (first-load theme, type scale), base.css, fonts.css, index.css
+public/figure/   the baked garment photos: <id>.tone.png and <id>.mask.png (generated by the local bake script)
 docs/            how-it-works.md (the owner's guide and session log), styling-rules.md, decisions.md (append-only), design-prompts.md (history),
                  reports/ and research_notes/ (the catalogue research)
 tests/e2e/       Playwright specs: smoke, storybook (axe on every story), review (REVIEW=1 screenshots)
@@ -84,7 +87,7 @@ scripts/         css-module-types.ts
 .storybook/      Storybook config
 design-reference/  local only, git-ignored: the Claude Design export
 ```
-`color/`, `engine/`, `theme/` and `card/layout.ts` must not import React.
+`color/`, `engine/`, `theme/`, `figure/` and `card/layout.ts` must not import React.
 
 ## 6. Domain model
 ```ts
@@ -201,7 +204,14 @@ The token *roles* are fixed by the approved design; the derivation above produce
 **Invariant test** (`deriveTheme.invariant.test.ts`): in both modes, every role meets its floor on its grounds, every block reaches 3:1 on the panel and the page or has an outline that does, and the focus ring shows on the page and on every block. Exhaustive over single library colours and every top-and-bottom pair; property-tested over whole library outfits (suits included) and over colours of the visitor's own.
 
 ### 8.3 The outfit figure (`OutfitView`)
-A stylised figure built from flat colour blocks in a fixed-ratio box (no layout shift). It has a top block, an optional layer framing it, a bottom split into legs, and footwear. The layer is told apart by shape, never by altering its colour. A suit draws its layer and bottom in the same colour. The figure carries no captions (cut as repetition); every piece is named in the editor beside its chip, and the figure has an accessible name listing the pieces, so **colour is never the only cue**. The exact shapes come from the approved design. The component reads a `ResolvedOutfit`, plus the visitor's own colours by slot, shown exactly (D32; decision 2026-12-13).
+Today the screens draw the colour-block figure: flat shapes in a fixed-ratio box (top, an optional layer framing it, a bottom split into legs, footwear), the layer told apart by shape. It is being replaced by the **photo figure** (session 13b; decisions 2026-12-15, D35–D37), whose engine is built; the swap into `OutfitView` waits for the owner's design of the small figures.
+- **Photos:** 33 grey invisible-mannequin photos in one frame (the 29 garments, the suit as jacket and trousers, a shorter T-shirt and polo, an untucked casual shirt), with magenta-painted masks for regions brightness can't separate. Local only, in the git-excluded `Outfit Creators/`; the repo holds the baked result.
+- **Baked** (`public/figure/`, 332 × 880): per garment a tone PNG (brightness ÷ median, gamma-coded with a per-garment, per-channel scale) and a mask PNG (main, second region, outline or floor shadow). `src/figure/assets.json` is the manifest.
+- **Recolour:** `colour × tone` in linear light, so tone 1 is the exact colour. Paint order: panel, shoe shadow, shoes and sole, jacket lining, then tucked (waistband back, top, trousers) or untucked (trousers, the top's soft hem shadow, top), then the jacket.
+- **Rules** (`plan.ts`): tucking (D35), shorter tops under hip-length jackets (D36), the top below a short jacket (D37).
+- **Tests:** the app's compositor against reference renders of eight outfits (`golden.test.ts`); exact colour where the tone is 1, over library colours; the rules; every garment has its assets.
+- **No outline on dark pieces** in the photo figure (a named exception to 1.4.11; 2026-12-15): pieces are named in text, so the figure isn't needed to tell them apart.
+- A suit draws its jacket and trousers in the same colour. The figure carries no captions; every piece is named in the editor beside its chip, and the figure has an accessible name listing the pieces, so **colour is never the only cue**. The component reads a `ResolvedOutfit`, plus the visitor's own colours by slot, shown exactly (D32; decision 2026-12-13).
 
 ### 8.4 Screens and interactions (the approved design is the layout spec; see `design-reference/design-handoff.md`)
 - **Steps:** full-screen, one question each: path (three radio cards), event (grouped radio cards, each showing its level), pieces (rows of garment `<select>` + colour button; jacket optional via "+ Add"). Back and Continue; Continue is `aria-disabled` until the step is answered, and its label says what happens next ("Show outfits", "Check my outfit").
@@ -279,7 +289,7 @@ The repo's design documentation is Storybook, not the design export.
 
 ## 12. How to work in this repo
 - Before each milestone, write a short plan. Keep each pull request small enough for the owner to skim in one sitting. Write tests first for `color/`, `engine/` and `card/layout`.
-- Before any UI task, check that an approved design for it exists. If it doesn't, write the Claude Design prompt the owner needs and work on non-UI tasks meanwhile.
+- Before any UI task, check that an approved design for it exists. If it doesn't, create the design as a Claude Design artifact for the owner to review on the canvas, and work on non-UI tasks meanwhile.
 - `pnpm check` runs everything CI runs.
 - Record any decision that changes this file in `docs/decisions.md` (date, decision, why), then update this file.
 - Keep `docs/how-it-works.md` current: the owner studies the app from it. Update the sections a session changes and add its log entry, in plain language.
@@ -313,7 +323,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 11. `tokens.css`, fonts, Storybook set-up with the Foundations docs, app shell (desktop and mobile skeleton). From here on, every UI session ships its components' stories and docs. ✅ 2026-12-10 (axe on every story and docs page in both modes; the first-load tokens tested against their targets)
 12. The three steps: path, events, pieces with the garment combobox and swatch picker (search, more colours, your own colour), and step-3 conflicts (`conflicts(input)`, moved here from session 9). ✅ 2026-12-10 (flows, combobox and picker keyboard paths and axe covered in `tests/e2e/steps.spec.ts`; Continue on the last step waits for session 13)
 13. `OutfitView`, the result layout (stage, alternatives, See all) and the editor. Start the engine worker by step 2 and warm it with one small ranking, so the first real request isn't a cold one (§7.12). ✅ 2026-12-13 (find and whole-outfit results with rule tags and the Classic seal; the event re-ranks in place; Change returns to step 3 with that piece's picker open; axe clean on every state and story. "Nothing fits" waits for its design)
-13b. The photo figure: garment photos in `OutfitView`, behind the same interface.
+13b. The photo figure: garment photos in `OutfitView`, behind the same interface. Engine ✅ 2026-12-15 (33 baked photos; tucking and layering rules; the compositor within 0.4 of a level on average of the reference renders; exact colour where the tone is 1). The swap into `OutfitView`, the loader and the small figures wait for the owner's design.
 14. Swaps, Style options, the check result with fixes, suit release with Undo. ✅ 2026-12-13 (swap lists, best five then all, as a dropdown or a phone sheet; Style options re-rank in place and survive Start over; the check verdict with sourced checks and fixes that re-check at once; the Undo toast lifted above the phones' sticky footer; axe clean on every state and story)
 14b. The "Nothing fits" screen, once designed.
 14c. Edit in place on the results (owner, 2026-12-14): Change and Add open step 3's own fields under the row, the event uses the same list as the garments, "Edit answers" removed. ✅ 2026-12-14
@@ -327,14 +337,13 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 22. First-load polish, README case study, final deploy.
 
 **Stretch, in priority order**
-1. **Garment visuals via photo recolouring.** Light-coloured real garments, photographed by the owner, recoloured in a WebGL shader in linear light (`out = targetLinear × (Y_pixel / Y_median)`; measured ΔEok < 0.001 in a prototype). Plugs into `OutfitView`.
-2. An `outer` slot, so the overcoat can go over a suit and reach level 5.
-3. Photo upload + an accessible magnifier eyedropper.
-4. Later garments (from the research): knit polo, roll-neck, linen shirt, camp-collar shirt, henley, V-neck, quarter-zip, hoodie; corduroy, drawstring trousers; overshirt, Harrington, field jacket, cardigan, trench, peacoat, parka, leather jacket; monk strap, tassel loafer, work boot, boat shoe, espadrille; cargo trousers (D29). Brights: pale yellow (D15), royal blue, purple, fuchsia, orange, clear yellow, emerald, turquoise, peach, mint (D26).
-5. Patterns via `SurfaceSpec.pattern`.
-6. Womenswear catalogue (new slots, `covers`).
-7. Non-Western catalogues, with separately researched rule packs.
-8. Side-by-side compare.
+1. An `outer` slot, so the overcoat can go over a suit and reach level 5.
+2. Photo upload + an accessible magnifier eyedropper.
+3. Later garments (from the research): knit polo, roll-neck, linen shirt, camp-collar shirt, henley, V-neck, quarter-zip, hoodie; corduroy, drawstring trousers; overshirt, Harrington, field jacket, cardigan, trench, peacoat, parka, leather jacket; monk strap, tassel loafer, work boot, boat shoe, espadrille; cargo trousers (D29). Brights: pale yellow (D15), royal blue, purple, fuchsia, orange, clear yellow, emerald, turquoise, peach, mint (D26).
+4. Patterns via `SurfaceSpec.pattern`.
+5. Womenswear catalogue (new slots, `covers`).
+6. Non-Western catalogues, with separately researched rule packs.
+7. Side-by-side compare.
 
 ## 14. Interview talking points (keep notes as you build)
 - **Gamut mapping:** naive clipping shifts hue; CSS Color 4 reduces chroma at constant L and h; property-tested against a reference implementation.
@@ -343,6 +352,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 - **Rules as pair folds:** a three-piece rule rewritten as a function of the OR of its three pairs' flags ("every pair passes" as "no pair fails", a spread as its widest pair), so 600k outfits cost a few thousand rule evaluations; property-tested against the old direct definitions. Measured, not guessed: a profiler and a benchmark guided each step, and three plausible optimisations were dropped because they measured no faster.
 - **Rules as labelled data:** consensus vs one school vs heuristic, every threshold checked against named pairs, and golden plus ranking tests as the spec.
 - **Research to data:** a sourced catalogue (50 colours, 29 garments) with honest evidence tiers and an excluded-conventions list; retail evidence decides what can be picked, style authorities what is suggested.
+- **The photo figure:** generated grey photos recoloured in linear light, so a piece shows its exact colour; masks painted by an image model where brightness can't separate regions; baked to small PNGs with a per-garment tone scale; the app's compositor checked pixel by pixel against a full-size reference.
 - **The card:** a pure layout model drawn to canvas from OKLCH, because screenshot tools can't read modern CSS colour.
 - **URL design:** encode results, not seeds, so links survive rule changes; aliases keep old links working.
 - **Theming without re-renders:** custom properties written in a layout effect, `@property` transitions, zero CLS.
