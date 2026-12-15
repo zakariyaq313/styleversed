@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { GARMENTS } from '../data/garments';
+import { FIGURE_ASSETS, FIGURE_H, FIGURE_W } from './assets';
+import { PUBLIC_FIGURE } from './figure.test-helpers';
+import { figurePlan } from './plan';
+import { readPng } from './png.test-helpers';
+
+const ids = Object.keys(FIGURE_ASSETS.assets);
+const inSlot = (slot: string) => GARMENTS.filter((g) => g.slot === slot).map((g) => g.id);
+
+describe('the baked figure assets', () => {
+  it('has a photo for every garment in every slot, the variants included', () => {
+    const used = new Set<string>();
+    for (const layer of [null, ...inSlot('layer')]) {
+      for (const top of inSlot('top')) {
+        for (const bottom of inSlot('bottom')) {
+          const plan = figurePlan({ layer, top, bottom, footwear: inSlot('footwear')[0] ?? '' });
+          for (const id of [plan.layer, plan.top, plan.bottom]) if (id) used.add(id);
+        }
+      }
+    }
+    for (const shoe of inSlot('footwear'))
+      used.add(
+        figurePlan({ layer: null, top: 'crew-tee', bottom: 'jeans', footwear: shoe }).footwear,
+      );
+    for (const id of used) expect(ids).toContain(id);
+    // And nothing baked goes unused.
+    expect([...used].sort()).toEqual([...ids].sort());
+  });
+
+  it.each(ids)(
+    '%s: both images are the manifest’s size, and its column lists are one per column',
+    (id) => {
+      for (const kind of ['tone', 'mask']) {
+        const png = readPng(`${PUBLIC_FIGURE}${id}.${kind}.png`);
+        expect([png.width, png.height]).toEqual([FIGURE_W, FIGURE_H]);
+      }
+      const entry = FIGURE_ASSETS.assets[id];
+      for (const list of [entry?.hem, entry?.low, entry?.opening])
+        if (list) expect(list).toHaveLength(FIGURE_W);
+    },
+  );
+});
