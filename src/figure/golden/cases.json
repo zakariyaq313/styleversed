@@ -1,0 +1,301 @@
+[
+ {
+  "name": "smart-casual",
+  "panel": [
+   33.6,
+   34.8,
+   36.8
+  ],
+  "layer": {
+   "garment": "sport-coat",
+   "rgb": [
+    31,
+    42,
+    68
+   ]
+  },
+  "top": {
+   "garment": "ocbd",
+   "rgb": [
+    244,
+    245,
+    240
+   ]
+  },
+  "bottom": {
+   "garment": "chinos",
+   "rgb": [
+    186,
+    170,
+    145
+   ]
+  },
+  "footwear": {
+   "garment": "derby",
+   "rgb": [
+    117,
+    81,
+    57
+   ]
+  }
+ },
+ {
+  "name": "suit",
+  "panel": [
+   33.6,
+   34.8,
+   36.8
+  ],
+  "layer": {
+   "garment": "suit",
+   "rgb": [
+    67,
+    68,
+    71
+   ]
+  },
+  "top": {
+   "garment": "dress-shirt",
+   "rgb": [
+    199,
+    219,
+    234
+   ]
+  },
+  "bottom": null,
+  "footwear": {
+   "garment": "oxford",
+   "rgb": [
+    27,
+    27,
+    29
+   ]
+  }
+ },
+ {
+  "name": "denim-tee",
+  "panel": [
+   225.3,
+   226.9,
+   229.5
+  ],
+  "layer": {
+   "garment": "denim-jacket",
+   "rgb": [
+    230,
+    218,
+    196
+   ]
+  },
+  "top": {
+   "garment": "crew-tee",
+   "rgb": [
+    31,
+    42,
+    68
+   ]
+  },
+  "bottom": {
+   "garment": "jeans",
+   "rgb": [
+    31,
+    42,
+    68
+   ]
+  },
+  "footwear": {
+   "garment": "canvas-sneaker",
+   "rgb": [
+    244,
+    245,
+    240
+   ]
+  }
+ },
+ {
+  "name": "bomber-knit",
+  "panel": [
+   33.6,
+   34.8,
+   36.8
+  ],
+  "layer": {
+   "garment": "bomber",
+   "rgb": [
+    100,
+    106,
+    69
+   ]
+  },
+  "top": {
+   "garment": "crew-knit",
+   "rgb": [
+    230,
+    218,
+    196
+   ]
+  },
+  "bottom": {
+   "garment": "chinos",
+   "rgb": [
+    186,
+    170,
+    145
+   ]
+  },
+  "footwear": {
+   "garment": "leather-sneaker",
+   "rgb": [
+    244,
+    245,
+    240
+   ]
+  }
+ },
+ {
+  "name": "chore-polo",
+  "panel": [
+   33.6,
+   34.8,
+   36.8
+  ],
+  "layer": {
+   "garment": "chore-jacket",
+   "rgb": [
+    100,
+    106,
+    69
+   ]
+  },
+  "top": {
+   "garment": "polo",
+   "rgb": [
+    199,
+    219,
+    234
+   ]
+  },
+  "bottom": {
+   "garment": "jeans",
+   "rgb": [
+    31,
+    42,
+    68
+   ]
+  },
+  "footwear": {
+   "garment": "suede-loafer",
+   "rgb": [
+    117,
+    81,
+    57
+   ]
+  }
+ },
+ {
+  "name": "shirt-joggers",
+  "panel": [
+   225.3,
+   226.9,
+   229.5
+  ],
+  "layer": null,
+  "top": {
+   "garment": "dress-shirt",
+   "rgb": [
+    100,
+    49,
+    62
+   ]
+  },
+  "bottom": {
+   "garment": "sweatpants",
+   "rgb": [
+    31,
+    42,
+    68
+   ]
+  },
+  "footwear": {
+   "garment": "running-sneaker",
+   "rgb": [
+    244,
+    245,
+    240
+   ]
+  }
+ },
+ {
+  "name": "shirt-shorts",
+  "panel": [
+   33.6,
+   34.8,
+   36.8
+  ],
+  "layer": null,
+  "top": {
+   "garment": "ocbd",
+   "rgb": [
+    199,
+    219,
+    234
+   ]
+  },
+  "bottom": {
+   "garment": "shorts",
+   "rgb": [
+    186,
+    170,
+    145
+   ]
+  },
+  "footwear": {
+   "garment": "penny-loafer",
+   "rgb": [
+    117,
+    81,
+    57
+   ]
+  }
+ },
+ {
+  "name": "overcoat-black",
+  "panel": [
+   33.6,
+   34.8,
+   36.8
+  ],
+  "layer": {
+   "garment": "overcoat",
+   "rgb": [
+    67,
+    68,
+    71
+   ]
+  },
+  "top": {
+   "garment": "crew-tee",
+   "rgb": [
+    27,
+    27,
+    29
+   ]
+  },
+  "bottom": {
+   "garment": "wool-trousers",
+   "rgb": [
+    67,
+    68,
+    71
+   ]
+  },
+  "footwear": {
+   "garment": "chelsea-boot",
+   "rgb": [
+    27,
+    27,
+    29
+   ]
+  }
+ }
+]
