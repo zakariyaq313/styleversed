@@ -33,15 +33,17 @@ src/
   engine/   the styling rules and the ranking; runs in a Web Worker
   theme/    the page's colours, generated from the outfit
   card/     the outfit card (session 16)
+  figure/   the photo figure: which photo each piece uses, and the compositor that recolours them
   state/    the answers, what the results screen says, links, and later saved outfits
   ui/       React components, one folder each (component, CSS module, stories)
   docs/     Storybook pages: the design system's foundations
   styles/   global CSS: tokens, fonts, base styles
 docs/       the spec's companions: rules, decisions, research, this guide
 tests/e2e/  browser tests (Playwright), with accessibility checks (axe)
+public/figure/  the garment photos, baked small for the browser
 ```
 
-**The most important boundary:** `data/`, `color/`, `engine/` and `theme/` never import React (lint enforces it). They are plain functions from input to output. That is why they can run in a worker, and why they can be tested exhaustively without a browser. React only draws what they return.
+**The most important boundary:** `data/`, `color/`, `engine/`, `theme/` and `figure/` never import React (lint enforces it). They are plain functions from input to output. That is why they can run in a worker, and why they can be tested exhaustively without a browser. React only draws what they return.
 
 ## 3. The data
 
@@ -143,7 +145,7 @@ The engine runs in a **Web Worker**, a background thread, so the page never free
 
 **The results screen** (session 13) shows the find and whole-outfit results:
 - `ResultsScreen` asks the engine worker for the ranking, holds which outfit is on stage, and lays the parts out: stage and cards on the left, the editor on the right; on phones, one column.
-- `OutfitView` draws an outfit as the design's colour-block figure: twelve flat shapes on a 240 × 400 grid, scaled to any height. A suit's jacket and trousers share one colour; the jacket is told apart by its shape. A piece too close in colour to the panel behind it gets a thin outline in its own hue. Its accessible name lists the pieces, so colour is never the only cue. Every outfit on screen goes through it, so garment photos can replace the blocks in one place (session 13b).
+- `OutfitView` draws an outfit as the design's colour-block figure: twelve flat shapes on a 240 × 400 grid, scaled to any height. A suit's jacket and trousers share one colour; the jacket is told apart by its shape. A piece too close in colour to the panel behind it gets a thin outline in its own hue. Its accessible name lists the pieces, so colour is never the only cue. Every outfit on screen goes through it, so the photo figure (below) replaces the blocks in one place.
 - `ResultStage` is the outfit on stage: its figure, rank line ("BEST MATCH · 01 OF 214"), name, reason, the Classic seal and rule tags.
 - `Alternatives` are the first screen's six outfits as cards; a sideways rail on phones.
 - `ResultEditor` ("Your choices") holds the event and every piece as yours or suggested, and everything in it changes in place (session 14c). The event is the same kind of list as the garment list: step 2's events, grouped, each with its level. Change on one of yours opens step 3's own fields under its row, the garment list and the colour button, with the colour picker open; each change re-ranks. Start over sits at the top. Swap on a suggested piece (Add, for no jacket) opens its `SwapList`: the best five options with everything else held, then Show all. A dropdown on wider screens, a bottom sheet on phones. A pick goes on stage with the engine's own explanation, and the rank line says "WITH YOUR SWAP". Under the pieces, Style options holds the shoe school and temperature matching; changing either re-ranks in place.
@@ -152,6 +154,33 @@ The engine runs in a **Web Worker**, a background thread, so the page never free
 **The check result** (session 14) is `CheckScreen`, built from the same parts. The stage shows a verdict ("Two things to look at") and a list of what was checked: the colours first, as a pass, then each issue with its source. Fix cards sit where the alternatives would. A fix changes your pieces and the outfit is re-checked at once; "Back to what you had" undoes it. The editor is "Your outfit": every piece is yours, changed in place as on Find, and Add on No jacket opens the jacket's fields. Its rows come from the pieces you entered, so a piece you are changing says what it still needs ("Choose a colour"). A change only holds once the outfit is complete again: close a piece with its colour still to choose and what you had comes back; swap a suit for a blazer and the trousers open next.
 
 What the screen says is worked out in `state/results.ts`, pure functions tested without a browser: the ranking request built from the answers, the card names (only the pieces that differ between cards), the editor rows, the swap lists, the check verdict's words and fix cards, the counts and the announcement read out when a result arrives.
+
+### The photo figure (session 13b; the screens still show the blocks)
+
+The colour blocks are being replaced by real-looking garments: photos of grey clothes, recoloured to any colour in the library. The engine is built and tested; putting it on screen waits for the owner's design of the small figures in the cards.
+
+**The photos.** Every garment was generated as a grey "invisible mannequin" product photo with Gemini's image model: the clothes keep their shape as if worn, with nobody inside them, on a white background, all in the same 1664 × 2496 frame. Because every photo shares the frame, a T-shirt, jeans and Derbies laid on top of each other line up as one person wearing them. There are 33: the 29 garments, the suit as jacket and trousers, and three variants the rules need (a shorter T-shirt and polo, and the casual shirt untucked). Grey, because the app only needs the cloth's light and shade, never its colour. The photos stay out of the repo (they live in a local folder); the repo holds the small baked versions.
+
+**The masks.** The garment itself is easy to cut from a white background. Some parts can't be told apart by brightness: a jacket's lining from its outer cloth, a sneaker's white sole from a light upper, a shoe from its own floor shadow, the inside of the trousers' waistband. For these, the owner asked Gemini to paint that part flat magenta on an exact copy of the photo. Magenta never occurs in grey cloth, so the bake script finds it exactly. Every edit was checked to keep the frame pixel-identical.
+
+**Recolouring.** In linear light (light as it adds up physically, not as screens encode it), each pixel becomes `colour × Y / median Y`: its brightness divided by the garment's typical brightness, times the colour you chose. A pixel of typical brightness shows exactly your colour. A fold half as bright shows the same colour half as bright, so the cloth keeps its texture in any colour. Along the cut-out edge, pixels mix in the white background, so they borrow the brightness of the nearest pixel inside instead.
+
+**Baking** (a local Python script, run when a photo changes). It cuts each photo to the figure's box, shrinks it to 332 × 880 (twice the stage's 440 px, for sharp screens), and writes two PNGs per garment to `public/figure/`:
+- the *tone*: the brightness ratio above for the main region (red channel) and a second region such as a lining or a sole (green);
+- the *mask*: how much of each pixel is the garment (red), the second region (green), and a third layer (blue): for clothes, the outline a top must stay inside; for shoes, their floor shadow.
+
+The ratio can reach 7 (a jacket's lining is far brighter than its dark-grey cloth), so it is stored gamma-coded with a scale chosen per garment and channel, keeping detail where most pixels are. The images have no alpha channel on purpose: browsers premultiply alpha, which would round away detail in the tone. `src/figure/assets.json` holds the sizes, each garment's scale, and per-column lines the rules need (where a top's hem and a jacket's lower edge fall). About 250–300 KB per outfit.
+
+**The rules** (`figure/plan.ts`, decisions D35–D37):
+- *Tucking.* The formal shirt is always tucked. The casual shirt is tucked into tailored trousers and chinos, and under a hip-length jacket; otherwise it is worn out, and the figure uses its untucked photo. T-shirts, polos and knits are never tucked.
+- *Tops under jackets.* Under a blazer, suit jacket or chore jacket, the T-shirt and polo use shorter photos so they never hang below the jacket.
+- *Below a short jacket* (denim jacket, bomber), the top shows column by column below the jacket's edge, but only across the torso, and at the sides only if it hangs at least 20 photo pixels below on average. A thinner band looks like a stray line.
+
+**Compositing** (`figure/compose.ts`) paints in order: the panel; the shoes' floor shadow, the shoes and a cream sole; a jacket's lining; then either the back of the waistband, the tucked top and the trousers, or the trousers, a soft shadow under the untucked hem, and the top; then the jacket. It works on plain arrays of numbers, about 55 ms for the slowest outfit in Node.
+
+**Checked against a reference.** A slow Python compositor works on the full-size photos, and its output, shrunk, is the reference for eight outfits that cover every rule. The app's compositor, working from the baked files, must match it: the mean difference is under 0.4 of a level (out of 255), and 99 % of pixels are within 6. Separately, wherever the tone is exactly 1, the output must be the exact colour, for random library colours.
+
+**No outline on dark pieces.** The blocks get an outline when a piece is too close to the panel behind it (WCAG 1.4.11). On a photographed garment an outline looks like a sticker, so the owner chose none. That's acceptable because the figure isn't the only way to know the outfit: every piece is named in text beside it.
 
 **The worker starts early.** The app creates the engine worker at step 2 and sends it one small ranking, so loading and compiling the engine happens while you choose your pieces, not after you press Show outfits.
 
@@ -194,6 +223,7 @@ A link that can't be read opens the start and says so; it never crashes. Old col
 - **Property tests** (fast-check) state a rule and try thousands of random inputs. For example: "every link decodes back to what was encoded", or "every fix re-checks clean".
 - **Golden fixtures and ranking tests** come from the styling rules. They are the spec for the scoring weights, so a weight changes only if these still pass.
 - **A differential test:** the fast ranking must equal the slow one exactly.
+- **Golden images:** the photo figure's compositor must match reference renders made by a separate implementation, pixel by pixel within a small tolerance.
 - **The contrast invariant:** every generated theme is measured with the exact contrast maths across thousands of outfits (section 4). A test that can't fail proves nothing, so it was checked by planting lowered targets and watching it catch them.
 - **Browser tests** (Playwright) cover the real flows, with axe on each state and on every Storybook story.
 - `pnpm check` runs everything CI runs; nothing merges unless it passes.
@@ -339,8 +369,26 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - Why the check path holds an edit until the outfit is complete again: a verdict on half an outfit would be wrong, and an empty screen would lose your place.
   - Why the fields open under the row instead of in a floating panel: a list inside a scrolling popover gets cut off by it.
 
+**Session 13b (15 Dec): the photo figure's engine.**
+- *Built:* the photo figure, everything but the screens. Before any code, the owner and Claude went through check sheets of every combination (every top under every jacket, every top into every bottom, every shoe), and each problem found was fixed in a photo, a mask or a rule. Then: 33 photos baked to small PNGs, the rules that decide which photo each piece uses, the compositor, and tests against reference renders.
+- *Owner's calls:*
+  - The photo route over illustration, after comparing three AI illustrators with it on the same outfits.
+  - The casual shirt is tucked under hip-length jackets.
+  - New Gemini edits where checks found problems: the jacket linings, the sneaker soles, the shoes against their shadows, the waistband's inside on every bottom (joggers and shorts too), and shorter T-shirt and polo photos.
+  - No outline round dark pieces on the figure.
+  - The docs explain everything, the method included.
+  - The screens wait: the owner is bringing design skills for the small figures first.
+- *Found along the way:*
+  - A single tone scale clipped the overcoat's collar, whose lining is over seven times brighter than its cloth. Each garment now has its own scale.
+  - Under a short jacket, a knit hanging only 13 photo pixels below the bomber read as a stray line, so the sides need 20.
+  - A machine restart wiped the working scripts. They were rebuilt, checked to reproduce the earlier renders exactly, and moved somewhere permanent.
+- *Worth understanding:*
+  - Why recolouring works in linear light: a fold that gets half the light is half as bright physically, and only linear values are physical. Screen-encoded values are compressed, so the same ratio applied to them would darken the folds about twice as much (a ratio r becomes roughly r^2.2).
+  - Why the tone is stored gamma-coded: the same reason screens encode light that way. Its 256 steps are finer in the shadows, where the eye sees steps, and coarser in highlights, which leaves room for ratios up to 7 without banding in the folds.
+  - Why the test compares against a separate implementation: a compositor tested only against itself can't show it is wrong. The Python reference was built first and judged by eye.
+
 **Still to come:**
-- 13b: the photo figure.
+- 13b, the rest: the photo figure on screen, once designed.
 - 14b: "Nothing fits", once designed.
 - 15: theme transitions and dark mode.
 - 16–17: the outfit card and sharing.

@@ -51,7 +51,7 @@ export default tseslint.config(
   {
     // CLAUDE.md §5: the pure cores must not depend on React. (Repeats the colorjs rule,
     // because a later block's rule options replace an earlier block's.)
-    files: ['src/color/**', 'src/engine/**', 'src/theme/**'],
+    files: ['src/color/**', 'src/engine/**', 'src/theme/**', 'src/figure/**'],
     ignores: ['src/**/*.test.ts', 'src/**/*.test-helpers.ts'],
     rules: {
       'no-restricted-imports': [
@@ -61,7 +61,7 @@ export default tseslint.config(
           patterns: [
             {
               group: ['react', 'react-dom', 'react/*', 'react-dom/*'],
-              message: 'color/, engine/ and theme/ must stay framework-free.',
+              message: 'color/, engine/, theme/ and figure/ must stay framework-free.',
             },
           ],
         },
