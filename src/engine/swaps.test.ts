@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { rankAll, type RankRequest, type RankedList } from './enumerate';
 import type { ResolvedOutfit } from './resolve';
 import { ALL_SLOTS, type SlotRead } from './rules';
-import { swaps } from './swaps';
+import { swapOrder, swaps } from './swaps';
 
 const smart = { occasion: 'smart-casual' } as const;
 const same = (a: ResolvedOutfit, b: ResolvedOutfit, slot: SlotRead) =>
@@ -89,5 +89,33 @@ describe('swaps', () => {
     it('has no bottom row: a suit is one row', () => {
       expect(() => swaps(suitReq, suited, 'bottom')).toThrow();
     });
+  });
+
+  it.each(['layer', 'bottom', 'footwear'] as const)(
+    'orders the %s options best per colour first, then the rest, each part in rank order (D38)',
+    (slot) => {
+      const list = swaps(req, stage, slot);
+      const order = swapOrder(list, slot);
+      expect([...order].sort((a, b) => a - b)).toEqual(
+        Array.from({ length: list.size }, (_, r) => r),
+      );
+      const colour = (r: number) => list.outfit(r)[slot]?.color.id ?? 'none';
+      const colours = new Set(Array.from({ length: list.size }, (_, r) => colour(r)));
+      const lead = order.slice(0, colours.size);
+      // One option per colour, each the best of its colour, in rank order.
+      expect(new Set(lead.map(colour)).size).toBe(colours.size);
+      for (const r of lead) for (let q = 0; q < r; q++) expect(colour(q)).not.toBe(colour(r));
+      expect([...lead].sort((a, b) => a - b)).toEqual(lead);
+      const rest = order.slice(colours.size);
+      expect([...rest].sort((a, b) => a - b)).toEqual(rest);
+    },
+  );
+
+  it('leads the shoe list with several colours, not five of one (D38)', () => {
+    const shoes = swaps(req, full.outfit(0), 'footwear');
+    const five = swapOrder(shoes, 'footwear')
+      .slice(0, 5)
+      .map((r) => shoes.outfit(r).footwear.color.id);
+    expect(new Set(five).size).toBe(5);
   });
 });
