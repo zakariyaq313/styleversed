@@ -1,6 +1,13 @@
 .figure {
   position: relative;
+  display: flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.blocks {
+  position: relative;
 }
 
 .shape {

@@ -38,6 +38,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+/** Waits until every figure on screen has painted its photo (the worker answers in about a second cold). */
+async function figuresDrawn(page: Page) {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('canvas')].every((c) => c.hasAttribute('data-drawn')),
+  );
+}
+
 /** Clicks a radio card by its visible label. */
 async function pick(page: Page, name: string) {
   await page
@@ -130,6 +137,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme });
         await page.setViewportSize({ width, height: width < 768 ? 844 : 1100 });
         await reach(page, width < 768);
+        await figuresDrawn(page);
         await page.screenshot({
           path: `${DIR}/${name}-${colorScheme}-${String(width)}.png`,
           fullPage: true,
@@ -256,6 +264,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.setViewportSize({ width, height: width < 768 ? 844 : 1000 });
         await reach(page, width < 768);
         await page.evaluate(() => document.fonts.ready);
+        await figuresDrawn(page);
         const fullPage = !['see-all', 'swap', 'swap-all', 'change', 'event-list'].includes(name);
         // A full-page shot of a scrolled page draws the sticky header mid-page.
         if (fullPage) {

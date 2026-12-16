@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolve } from '../../engine/resolve';
-import { figureLabel, figureRects, FIGURE_RATIO } from './figure';
+import { figureAsk, figureLabel, figureRects, FIGURE_RATIO } from './figure';
 
 const blazer = resolve({
   layer: ['unstructured-blazer', 'navy'],
@@ -62,5 +62,44 @@ describe('the outfit figure', () => {
     expect(figureLabel(tee, { top: [0.45, 0.15, 25] })).toMatch(
       /^Outfit: T-shirt, your own colour;/,
     );
+  });
+});
+
+describe('the photo figure’s request', () => {
+  const panel = [0.255, 0.004, 260] as const;
+
+  it('asks for each piece’s garment and its library colour, on the panel', () => {
+    expect(figureAsk(blazer, {}, panel)).toEqual({
+      garments: {
+        layer: 'unstructured-blazer',
+        top: 'ocbd',
+        bottom: 'wool-trousers',
+        footwear: 'penny-loafer',
+      },
+      colors: {
+        layer: blazer.layer?.color.oklch,
+        top: blazer.top.color.oklch,
+        bottom: blazer.bottom.color.oklch,
+        footwear: blazer.footwear.color.oklch,
+      },
+      panel,
+    });
+  });
+
+  it('has no jacket when there is none', () => {
+    const ask = figureAsk(tee, {}, panel);
+    expect(ask.garments.layer).toBeNull();
+    expect(ask.colors.layer).toBeNull();
+  });
+
+  it('shows your own colour exactly (D32)', () => {
+    const deepRed = [0.4, 0.14, 25] as const;
+    expect(figureAsk(tee, { top: deepRed }, panel).colors.top).toEqual(deepRed);
+  });
+
+  it('dresses a suit as the layer, in one colour', () => {
+    const ask = figureAsk(suit, {}, panel);
+    expect(ask.garments.layer).toBe('suit');
+    expect(ask.colors.layer).toEqual(ask.colors.bottom);
   });
 });
