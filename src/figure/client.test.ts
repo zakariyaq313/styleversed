@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createFigureClient,
+  type FigureMessage,
+  type FigureReply,
+  type FigureWorkerLike,
+} from './client';
+import type { FigureAsk } from './service';
+
+const ask = (top: number): FigureAsk => ({
+  garments: { layer: null, top: 'ocbd', bottom: 'chinos', footwear: 'derby' },
+  colors: { layer: null, top: [top, 0, 0], bottom: [0.5, 0, 0], footwear: [0.3, 0, 0] },
+  panel: [0.255, 0.004, 260],
+});
+
+/** A worker that answers each message with a stand-in bitmap, or an error for a top of L 0. */
+function fakeWorker() {
+  const sent: FigureMessage[] = [];
+  const worker: FigureWorkerLike = {
+    onmessage: null,
+    onerror: null,
+    postMessage(m) {
+      sent.push(m);
+      queueMicrotask(() => {
+        const reply: FigureReply =
+          m.ask.colors.top[0] === 0
+            ? { id: m.id, error: 'No photo' }
+            : { id: m.id, bitmap: { top: m.ask.colors.top[0] } as unknown as ImageBitmap };
+        worker.onmessage?.({ data: reply });
+      });
+    },
+    terminate: () => undefined,
+  };
+  return { worker, sent };
+}
+
+describe('the figure client', () => {
+  it('sends the app base with each ask and resolves with the bitmap', async () => {
+    const { worker, sent } = fakeWorker();
+    const client = createFigureClient(worker, '/styleversed/');
+    await expect(client.draw(ask(0.9))).resolves.toEqual({ top: 0.9 });
+    expect(sent[0]?.base).toBe('/styleversed/');
+  });
+
+  it('draws an outfit once while it stays among the recent ones', async () => {
+    const { worker, sent } = fakeWorker();
+    const client = createFigureClient(worker, '/', 2);
+    await Promise.all([client.draw(ask(0.9)), client.draw(ask(0.9))]);
+    await client.draw(ask(0.8));
+    await client.draw(ask(0.9));
+    expect(sent).toHaveLength(2);
+    await client.draw(ask(0.7)); // pushes out the least recently used, 0.8
+    await client.draw(ask(0.8));
+    expect(sent).toHaveLength(4);
+  });
+
+  it('rejects when the worker cannot draw, and asks again next time', async () => {
+    const { worker, sent } = fakeWorker();
+    const client = createFigureClient(worker, '/');
+    await expect(client.draw(ask(0))).rejects.toThrow('No photo');
+    await expect(client.draw(ask(0))).rejects.toThrow('No photo');
+    expect(sent).toHaveLength(2);
+  });
+
+  it('rejects everything in flight when the worker fails', async () => {
+    const worker: FigureWorkerLike = {
+      onmessage: null,
+      onerror: null,
+      postMessage() {
+        queueMicrotask(() => worker.onerror?.(new Event('error')));
+      },
+      terminate: () => undefined,
+    };
+    const client = createFigureClient(worker, '/');
+    await expect(client.draw(ask(0.9))).rejects.toThrow(/figure/i);
+  });
+});
