@@ -394,3 +394,21 @@ The research "Menswear events weather and looks" (`docs/reports/`) found a tailo
 - **No shoes at home:** footwear may be "none" for At home only, like the jacket. The photo figure needs a shoeless render.
 The report's other open decisions (wedding window, weather bands and filters, suede in rain, naming the weather question apart from Temperature-matched, black at interviews and weddings, missing garments) are still open.
 
+**2026-12-16 · D42 The open decisions, settled (owner; not built yet).**
+The owner went through every open decision: the rest of the events research (D41), and the older ones in CLAUDE.md §15.
+- **Weather** is its own question, "Weather": Hot (24 °C and up), Mild (16–23), Cool (8–15), Cold (under 8), each label in °C and °F, plus a Rain toggle. It defaults to "Any weather", so nothing changes unless it is answered. The cutoffs are ours (Heuristic); no authority publishes bands. The style option "Temperature-matched" (warm and cool colours) gets a new name so the two aren't confused.
+- **Only three weather rules remove garments:** shorts when Cool or Cold, linen trousers when Cold, an overcoat when Hot. Everything else nudges, with a one-line reason.
+- **Rain:** suede shoes and leather soles rank a little lower. The reason for suede says the sources disagree (Crockett & Jones and Permanent Style against Clarks and others).
+- **Weddings ask "day or evening"**, a question shown only for Wedding guest. By day, lighter suits and brown shoes lean in; by evening, darker suits and black shoes (consensus).
+- **The wedding range widens to 3–5**, so linen trousers and lighter separates can appear, mainly when Hot. A suit still leads.
+- **The jacket question stays:** Jacket, No jacket, or Either (the default, which follows the event's target).
+- **Colours: avoid only.** "Any colours you'd rather not wear?" by the eight colour families, default None. No "likes" question: the colour-approach question covers it.
+- **One look,** or No preference.
+- **Black at interviews and weddings: no extra rule.** Black suits and blazers are already never suggested (D17); one the visitor picks is scored like any dark neutral.
+- **Two new garments in v1: a leather jacket and a roll-neck,** the two that do most for drinks, dinner and the evening party. Each needs retail colour research, rules, and a grey photo with masks, baked for the figure. They leave the Stretch list.
+- **The outer slot stays in Stretch.** When Cold, the overcoat ranks up as the single layer.
+- **No age or region input in v1.** The rules follow the UK and US consensus.
+- **No backend in v1.** The engine stays in the browser, links encode everything, the Lookbook stays in LocalStorage. Revisit after launch.
+- **The domain is decided at launch** (session 22); the card keeps its placeholder until then.
+- **The owner will read the key blocked sources** in a browser, from a list of ten with what to check on each. Until then they stay "excerpt, unverified".
+- **"Nothing fits" (14b) is designed inside the redesign,** with the two-path flow and the new questions, rather than in the current design.

@@ -431,6 +431,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 **Session 13e (16 Dec): research on events, weather and looks.**
 - *Built:* the report "Menswear events weather and looks" (`docs/reports/`, notes in `docs/research_notes/`): what men wear to each of the twelve events, weather and season tags for every garment and colour, and six looks.
 - *Owner's calls (D41):* a lean per garment per event and a classic-pair bonus that counts only where its garments belong; the first screen's jacket mix set per event; looks and colour asked as two questions; no shoes at home.
+- *Every open decision settled (D42):* weather as four bands plus rain, removing only shorts, linen and the overcoat where they're physically wrong; a small rain penalty for suede and leather soles; weddings ask day or evening and widen to linen; the jacket question stays, colours are "avoid" only, one look; a leather jacket and a roll-neck join v1; the outer slot, age and region wait; no backend in v1; the domain at launch; "Nothing fits" inside the redesign.
 - *Found along the way:* the hard numbers are about work (suits at 3–8%) and home (87% take their shoes off). Everything in between is advice, not measurement, so the leans are labelled Heuristic and held in place by ranking tests.
 
 **Still to come:**
