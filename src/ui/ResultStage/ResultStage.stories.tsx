@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { resolve } from '../../engine/resolve.ts';
 import type { Shown } from '../../engine/service.ts';
-import { eyebrow, tagTexts } from '../../state/results.ts';
+import { eyebrow, tagLine } from '../../state/results.ts';
 import {
   askFor,
   findAnswers,
@@ -27,7 +27,8 @@ function stageOf(
     title: shown.strategy.name,
     reason: shown.reason,
     classic: shown.tags.classic,
-    tags: tagTexts(shown.tags),
+    ...(shown.note ? { note: shown.note } : {}),
+    tags: tagLine(shown.tags),
   };
 }
 

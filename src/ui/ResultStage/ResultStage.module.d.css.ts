@@ -6,14 +6,15 @@ declare const styles: {
   readonly checkTitle: string;
   readonly checkWords: string;
   readonly checks: string;
+  readonly classic: string;
   readonly eyebrow: string;
   readonly mark: string;
   readonly panel: string;
   readonly reason: string;
   readonly rough: string;
   readonly seal: string;
+  readonly sealNote: string;
   readonly stage: string;
-  readonly tag: string;
   readonly tags: string;
   readonly text: string;
   readonly title: string;

@@ -4,6 +4,7 @@ import type { CheckItem } from '../../state/results.ts';
 import { Icon } from '../icons/Icon.tsx';
 import type { OwnColors } from '../OutfitView/figure.ts';
 import { OutfitView } from '../OutfitView/OutfitView.tsx';
+import { TABLET, useMedia } from '../useMedia.ts';
 import styles from './ResultStage.module.css';
 
 export interface ResultStageProps {
@@ -17,16 +18,22 @@ export interface ResultStageProps {
   /** Your own colour is far from every named colour (D32): the pairings are approximate. */
   roughNote?: string;
   classic: boolean;
+  /** Under the seal: the evidence behind the pick, as the engine's rule wrote it. */
+  note?: string;
   /** The check path: what was checked, a pass or an issue each. */
   checks?: readonly CheckItem[];
-  tags: readonly string[];
+  /** "Balanced contrast · Formality 3 of 5". */
+  tags: string;
   headingId: string;
   /** Focused when the first result arrives. */
   headingRef?: Ref<HTMLHeadingElement>;
   phone: boolean;
 }
 
-/** The outfit on stage (CLAUDE.md §8.4): its figure, rank, name, reason, seal and rule tags. */
+/**
+ * The outfit on stage (CLAUDE.md §8.4): its figure, rank, name, reason, seal and rule tags. The
+ * seal and tags are text, not pills, so they don't read as buttons (D39).
+ */
 export function ResultStage({
   outfit,
   own,
@@ -35,16 +42,18 @@ export function ResultStage({
   reason,
   roughNote,
   classic,
+  note,
   checks,
   tags,
   headingId,
   headingRef,
   phone,
 }: ResultStageProps) {
+  const tablet = useMedia(TABLET);
   return (
     <section className={styles.stage} aria-labelledby={headingId}>
       <div className={styles.panel}>
-        <OutfitView outfit={outfit} own={own} height={phone ? 264 : 400} />
+        <OutfitView outfit={outfit} own={own} height={phone ? 400 : tablet ? 420 : 440} />
       </div>
       <div className={styles.text}>
         <span className={styles.eyebrow}>{eyebrow}</span>
@@ -54,10 +63,13 @@ export function ResultStage({
         <p className={styles.reason}>{reason}</p>
         {roughNote ? <p className={styles.rough}>{roughNote}</p> : null}
         {classic ? (
-          <span className={styles.seal}>
-            <Icon name="seal" size={phone ? 17 : 18} />
-            The Classic Choice
-          </span>
+          <div className={styles.classic}>
+            <p className={styles.seal}>
+              <Icon name="seal" size={16} weight={1.8} />
+              The Classic Choice
+            </p>
+            {note ? <p className={styles.sealNote}>{note}</p> : null}
+          </div>
         ) : null}
         {checks ? (
           <ul aria-label="What we checked" className={styles.checks}>
@@ -78,13 +90,7 @@ export function ResultStage({
             ))}
           </ul>
         ) : null}
-        <ul aria-label="Rule tags" className={styles.tags}>
-          {tags.map((t) => (
-            <li key={t} className={styles.tag}>
-              {t}
-            </li>
-          ))}
-        </ul>
+        <p className={styles.tags}>{tags}</p>
       </div>
     </section>
   );

@@ -24,7 +24,7 @@ import {
   swapAnnouncement,
   swapOptions,
   swapTitle,
-  tagTexts,
+  tagLine,
 } from '../../state/results.ts';
 import { Alternatives } from '../Alternatives/Alternatives.tsx';
 import { ResultEditor } from '../ResultEditor/ResultEditor.tsx';
@@ -243,10 +243,12 @@ export function ResultsScreen({
     loadPage(band, 0, []);
   };
 
-  const cards = altCards(reply.picks, answers, swapped ? null : stage.rank).map((card) => ({
-    ...card,
-    outfit: resolve(card.ids),
-  }));
+  const cards = altCards(reply.picks, answers, onStage.ids, swapped ? null : stage.rank).map(
+    (card) => ({
+      ...card,
+      outfit: resolve(card.ids),
+    }),
+  );
   const rows: SeeAllRow[] = all.rows.map((r) => {
     const o = resolve(r.ids);
     return {
@@ -277,7 +279,8 @@ export function ResultsScreen({
           reason={stageReason(onStage, answers.event)}
           {...(rough ? { roughNote: rough } : {})}
           classic={onStage.tags.classic}
-          tags={tagTexts(onStage.tags)}
+          {...(onStage.note ? { note: onStage.note } : {})}
+          tags={tagLine(onStage.tags)}
           headingId={stageId}
           headingRef={heading}
           phone={phone}
@@ -288,7 +291,7 @@ export function ResultsScreen({
             cards={cards}
             own={own}
             more={{
-              label: `See all ${countText(reply.size)}`,
+              label: phone ? 'See all' : `See all ${countText(reply.size)}`,
               onClick: () => {
                 openAll(null);
               },
@@ -303,6 +306,7 @@ export function ResultsScreen({
         ) : null}
       </main>
       <ResultEditor
+        {...(answers.path === 'whole' ? { title: 'Your outfit' } : {})}
         rows={rowsNow}
         event={answers.event ?? 'none'}
         events={eventOptions()}
