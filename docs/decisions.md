@@ -369,3 +369,20 @@ The 13c canvas also held a board of states the first results build left out or g
 - **Whole outfits title the editor "Your outfit":** nothing in it is yours yet.
 - **Tablets (768–1279)** get two card columns and the editor across the width in two columns, instead of a 420 px editor stranded under the cards.
 - **Save to Lookbook and Share** are on the stage in the design, but wait for sessions 17 and 18 rather than ship as buttons that do nothing.
+
+**2026-12-16 · D40 Vary what you see (owner, "Vary what's seen").**
+The owner opened the office, drinks and weekend results and saw a navy blazer over grey trousers six times, told apart only by the shirt and the shoes. D38 counted any two colour changes, and under a jacket the shirt is a strip down the middle and the shoes are small, so the six looked like copies. The ranking itself favours a navy jacket and grey trousers: they hold two canon pairs (+8), and several terms (dark over light, the grey odd trouser, N10) only a jacket can earn, so the first outfit without a jacket ranks about 1,200th at business casual, 2,150th at smart casual and 2,900th at casual. The owner chose to change what the first screen picks, not the weights:
+- **An alternative must differ in what you see:** the jacket's colour; or, between two jackets of one colour, the trousers' colour; or, without a jacket, the top's or the trousers' colour. A jacket against none always differs; two suits differ only by colour. A cut change still doesn't count (D38).
+- **No jacket colour more than twice** among the six.
+- **A mix:** where the list holds outfits with and without a jacket, at least two of each. Outfits without one are looked for further down the list (five times the 2,000-rank scan), since the scoring keeps them low. That search is skipped when your own jacket is fixed.
+- **Relaxed step by step** when a list can't give that much: first the mix, then the jacket repeats, then back to D38's test, then by rank.
+Results for whole outfits: business casual shows olive, navy, camel and tobacco jackets and two without; casual shows navy twice, mid-grey, charcoal and two without. Business formal and Any come out the same way. Lounge already varied.
+- **Not fixed here:** which looks an event leans towards. The ranking still puts a tailored jacket first for drinks and the weekend; the owner chose to research each event (what people really wear to it) before changing the ranking, and to add questions to the start (jacket or not, a look, colours you like or avoid, the weather). See the next entries once that research is in.
+
+**2026-12-16 · Two paths, more questions, events researched (owner; not built yet).**
+The owner found the three-path start confused: "find what goes with something I own" is a case of "suggest me an outfit", and an event alone is too little to suggest from.
+- **Two paths:** *Build me an outfit* (the event, then the look you want, then optionally the pieces you own) and *Check my outfit*, as today. The find path becomes build with pieces you own.
+- **Build asks more:** a jacket or not; a look (to be defined with the research); colours you like or avoid; the weather, once researched.
+- **Each event is researched on its own,** so the twelve rank differently. Today they share five formality levels, so office and party, dinner and drinks, give the same lists. No leaning goes into the engine without a source in `styling-rules.md`.
+- **The whole design is reimagined** after these are settled, on the canvas first. §1, §2 and §8.4 change when that design is approved.
+

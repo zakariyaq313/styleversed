@@ -114,7 +114,7 @@ A differential test proves the fast result equals the slow one-by-one ranking ex
 
 ### After ranking
 - **Strategies and explanations** (`strategies.ts`, `explain.ts`): each outfit gets a name such as Business Classic, Colour Pop, Denim Anchor or Tonal Navy, a one-sentence reason and rule tags. Specific names are checked before the general contrast bands (High, Balanced, Soft). The reason comes in two parts (D39): what the outfit does ("Easy contrast") and the pieces that do it ("an optic white casual shirt a step lighter than the khaki chinos, under a navy structured blazer"). The screen puts the event between them: "Easy contrast for dinner out: …". The explanation also carries the strongest rule's own note, the evidence behind the pick, which the stage shows under "The Classic Choice".
-- **The first screen** (`diversify.ts`): the top pick, then five alternatives in rank order. Each must differ from everything already shown in the colour of at least two pieces, or carry a different strategy, so the six are different colour stories. A different cut in the same colour (linen trousers for chinos, a loafer for a lace-up) doesn't count: it barely shows.
+- **The first screen** (`diversify.ts`): the top pick, then five alternatives in rank order. Each must differ from everything already shown in what you see (D40): the jacket's colour, or the trousers' when the jacket is the same colour; without a jacket, the top or the trousers. A jacket against no jacket always differs. A different cut in the same colour (linen trousers for chinos, a loafer for a lace-up) doesn't count: it barely shows. No jacket colour appears more than twice, and where the event allows both, at least two outfits have a jacket and two don't. The scoring keeps outfits without a jacket low (the classic pairs and several rules reward a jacket), so the first one can be 2,900th; the search for them goes five times deeper than the 2,000 ranks it scans for the rest. If a list can't give all that (your own jacket is fixed), the rules relax one at a time, and in the end the screen fills by rank.
 - **See all** (`page.ts`): pages of 20 through the full list, filterable by contrast. Every valid outfit is reachable.
 - **Swaps** (`swaps.ts`): for one piece of the outfit on screen, the ranked alternatives with everything else held. The list leads with the best option in each colour, then the rest (D38), so the first five are five colours, not five cuts of one.
 - **Empty results** (`empty.ts`): when nothing fits, which rule removed the most outfits, and the one choice whose release would bring back the most.
@@ -417,7 +417,19 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - Why the pending state waits 150 ms: most re-ranks answer faster, and dimming the screen for 60 ms reads as a flicker, not as feedback.
   - Why the cards compare with the stage, not with each other: the question a card answers is "what would change if I picked this?".
 
+**Session 13d (16 Dec): variety in what you see.**
+- *Built:* the first screen's new rule (D40). For whole outfits at the office, the six used to be a navy blazer over grey trousers six times; now they are olive, navy, camel and tobacco jackets and two outfits without one.
+- *Owner's calls:*
+  - Vary what you see: the jacket's colour changes, no jacket colour more than twice, and a mix with and without a jacket where the event allows.
+  - Two paths instead of three: "Build me an outfit" (it absorbs "find what goes") and "Check my outfit". Build asks more: jacket or not, a look, colours you like or avoid, and the weather. Not built yet.
+  - Research each of the twelve events (what people really wear to it) before changing the ranking, so each event ranks differently. Today they share five formality levels, so the office and a party, or dinner and drinks, give the same list.
+  - Redesign the whole app once those two are settled.
+- *Found along the way:*
+  - Outfits without a jacket rank far down every casual list (2,900th at casual), because the classic pairs and three other rules can only be earned with a jacket. Changing the first screen fixes what you see; changing who ranks first waits for the event research.
+  - The first version of the deeper search read 10,000 outfits that all had a jacket when your own jacket was fixed (50 ms). It's now skipped in that case.
+
 **Still to come:**
+- The research on each event and on weather, then the new questions in the engine, then the two-path design.
 - 14b: "Nothing fits", once designed.
 - 15: theme transitions and dark mode.
 - 16–17: the outfit card and sharing.
