@@ -78,9 +78,28 @@
 .state {
   color: var(--accent-text);
   font: var(--type-ui-label);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 10px 4px;
+  font: var(--type-ui-body);
+}
+
+.retry {
+  min-height: var(--target);
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font: var(--type-ui-label);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 

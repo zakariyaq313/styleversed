@@ -8,7 +8,10 @@ import type { Answers, ColorRef, PieceSlot } from '../../state/answers.ts';
 import {
   altCards,
   announcement,
+  stageAnnouncement,
+  stageReason,
   askOf,
+  backLabel,
   countText,
   editorRows,
   emptyText,
@@ -16,13 +19,14 @@ import {
   eyebrow,
   forText,
   ownColors,
+  pendingLine,
   roughNote,
   shownText,
   suggestedText,
   swapAnnouncement,
   swapOptions,
   swapTitle,
-  tagTexts,
+  tagLine,
 } from '../../state/results.ts';
 import { Alternatives } from '../Alternatives/Alternatives.tsx';
 import { ResultEditor } from '../ResultEditor/ResultEditor.tsx';
@@ -68,6 +72,8 @@ interface SwapState {
   slot: PieceSlot;
   size: number;
   rows: Shown[];
+  /** The last request failed; Try again repeats it, with the same limit. */
+  failed: { limit: number | undefined } | null;
 }
 
 /** The best few first; Show all loads the rest. */
@@ -78,9 +84,14 @@ interface AllState {
   band: ContrastBand | null;
   rows: Shown[];
   next: number | null;
+  /** The page that failed to load, by where it starts; Try again asks for it again. */
+  failedFrom: number | null;
 }
 
-const CLOSED: AllState = { open: false, band: null, rows: [], next: null };
+const CLOSED: AllState = { open: false, band: null, rows: [], next: null, failedFrom: null };
+
+/** A change that takes longer than this to rank shows that it's on its way. */
+const PENDING_MS = 150;
 
 const BAND_TAG: Record<ContrastBand, string> = {
   high: 'HIGH CONTRAST',
@@ -162,6 +173,21 @@ export function ResultsScreen({
 
   const own = useMemo(() => ownColors(answers), [answers]);
 
+  // A change is on its way while the result on screen is for an older ask. Past 150 ms the stage
+  // says so; a quicker answer never flickers.
+  const busy = view.kind === 'ready' && view.key !== askKey;
+  const [slowKey, setSlowKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!busy) return;
+    const timer = setTimeout(() => {
+      setSlowKey(askKey);
+    }, PENDING_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [busy, askKey]);
+  const pending = busy && slowKey === askKey;
+
   if (view.kind !== 'ready') {
     if (view.kind === 'waiting') {
       return <main className={styles.waiting} aria-busy="true" aria-label="Finding outfits" />;
@@ -194,6 +220,7 @@ export function ResultsScreen({
   const setStage = (shown: Shown) => {
     closeSwap();
     setView({ ...view, stage: shown, swapped: null });
+    announce.current(stageAnnouncement(shown, shown.rank));
   };
 
   // Swaps: a suggested slot's options with everything else on stage held (CLAUDE.md §7.7).
@@ -202,13 +229,29 @@ export function ResultsScreen({
     client
       .swaps(reply.listId, onStage.ids, slot, limit)
       .then((r) => {
-        if (request === swapRequest.current) setSwap({ slot, size: r.size, rows: r.rows });
+        if (request === swapRequest.current) {
+          setSwap({ slot, size: r.size, rows: r.rows, failed: null });
+        }
       })
-      .catch(() => undefined);
+      .catch(() => {
+        // Said in the list's place, with a way to ask again; what was loaded stays.
+        if (request !== swapRequest.current) return;
+        setSwap((s) =>
+          s?.slot === slot
+            ? { ...s, failed: { limit } }
+            : { slot, size: 0, rows: [], failed: { limit } },
+        );
+      });
   };
   const toggleSwap = (slot: PieceSlot) => {
     if (swap?.slot === slot) closeSwap();
     else loadSwaps(slot, SWAP_FIRST);
+  };
+  const backFromSwap = () => {
+    closeSwap();
+    setView({ ...view, swapped: null });
+    announce.current(stageAnnouncement(stage, stage.rank));
+    heading.current?.focus();
   };
   const pickSwap = (index: number) => {
     const row = swap?.rows[index];
@@ -227,23 +270,30 @@ export function ResultsScreen({
       .page(reply.listId, band ? { from, band } : { from })
       .then((p) => {
         if (request !== pageRequest.current) return;
-        setAll((a) => (a.open ? { ...a, rows: [...rows, ...p.rows], next: p.next } : a));
+        setAll((a) =>
+          a.open ? { ...a, rows: [...rows, ...p.rows], next: p.next, failedFrom: null } : a,
+        );
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (request !== pageRequest.current) return;
+        setAll((a) => (a.open ? { ...a, failedFrom: from } : a));
+      });
   };
   const closeAll = () => {
     pageRequest.current++;
     setAll(CLOSED);
   };
   const openAll = (band: ContrastBand | null) => {
-    setAll({ open: true, band, rows: [], next: null });
+    setAll({ open: true, band, rows: [], next: null, failedFrom: null });
     loadPage(band, 0, []);
   };
 
-  const cards = altCards(reply.picks, answers, swapped ? null : stage.rank).map((card) => ({
-    ...card,
-    outfit: resolve(card.ids),
-  }));
+  const cards = altCards(reply.picks, answers, onStage.ids, swapped ? null : stage.rank).map(
+    (card) => ({
+      ...card,
+      outfit: resolve(card.ids),
+    }),
+  );
   const rows: SeeAllRow[] = all.rows.map((r) => {
     const o = resolve(r.ids);
     return {
@@ -264,17 +314,20 @@ export function ResultsScreen({
   );
 
   return (
-    <div className={styles.screen} aria-busy={view.key !== askKey}>
+    <div className={styles.screen} aria-busy={busy}>
       <main className={styles.main} aria-labelledby={stageId}>
         <ResultStage
           outfit={outfit}
           own={own}
           eyebrow={eyebrow(stage.rank, reply.size, !!swapped)}
           title={onStage.strategy.name}
-          reason={onStage.reason}
+          reason={stageReason(onStage, answers.event)}
           {...(rough ? { roughNote: rough } : {})}
           classic={onStage.tags.classic}
-          tags={tagTexts(onStage.tags)}
+          {...(onStage.note ? { note: onStage.note } : {})}
+          tags={tagLine(onStage.tags)}
+          {...(swapped ? { back: { label: backLabel(stage.rank), onClick: backFromSwap } } : {})}
+          {...(pending ? { pending: pendingLine(answers.event) } : {})}
           headingId={stageId}
           headingRef={heading}
           phone={phone}
@@ -285,7 +338,7 @@ export function ResultsScreen({
             cards={cards}
             own={own}
             more={{
-              label: `See all ${countText(reply.size)}`,
+              label: phone ? 'See all' : `See all ${countText(reply.size)}`,
               onClick: () => {
                 openAll(null);
               },
@@ -300,6 +353,7 @@ export function ResultsScreen({
         ) : null}
       </main>
       <ResultEditor
+        {...(answers.path === 'whole' ? { title: 'Your outfit' } : {})}
         rows={rowsNow}
         event={answers.event ?? 'none'}
         events={eventOptions()}
@@ -316,9 +370,13 @@ export function ResultsScreen({
           swap && swapRow
             ? {
                 slot: swap.slot,
-                title: swapTitle(swap.rows.length, swap.size, swapRow.label),
+                title:
+                  swap.rows.length > 0
+                    ? swapTitle(swap.rows, swap.slot, swap.size, swapRow.label)
+                    : `Options for the ${swapRow.label.toLowerCase()}`,
                 options: swapOptions(swap.rows, swap.slot, outfit),
                 allLabel: swap.size > swap.rows.length ? `Show all ${countText(swap.size)}` : null,
+                failed: swap.failed !== null,
               }
             : null
         }
@@ -326,6 +384,9 @@ export function ResultsScreen({
         onSwapPick={pickSwap}
         onSwapAll={() => {
           if (swap) loadSwaps(swap.slot);
+        }}
+        onSwapRetry={() => {
+          if (swap?.failed) loadSwaps(swap.slot, swap.failed.limit);
         }}
         onSwapClose={closeSwap}
         headingId={editorId}
@@ -344,6 +405,10 @@ export function ResultsScreen({
         more={all.next !== null}
         onMore={() => {
           if (all.next !== null) loadPage(all.band, all.next, all.rows);
+        }}
+        failed={all.failedFrom !== null}
+        onRetry={() => {
+          if (all.failedFrom !== null) loadPage(all.band, all.failedFrom, all.rows);
         }}
         onPick={(row) => {
           const pick = all.rows.find((r) => r.rank === row.rank);

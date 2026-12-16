@@ -25,7 +25,7 @@ const REQUESTS: RankRequest[] = [
 ];
 
 describe('slotsApart', () => {
-  it('counts the slots whose garment or colour differ, a missing layer included', () => {
+  it('counts the slots whose colour differs, a missing layer included', () => {
     const a = resolve({
       layer: null,
       top: ['ocbd', 'optic-white'],
@@ -40,6 +40,22 @@ describe('slotsApart', () => {
     });
     expect(slotsApart(a, a)).toBe(0);
     expect(slotsApart(a, b)).toBe(2);
+  });
+
+  it('ignores a change of cut in the same colour, which the eye barely sees (D38)', () => {
+    const chinos = resolve({
+      layer: ['sport-coat', 'navy'],
+      top: ['ocbd', 'optic-white'],
+      bottom: ['chinos', 'khaki'],
+      footwear: ['derby', 'tobacco'],
+    });
+    const linen = resolve({
+      layer: ['unstructured-blazer', 'navy'],
+      top: ['ocbd', 'optic-white'],
+      bottom: ['linen-trousers', 'khaki'],
+      footwear: ['penny-loafer', 'tobacco'],
+    });
+    expect(slotsApart(chinos, linen)).toBe(0);
   });
 
   it('counts a suit as one piece, as the editor shows it', () => {
@@ -61,9 +77,10 @@ describe('slotsApart', () => {
       bottom: ['wool-trousers', 'navy'],
       footwear: ['oxford', 'black'],
     });
-    // A suit is one row: another suit colour is one change; separates replace both its slots.
+    // A suit is one row: another suit colour is one change. Separates in the suit's colour look
+    // the same; they are a change of cut (D38).
     expect(slotsApart(suit, grey)).toBe(1);
-    expect(slotsApart(suit, separates)).toBe(2);
+    expect(slotsApart(suit, separates)).toBe(0);
   });
 });
 
@@ -89,6 +106,24 @@ describe('diversify', () => {
       }
     },
   );
+
+  it('shows different colour stories, not cuts of one outfit (D38)', () => {
+    // The owner's case: a white casual shirt at smart casual showed six navy-white-khaki-tobacco
+    // outfits that differed only by cut.
+    const list = rankAll(OCBD);
+    const shown = diversify(list, OCBD.ctx).map((r) => list.outfit(r));
+    const colours = (o: (typeof shown)[number]) =>
+      [o.layer, o.top, o.bottom, o.footwear].map((p) => p?.color.id ?? 'none');
+    for (let i = 0; i < shown.length; i++) {
+      for (let j = i + 1; j < shown.length; j++) {
+        const [a, b] = [shown[i], shown[j]];
+        if (!a || !b) continue;
+        const apart = colours(a).filter((c, k) => c !== colours(b)[k]).length;
+        const strategies = [strategyOf(a, OCBD.ctx).id, strategyOf(b, OCBD.ctx).id];
+        expect(apart >= 2 || strategies[0] !== strategies[1]).toBe(true);
+      }
+    }
+  });
 
   it('is deterministic', () => {
     const req = OCBD;

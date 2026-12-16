@@ -16,4 +16,13 @@ describe('occasions and events', () => {
     expect(EVENT_BY_ID.get('home')?.occasion).toBe('lounge');
     expect(EVENT_BY_ID.get('none')?.occasion).toBe('any');
   });
+
+  it('give every event a phrase for the middle of a sentence, except "No particular event" (D39)', () => {
+    for (const e of EVENTS.filter((x) => x.id !== 'none'))
+      expect(e.phrase).toMatch(/^(for|as|at) [a-z]/);
+    expect(EVENT_BY_ID.get('dinner')?.phrase).toBe('for dinner out');
+    expect(EVENT_BY_ID.get('wedding')?.phrase).toBe('as a wedding guest');
+    expect(EVENT_BY_ID.get('home')?.phrase).toBe('at home');
+    expect(EVENT_BY_ID.get('none')?.phrase).toBeNull();
+  });
 });

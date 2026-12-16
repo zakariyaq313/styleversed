@@ -29,3 +29,23 @@ export function swaps(request: RankRequest, stage: ResolvedOutfit, slot: SlotRea
   }
   return rankAll({ chosen, ctx: request.ctx });
 }
+
+/**
+ * The order a swap list shows its options in (D38): the best option in each colour first, so the
+ * first five are five colours rather than five cuts of one, then every other option; each part in
+ * rank order. Every option stays in the list.
+ */
+export function swapOrder(list: Pick<RankedList, 'size' | 'outfit'>, slot: SlotRead): number[] {
+  const seen = new Set<string>();
+  const lead: number[] = [];
+  const rest: number[] = [];
+  for (let r = 0; r < list.size; r++) {
+    const colour = list.outfit(r)[slot]?.color.id ?? 'none';
+    if (seen.has(colour)) rest.push(r);
+    else {
+      seen.add(colour);
+      lead.push(r);
+    }
+  }
+  return [...lead, ...rest];
+}

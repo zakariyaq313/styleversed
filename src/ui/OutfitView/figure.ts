@@ -6,6 +6,7 @@
 import type { Oklch } from '../../color/convert';
 import { cssColor } from '../../color/css';
 import type { ResolvedOutfit } from '../../engine/resolve';
+import type { FigureAsk } from '../../figure/service';
 import type { PieceSlot } from '../../state/answers';
 import { blockGuard } from '../../theme/guard';
 
@@ -89,4 +90,28 @@ export function figureLabel(o: ResolvedOutfit, own: OwnColors): string {
     return [`${piece.garment.name}, ${own[slot] ? 'your own colour' : piece.color.name}`];
   });
   return `Outfit: ${names.join('; ')}`;
+}
+
+/** The photo figure for an outfit (CLAUDE.md §8.3): each piece's garment, and the colour it shows. */
+export function figureAsk(o: ResolvedOutfit, own: OwnColors, panel: Oklch): FigureAsk {
+  const color = (slot: PieceSlot): Oklch => {
+    const c = colorOf(o, own, slot);
+    if (!c) throw new Error(`The outfit has no ${slot}.`);
+    return c;
+  };
+  return {
+    garments: {
+      layer: o.layer?.garment.id ?? null,
+      top: o.top.garment.id,
+      bottom: o.bottom.garment.id,
+      footwear: o.footwear.garment.id,
+    },
+    colors: {
+      layer: o.layer ? color('layer') : null,
+      top: color('top'),
+      bottom: color('bottom'),
+      footwear: color('footwear'),
+    },
+    panel,
+  };
 }

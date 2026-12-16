@@ -39,22 +39,25 @@ export interface EventDef {
   hint: string;
   group: EventGroup;
   occasion: Occasion;
+  /** The event in the middle of a sentence: "Easy contrast for dinner out: …" (D39). Null for
+   * "No particular event", which the sentence leaves out. */
+  phrase: string | null;
 }
 
 export const EVENTS: readonly EventDef[] = [
-  { id: 'office', name: 'Everyday office', hint: 'Desk days and team meetings', group: 'Work', occasion: 'business-casual' },
-  { id: 'client', name: 'Client meeting', hint: 'Presenting, pitching, important visitors', group: 'Work', occasion: 'business-formal' },
-  { id: 'interview', name: 'Job interview', hint: 'A careful first impression', group: 'Work', occasion: 'business-formal' },
-  { id: 'creative', name: 'Relaxed workplace', hint: 'Studios, start-ups, casual offices', group: 'Work', occasion: 'smart-casual' },
-  { id: 'wedding', name: 'Wedding guest', hint: 'Ceremony and reception', group: 'Social', occasion: 'business-formal' },
-  { id: 'party', name: 'Evening party', hint: 'Cocktails, a celebration', group: 'Social', occasion: 'business-casual' },
-  { id: 'dinner', name: 'Dinner out', hint: 'A good restaurant, a date', group: 'Social', occasion: 'smart-casual' },
-  { id: 'drinks', name: 'Drinks with friends', hint: 'A bar, a casual get-together', group: 'Social', occasion: 'smart-casual' },
-  { id: 'family', name: 'Family gathering', hint: 'Lunch, birthdays, holidays', group: 'Everyday', occasion: 'casual' },
-  { id: 'weekend', name: 'Weekend out', hint: 'Errands, coffee, a walk', group: 'Everyday', occasion: 'casual' },
-  { id: 'travel', name: 'Travel day', hint: 'Airports and long journeys', group: 'Everyday', occasion: 'casual' },
-  { id: 'home', name: 'At home', hint: 'Lounging, working from the sofa', group: 'Everyday', occasion: 'lounge' },
-  { id: 'none', name: 'No particular event', hint: 'Just show me what goes together, at any level of dress', group: 'Or', occasion: 'any' },
+  { id: 'office', name: 'Everyday office', hint: 'Desk days and team meetings', group: 'Work', occasion: 'business-casual', phrase: 'for the office' },
+  { id: 'client', name: 'Client meeting', hint: 'Presenting, pitching, important visitors', group: 'Work', occasion: 'business-formal', phrase: 'for a client meeting' },
+  { id: 'interview', name: 'Job interview', hint: 'A careful first impression', group: 'Work', occasion: 'business-formal', phrase: 'for a job interview' },
+  { id: 'creative', name: 'Relaxed workplace', hint: 'Studios, start-ups, casual offices', group: 'Work', occasion: 'smart-casual', phrase: 'for a relaxed workplace' },
+  { id: 'wedding', name: 'Wedding guest', hint: 'Ceremony and reception', group: 'Social', occasion: 'business-formal', phrase: 'as a wedding guest' },
+  { id: 'party', name: 'Evening party', hint: 'Cocktails, a celebration', group: 'Social', occasion: 'business-casual', phrase: 'for an evening party' },
+  { id: 'dinner', name: 'Dinner out', hint: 'A good restaurant, a date', group: 'Social', occasion: 'smart-casual', phrase: 'for dinner out' },
+  { id: 'drinks', name: 'Drinks with friends', hint: 'A bar, a casual get-together', group: 'Social', occasion: 'smart-casual', phrase: 'for drinks with friends' },
+  { id: 'family', name: 'Family gathering', hint: 'Lunch, birthdays, holidays', group: 'Everyday', occasion: 'casual', phrase: 'for a family gathering' },
+  { id: 'weekend', name: 'Weekend out', hint: 'Errands, coffee, a walk', group: 'Everyday', occasion: 'casual', phrase: 'for a weekend out' },
+  { id: 'travel', name: 'Travel day', hint: 'Airports and long journeys', group: 'Everyday', occasion: 'casual', phrase: 'for a travel day' },
+  { id: 'home', name: 'At home', hint: 'Lounging, working from the sofa', group: 'Everyday', occasion: 'lounge', phrase: 'at home' },
+  { id: 'none', name: 'No particular event', hint: 'Just show me what goes together, at any level of dress', group: 'Or', occasion: 'any', phrase: null },
 ];
 
 export const EVENT_BY_ID: ReadonlyMap<string, EventDef> = new Map(EVENTS.map((e) => [e.id, e]));

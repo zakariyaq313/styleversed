@@ -96,36 +96,63 @@ export function roughNote(a: Answers): string | null {
   return null;
 }
 
-/** The rank line: the stage's place in the list, and whether a swap has changed it since. */
+/**
+ * The rank line: the stage's place in the list. After a swap the outfit isn't at that place any
+ * more, so the line names the outfit it came from instead.
+ */
 export function eyebrow(rank: number, size: number, swapped = false): string {
-  const line = `${rank === 0 ? 'BEST MATCH · ' : 'NO. '}${two(rank + 1)} OF ${countText(size)}`;
-  return swapped ? `${line} · WITH YOUR SWAP` : line;
+  if (swapped) return `YOUR SWAP · FROM NO. ${two(rank + 1)}`;
+  return `${rank === 0 ? 'BEST MATCH · ' : 'NO. '}${two(rank + 1)} OF ${countText(size)}`;
 }
 
-const BAND_TAG: Record<ContrastBand, string> = {
-  high: 'HIGH CONTRAST',
-  balanced: 'BALANCED',
-  soft: 'SOFT CONTRAST',
+/** The link back from a swap to the ranked outfit it came from. */
+export const backLabel = (rank: number): string => `Back to No. ${two(rank + 1)}`;
+
+/** The rank line while a change is being ranked (shown after 150 ms). */
+export function pendingLine(eventId: string | null): string {
+  const event = eventId && eventId !== 'none' ? EVENT_BY_ID.get(eventId) : undefined;
+  return event ? `RANKING FOR ${event.name.toUpperCase()}…` : 'RANKING…';
+}
+
+const BAND_LINE: Record<ContrastBand, string> = {
+  high: 'High contrast',
+  balanced: 'Balanced contrast',
+  soft: 'Soft contrast',
 };
 
-export function tagTexts(tags: Tags): string[] {
-  return [BAND_TAG[tags.contrast], `FORMALITY ${String(tags.level)}`];
+/** The rule tags as one quiet line of text (D39): "Balanced contrast · Formality 3 of 5". */
+export function tagLine(tags: Tags): string {
+  return `${BAND_LINE[tags.contrast]} · Formality ${String(tags.level)} of 5`;
 }
 
 const CARD_SLOTS: readonly PieceSlot[] = ['top', 'bottom', 'footwear', 'layer'];
 
-/** "Mid Grey formal trousers": the colour as the library spells it, the garment in lower case. */
-const pieceText = (p: Piece): string => `${p.color.name} ${lowerName(p.garment)}`;
+/** The order the cards and the editor name pieces in: outside in, as the figure shows them (D39). */
+const OUTSIDE_IN: readonly PieceSlot[] = ['layer', 'top', 'bottom', 'footwear'];
+
+/** "khaki chinos", "tobacco open formal lace-ups": as the reason names them, shoes in the plural. */
+const pieceText = (p: Piece): string => pieceName(p, { plural: p.garment.slot === 'footwear' });
 
 const pieceOf = (o: ResolvedOutfit, slot: PieceSlot): Piece | null =>
   slot === 'bottom' && o.layer?.garment === o.bottom.garment ? null : o[slot];
 
+const sameKey = (o: ResolvedOutfit, slot: PieceSlot): string => {
+  const p = pieceOf(o, slot);
+  return p ? `${p.garment.id}.${p.color.id}` : 'none';
+};
+
+/** "a, b and c". */
+const and = (parts: readonly string[]): string =>
+  parts.length < 2
+    ? (parts[0] ?? '')
+    : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1) ?? ''}`;
+
 /**
- * The pieces the app chose, in card order. A piece whose colour you left open counts: its
- * colour was the app's suggestion.
+ * The pieces the app chose, outside in. A piece whose colour you left open counts: its colour was
+ * the app's suggestion.
  */
 function suggested(o: ResolvedOutfit, a: Answers): { slot: PieceSlot; piece: Piece }[] {
-  return CARD_SLOTS.flatMap((slot) => {
+  return OUTSIDE_IN.flatMap((slot) => {
     const piece = pieceOf(o, slot);
     const mine = a.pieces[slot];
     return piece && !mine?.color ? [{ slot, piece }] : [];
@@ -136,51 +163,60 @@ export interface AltCard {
   rank: number;
   ids: OutfitIds;
   key: string;
-  /** The pieces that differ, or "Your pieces as they are". */
+  /** What differs from the outfit on stage, or every suggested piece on the card on stage. */
   name: string;
-  /** "02 · Denim Anchor", with "· on stage" when it is. */
+  /** "Same khaki chinos": the suggested pieces it shares with the stage, or null. */
+  same: string | null;
+  /** "02 · Denim Anchor". */
   sub: string;
   onStage: boolean;
 }
 
 /**
- * The first screen's cards. A piece that is the same in every card says nothing about the
- * difference, so the cards leave it out. A lone card has nothing to differ from and names
- * every piece the app chose.
+ * The first screen's cards (D39). Each names what it changes from the outfit on stage, outside in,
+ * and puts the pieces it shares on a quiet "Same …" line, so the cards read as differences. The
+ * card on stage names every piece the app chose. After a swap no card is on stage, and the cards
+ * compare with the swapped outfit.
  */
-export function altCards(picks: readonly Shown[], a: Answers, stageRank: number | null): AltCard[] {
-  const outfits = picks.map((p) => resolve(p.ids));
-  const same = CARD_SLOTS.filter((slot) => {
-    if (outfits.length < 2) return false;
-    const keys = outfits.map((o) => {
-      const p = pieceOf(o, slot);
-      return p ? `${p.garment.id}.${p.color.id}` : 'none';
-    });
-    return keys.every((k) => k === keys[0]);
-  });
-  return picks.map((p, i) => {
-    const o = outfits[i] ?? resolve(p.ids);
-    const parts = suggested(o, a)
-      .filter(({ slot }) => !same.includes(slot))
-      .map(({ piece }) => pieceText(piece));
-    const name = parts.join(', ') || 'Your pieces as they are';
-    const onStage = p.rank === stageRank;
+export function altCards(
+  picks: readonly Shown[],
+  a: Answers,
+  stage: OutfitIds,
+  stageRank: number | null,
+): AltCard[] {
+  const onStage = resolve(stage);
+  return picks.map((p) => {
+    const o = resolve(p.ids);
+    const pieces = suggested(o, a);
+    const isStage = p.rank === stageRank;
+    const differs = pieces.filter(({ slot }) => sameKey(o, slot) !== sameKey(onStage, slot));
+    const shared = pieces.filter((x) => !differs.includes(x));
+    const parts = differs.map(({ piece }) => pieceText(piece));
+    if (!o.layer && onStage.layer && !a.pieces.layer) parts.unshift('no jacket');
+    const named = isStage || parts.length === 0;
+    const words = named ? pieces.map(({ piece }) => pieceText(piece)) : parts;
     return {
       rank: p.rank,
       ids: p.ids,
       key: p.key,
-      name,
-      sub: `${two(p.rank + 1)} · ${p.strategy.name}${onStage ? ' · on stage' : ''}`,
-      onStage,
+      name: capital(words.join(', ')) || 'Your pieces as they are',
+      same:
+        named || shared.length === 0
+          ? null
+          : `Same ${and(shared.map(({ piece }) => pieceText(piece)))}`,
+      sub: `${two(p.rank + 1)} · ${p.strategy.name}`,
+      onStage: isStage,
     };
   });
 }
 
-/** See all's line under each name: every piece the app chose. */
+/** See all's line under each name: every piece the app chose, outside in. */
 export function suggestedText(o: ResolvedOutfit, a: Answers): string {
-  return suggested(o, a)
-    .map(({ piece }) => pieceText(piece))
-    .join(', ');
+  return capital(
+    suggested(o, a)
+      .map(({ piece }) => pieceText(piece))
+      .join(', '),
+  );
 }
 
 export interface EditorRow {
@@ -206,11 +242,11 @@ const ROW_LABEL: Record<PieceSlot, string> = {
   layer: 'Jacket',
 };
 
-/** The editor's rows: top, bottom, shoes, jacket; a suit is one row, after the top. */
+/** The editor's rows, outside in (D39): jacket, top, bottom, shoes; a suit is one row, first. */
 export function editorRows(o: ResolvedOutfit, a: Answers): EditorRow[] {
   const own = ownColors(a);
   const suit = !!o.layer && o.layer.garment === o.bottom.garment;
-  const rows = CARD_SLOTS.flatMap((slot): EditorRow[] => {
+  return OUTSIDE_IN.flatMap((slot): EditorRow[] => {
     if (slot === 'bottom' && suit) return [];
     const piece = o[slot];
     const label = slot === 'layer' && suit ? 'Suit' : ROW_LABEL[slot];
@@ -244,21 +280,6 @@ export function editorRows(o: ResolvedOutfit, a: Answers): EditorRow[] {
       },
     ];
   });
-  return suitAfterTop(rows, suit);
-}
-
-/** A suit is one row, after the top. */
-function suitAfterTop(rows: EditorRow[], suit: boolean): EditorRow[] {
-  if (suit)
-    rows.splice(
-      1,
-      0,
-      ...rows.splice(
-        rows.findIndex((r) => r.slot === 'layer'),
-        1,
-      ),
-    );
-  return rows;
 }
 
 const POSSESSIVE: Record<PieceSlot, string> = {
@@ -322,6 +343,18 @@ export function announcement(best: Shown, alternatives: number): string {
   return `${spoken(best)}. ${alts}.`;
 }
 
+/** An outfit picked from the alternatives or See all: "No. 07. Balanced Neutrals: …". */
+/** The stage's sentence: what the outfit does, the event, then the pieces that do it
+ * ("Easy contrast for dinner out: an optic white casual shirt …"). Without an event it reads as the
+ * engine wrote it (D39). */
+export function stageReason(shown: Shown, eventId: string | null): string {
+  const phrase = eventId ? EVENT_BY_ID.get(eventId)?.phrase : null;
+  return phrase ? `${shown.effect} ${phrase}: ${shown.detail}.` : shown.reason;
+}
+
+export const stageAnnouncement = (shown: Shown, rank: number): string =>
+  `No. ${two(rank + 1)}. ${spoken(shown)}.`;
+
 /** What a swap put on stage. */
 export const swapAnnouncement = (shown: Shown): string => `${spoken(shown)}.`;
 
@@ -361,11 +394,26 @@ export function swapOptions(
   });
 }
 
-/** "Best 5 of 23 for the shoes", or "3 options for the jacket" when all are shown. */
-export function swapTitle(shown: number, size: number, label: string): string {
+/**
+ * The swap list's title: "5 colours · 75 options for the shoes" while the best of each colour is
+ * shown, "Best 5 of 23 for the shoes" if colours repeat, "3 options for the jacket" when all are.
+ */
+export function swapTitle(
+  rows: readonly Shown[],
+  slot: PieceSlot,
+  size: number,
+  label: string,
+): string {
   const what = label.toLowerCase();
-  if (size > shown) return `Best ${String(shown)} of ${countText(size)} for the ${what}`;
-  return `${String(shown)} ${shown === 1 ? 'option' : 'options'} for the ${what}`;
+  const shown = rows.length;
+  if (size <= shown)
+    return `${String(shown)} ${shown === 1 ? 'option' : 'options'} for the ${what}`;
+  // The list leads with the best option in each colour (D38); when that is what's shown, say so.
+  const colours = new Set(rows.map((r) => r.ids[slot]?.[1] ?? 'none')).size;
+  if (colours === shown) {
+    return `${String(colours)} ${colours === 1 ? 'colour' : 'colours'} · ${countText(size)} options for the ${what}`;
+  }
+  return `Best ${String(shown)} of ${countText(size)} for the ${what}`;
 }
 
 /** One event in the editor's list, in the shape of the step-3 garment list's options. */
@@ -392,8 +440,6 @@ export function eventOptions(): EventOption[] {
 
 // ---------------------------------------------------------------------------------------------
 // The check result (CLAUDE.md §2.4, §7.10): the verdict on the outfit you entered, and its fixes.
-
-const ROW_ORDER: readonly PieceSlot[] = ['layer', 'top', 'bottom', 'footwear'];
 
 /** The outfit you entered on the check path, or null while a piece or colour is missing. */
 export function checkIds(a: Answers): OutfitIds | null {
@@ -425,7 +471,7 @@ const CHOOSE: Record<PieceSlot, string> = {
 export function checkRows(a: Answers): EditorRow[] {
   const own = ownColors(a);
   const suit = isSuit(a.pieces.layer);
-  const rows = CARD_SLOTS.flatMap((slot): EditorRow[] => {
+  return OUTSIDE_IN.flatMap((slot): EditorRow[] => {
     if (slot === 'bottom' && suit) return [];
     const choice = a.pieces[slot];
     const label = slot === 'layer' && suit ? 'Suit' : ROW_LABEL[slot];
@@ -461,7 +507,6 @@ export function checkRows(a: Answers): EditorRow[] {
       },
     ];
   });
-  return suitAfterTop(rows, suit);
 }
 
 export interface CheckItem {
@@ -480,7 +525,8 @@ export interface CheckView {
   title: string;
   reason: string;
   items: CheckItem[];
-  tags: string[];
+  /** "Soft contrast": the tag line. */
+  tags: string;
   announcement: string;
 }
 
@@ -558,7 +604,7 @@ const ISSUE_TITLE: Record<string, (o: ResolvedOutfit) => string> = {
 /** "The joggers are more casual than Everyday office": the pieces outside the event's window. */
 function outsideTitle(o: ResolvedOutfit, occasion: Occasion, eventName: string): string {
   const { window } = OCCASIONS[occasion];
-  const out = ROW_ORDER.flatMap((slot) => {
+  const out = OUTSIDE_IN.flatMap((slot) => {
     const p = pieceOf(o, slot);
     if (!p) return [];
     const range = pieceRange(p);
@@ -630,7 +676,7 @@ export function checkView(v: Verdict, o: ResolvedOutfit, a: Answers, fixed: bool
     title,
     reason,
     items: [colours, ...items],
-    tags: [BAND_TAG[v.contrast]],
+    tags: BAND_LINE[v.contrast],
     announcement: `${title}.`,
   };
 }
@@ -686,7 +732,7 @@ export function fixCards(v: Verdict, before: Answers | null): FixCard[] {
   const had = before ? checkIds(before) : null;
   if (!before || !had) return cards;
   const was = resolve(had);
-  const parts = ROW_ORDER.slice(1)
+  const parts = OUTSIDE_IN.slice(1)
     .concat('layer')
     .flatMap((slot) => {
       const p = pieceOf(was, slot);

@@ -5,6 +5,8 @@ const config: StorybookConfig = {
   stories: ['../src/docs/**/*.mdx', '../src/ui/**/*.stories.tsx'],
   addons: ['@storybook/addon-docs', '@storybook/addon-a11y'],
   core: { disableTelemetry: true },
+  // The photo figure's baked garments, fetched by the figure worker from <base>figure/.
+  staticDirs: [{ from: '../public/figure', to: 'figure' }],
   // vite.config.ts sets the app's base, /styleversed/. Storybook is published one level below it,
   // at /styleversed/storybook/, and its files refer to each other relatively.
   // Storybook's own bundles (the docs blocks, axe) are large; that is not the app's budget.

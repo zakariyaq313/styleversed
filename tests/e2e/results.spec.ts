@@ -98,6 +98,8 @@ test('an alternative goes on stage when picked', async ({ page }) => {
   await expect(second).toHaveAttribute('aria-current', 'true');
   await expect(alternatives(page).first()).not.toHaveAttribute('aria-current', 'true');
   await expect(page.getByText(/^NO\. \d+ OF /)).toBeVisible();
+  // Screen readers hear what went on stage, as they do for the first result.
+  await expect(page.locator('p[aria-live="polite"]')).toContainText(/^No\. \d+\. /);
 });
 
 test('changing the event re-ranks in place, from step 2’s events', async ({ page }) => {
@@ -157,7 +159,7 @@ test('Swap lists a suggested piece’s best five, and a pick goes on stage', asy
   const swap = editor.getByRole('button', { name: 'Swap the shoes' });
   await swap.click();
   await expect(swap).toHaveAttribute('aria-expanded', 'true');
-  const list = page.getByRole('listbox', { name: /^Best 5 of \d+ for the shoes$/ });
+  const list = page.getByRole('listbox', { name: /^5 colours · [\d,]+ options for the shoes$/ });
   const options = list.getByRole('option');
   await expect(options).toHaveCount(5);
   await expect(options.first()).toHaveAttribute('aria-selected', 'true');
@@ -171,13 +173,24 @@ test('Swap lists a suggested piece’s best five, and a pick goes on stage', asy
   await page.keyboard.press('Enter');
   await expect(list).toHaveCount(0);
   await expect(swap).toBeFocused();
-  await expect(page.getByText(/· WITH YOUR SWAP$/)).toBeVisible();
+  // The rank line no longer claims the old rank; it names the outfit the swap came from.
+  await expect(page.getByText('YOUR SWAP · FROM NO. 01', { exact: true })).toBeVisible();
   await expect(editor.getByText(chosen, { exact: true })).toBeVisible();
   await expect(alternatives(page).first()).not.toHaveAttribute('aria-current', 'true');
 
   // An alternative clears the swap.
   await alternatives(page).first().click();
   await expect(page.getByText(/^BEST MATCH · 01 OF [\d,]+$/)).toBeVisible();
+});
+
+test('after a swap, one step goes back to the ranked outfit', async ({ page }) => {
+  await toResults(page);
+  await page.getByRole('button', { name: 'Swap the bottom' }).click();
+  await page.getByRole('listbox').getByRole('option').nth(2).click();
+  await page.getByRole('button', { name: 'Back to No. 01' }).click();
+  await expect(page.getByText(/^BEST MATCH · 01 OF [\d,]+$/)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  await expect(page.getByRole('button', { name: /^Back to No/ })).toHaveCount(0);
 });
 
 test('Show all lists every option, and Escape closes the list', async ({ page }) => {
@@ -229,6 +242,12 @@ test('Start over takes the place of Edit answers, and leaves the results', async
   const editor = page.getByRole('complementary', { name: 'Your choices' });
   await editor.getByRole('button', { name: 'Start over' }).click();
   await expect(page.getByRole('heading', { name: 'What do you need today?' })).toBeVisible();
+
+  // It clears every answer at once, so it can be undone.
+  await expect(page.getByText('Started over.')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText(/^BEST MATCH · 01 OF /)).toBeVisible();
+  await expect(editor.getByText('Casual shirt · Optic White')).toBeVisible();
 });
 
 test('whole outfits suggest every piece, with nothing to change', async ({ page }) => {
@@ -238,7 +257,9 @@ test('whole outfits suggest every piece, with nothing to change', async ({ page 
   await pick(page, 'Client meeting');
   await page.getByRole('button', { name: 'Show outfits' }).click();
   await expect(page.getByText(/^BEST MATCH · 01 OF /)).toBeVisible();
-  const editor = page.getByRole('complementary', { name: 'Your choices' });
+  // Nothing is yours yet, so the editor is "Your outfit".
+  const editor = page.getByRole('complementary', { name: 'Your outfit' });
+  await expect(editor.getByText(/· Suggested$/).first()).toBeVisible();
   await expect(editor.getByText(/· Yours$/)).toHaveCount(0);
   await expect(editor.getByRole('button', { name: /^Change/ })).toHaveCount(0);
 });
@@ -251,6 +272,9 @@ test.describe('on a phone', () => {
     const rail = page.getByRole('region', { name: 'Other ways to wear it' }).getByRole('list');
     const overflow = await rail.evaluate((el) => el.scrollWidth > el.clientWidth);
     expect(overflow).toBe(true);
+    // The outfit on stage is already above the rail, so the rail starts at the first alternative.
+    await expect(alternatives(page)).toHaveCount(5);
+    await expect(page.locator('[aria-current="true"]')).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Your choices' })).toBeVisible();
     await noViolations(page);
     await page.getByRole('button', { name: /^See all/ }).click();
@@ -267,6 +291,6 @@ test.describe('on a phone', () => {
     await noViolations(page);
     await sheet.getByRole('option').nth(2).click();
     await expect(sheet).toBeHidden();
-    await expect(page.getByText(/· WITH YOUR SWAP$/)).toBeVisible();
+    await expect(page.getByText('YOUR SWAP · FROM NO. 01', { exact: true })).toBeVisible();
   });
 });

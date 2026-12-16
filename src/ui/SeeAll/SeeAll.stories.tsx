@@ -57,6 +57,9 @@ export const Soft: Story = {
 /** The end of the list: no more to show. */
 export const LastPage: Story = { args: { rows: rows.slice(0, 5), more: false } };
 
+/** The next page couldn't be loaded: the footer says so and offers to try again. */
+export const PageFailed: Story = { args: { failed: true } };
+
 /** Phones: full screen, the filter chips scroll sideways. */
 export const Phone: Story = {
   args: { phone: true },

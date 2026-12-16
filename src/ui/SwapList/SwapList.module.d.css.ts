@@ -3,9 +3,11 @@ declare const styles: {
   readonly all: string;
   readonly caps: string;
   readonly chip: string;
+  readonly failed: string;
   readonly list: string;
   readonly option: string;
   readonly popover: string;
+  readonly retry: string;
   readonly state: string;
   readonly text: string;
 };

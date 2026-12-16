@@ -50,19 +50,24 @@ export function App() {
   const view = stepView(answers);
   const results = answers.step === 'results';
   const [resultNews, setResultNews] = useState('');
-  /** A confirmation with an optional Undo (the answers to put back), on the screen it was raised on. */
+  /**
+   * A confirmation with an optional Undo (the answers to put back), on the screen it was raised on,
+   * and where focus goes after Undo: the suit's "Wear separate trousers", or nowhere in particular
+   * (the results take focus to their heading).
+   */
   const [raised, setToast] = useState<{
     text: string;
     undo: Answers | null;
     screen: Answers['step'];
+    refocus: string | null;
   } | null>(null);
   const toast = raised?.screen === answers.step ? raised : null;
-  // Undo removes the toast that had focus: the suit's "Wear separate trousers" takes it back.
-  const refocusSplit = useRef(false);
+  // Undo removes the toast that had focus, so focus goes where the toast says.
+  const refocus = useRef<string | null>(null);
   useEffect(() => {
-    if (!refocusSplit.current) return;
-    refocusSplit.current = false;
-    document.querySelector<HTMLElement>('[data-split-suit]')?.focus();
+    if (!refocus.current) return;
+    document.querySelector<HTMLElement>(refocus.current)?.focus();
+    refocus.current = null;
   });
 
   // Start the engine by step 2, so the first ranking doesn't pay for loading it (§7.12).
@@ -72,7 +77,11 @@ export function App() {
   }, [engineWanted]);
   const [question, sub] =
     view.step === 'pieces' && answers.path === 'check' ? CHECK_PIECES : QUESTIONS[view.step];
+  // Start over clears every answer at once, so it can be undone (design 13c).
   const startOver = () => {
+    if (answers.path) {
+      setToast({ text: 'Started over.', undo: answers, screen: 'path', refocus: null });
+    }
     dispatch({ type: 'start-over' });
   };
   const editAnswers = () => {
@@ -193,6 +202,7 @@ export function App() {
                   text: 'Suit removed, so the trousers are yours to choose.',
                   undo: answers,
                   screen: answers.step,
+                  refocus: '[data-split-suit]',
                 });
                 dispatch({ type: 'suit/split' });
               }}
@@ -211,7 +221,7 @@ export function App() {
                 onUndo: () => {
                   const before = toast.undo;
                   if (!before) return;
-                  refocusSplit.current = true;
+                  refocus.current = toast.refocus;
                   setToast(null);
                   dispatch({ type: 'restore', answers: before });
                 },

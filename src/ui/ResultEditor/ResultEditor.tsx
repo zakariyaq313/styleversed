@@ -36,6 +36,8 @@ export interface ResultEditorProps {
   onSwap: (slot: PieceSlot) => void;
   onSwapPick: (index: number) => void;
   onSwapAll: () => void;
+  /** Asks again for a list that failed to load. */
+  onSwapRetry?: () => void;
   onSwapClose: () => void;
   /** Shoe school and temperature matching; null where they don't apply (the check path). */
   style: StyleOptions | null;
@@ -59,6 +61,8 @@ export interface OpenSwap {
   title: string;
   options: readonly SwapOption[];
   allLabel: string | null;
+  /** The options couldn't be loaded. */
+  failed?: boolean;
 }
 
 /**
@@ -84,6 +88,7 @@ export function ResultEditor({
   onSwap,
   onSwapPick,
   onSwapAll,
+  onSwapRetry,
   onSwapClose,
   style,
   onStyle,
@@ -232,6 +237,8 @@ export function ResultEditor({
                   options={swap.options}
                   allLabel={swap.allLabel}
                   onShowAll={onSwapAll}
+                  failed={swap.failed ?? false}
+                  {...(onSwapRetry ? { onRetry: onSwapRetry } : {})}
                   onPick={(i) => {
                     onSwapPick(i);
                     closeSwap('pick');

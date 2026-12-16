@@ -269,18 +269,57 @@
   padding: 2px 0 10px;
 }
 
+/*
+ * Tablets: the editor spans the width under the cards, in two columns: the event and Style
+ * options on the left, the pieces on the right.
+ */
+@media (768px <= width < 1280px) {
+  .editor {
+    flex-basis: 100%;
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    gap: 18px 40px;
+    padding: 26px 28px;
+  }
+
+  .head {
+    grid-column: 1 / -1;
+  }
+
+  .field {
+    grid-column: 1;
+  }
+
+  .rows {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+
+  .rows > :first-child {
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .options {
+    grid-column: 1;
+    grid-row: 3;
+  }
+}
+
 @media (width < 768px) {
   .editor {
     flex: none;
     max-width: none;
     gap: 14px;
-    padding: 0;
-    border-radius: 0;
-    background: none;
+    padding: 20px 16px;
+    border-radius: 18px;
   }
 
   .title {
-    font-size: 22px;
+    font-size: 24px;
   }
 
   .link {

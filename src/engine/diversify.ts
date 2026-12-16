@@ -17,8 +17,10 @@ const SLOT_KEYS = ['layer', 'top', 'bottom', 'footwear'] as const;
 const isSuit = (o: ResolvedOutfit): boolean => o.layer?.garment.id === o.bottom.garment.id;
 
 /**
- * The slots whose garment or colour differ; a missing layer differs from any layer. A suit is
- * one row in the editor, so between two suits only the layer counts.
+ * The slots whose colour differs; a missing layer differs from any layer. A change of cut in the
+ * same colour (chinos for linen trousers, a loafer for a lace-up) doesn't count: it barely shows,
+ * and the alternatives are meant as different colour stories (D38). A suit is one row in the
+ * editor, so between two suits only the layer counts.
  */
 export function slotsApart(a: ResolvedOutfit, b: ResolvedOutfit): number {
   let n = 0;
@@ -26,12 +28,12 @@ export function slotsApart(a: ResolvedOutfit, b: ResolvedOutfit): number {
     if (slot === 'bottom' && isSuit(a) && isSuit(b)) continue;
     const pa = a[slot];
     const pb = b[slot];
-    if (pa?.garment.id !== pb?.garment.id || pa?.color.id !== pb?.color.id) n++;
+    if ((pa?.color.id ?? null) !== (pb?.color.id ?? null)) n++;
   }
   return n;
 }
 
-/** Different enough to show beside each other: two slots apart, or another strategy. */
+/** Different enough to show beside each other: two colours apart, or another strategy. */
 export const distinct = (
   a: ResolvedOutfit,
   aStrategy: StrategyId,

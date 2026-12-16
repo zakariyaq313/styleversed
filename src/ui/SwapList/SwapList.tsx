@@ -16,6 +16,9 @@ export interface SwapListProps {
   /** "Show all 23", or null once every option is listed. */
   allLabel: string | null;
   onShowAll: () => void;
+  /** The last request for options failed: say so, and offer to try again. */
+  failed?: boolean;
+  onRetry?: () => void;
   onPick: (index: number) => void;
   onClose: (reason: SwapClose) => void;
   phone: boolean;
@@ -31,12 +34,15 @@ export function SwapList({
   options,
   allLabel,
   onShowAll,
+  failed = false,
+  onRetry,
   onPick,
   onClose,
   phone,
 }: SwapListProps) {
   const popover = useRef<HTMLDivElement>(null);
   const items = useRef<(HTMLButtonElement | null)[]>([]);
+  const retry = useRef<HTMLButtonElement>(null);
   /** After Show all, focus goes to the first option it added, not back to the top. */
   const focusAt = useRef<number | null>(null);
   const ground = parseOklch(useToken(phone ? 'surface-raised' : 'surface'));
@@ -70,7 +76,7 @@ export function SwapList({
   }, []);
 
   useEffect(() => {
-    items.current[current]?.focus();
+    (items.current[current] ?? retry.current)?.focus();
     // Only on opening: a longer list after Show all keeps focus where it went.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -102,46 +108,55 @@ export function SwapList({
 
   const list = (
     <>
-      <div
-        role="listbox"
-        aria-label={title}
-        tabIndex={-1}
-        className={styles.list}
-        onKeyDown={onKey}
-      >
-        {options.map((o, i) => {
-          const guard = o.color && ground ? blockGuard(o.color, ground) : null;
-          const chip: CSSProperties | undefined = o.color
-            ? { background: cssColor(o.color), ...(guard ? { '--guard': cssColor(guard) } : {}) }
-            : undefined;
-          return (
-            <button
-              key={o.key}
-              ref={(el) => {
-                items.current[i] = el;
-              }}
-              type="button"
-              role="option"
-              aria-selected={o.selected}
-              tabIndex={i === current ? 0 : -1}
-              className={styles.option}
-              onClick={() => {
-                onPick(i);
-              }}
-            >
-              <span
-                className={styles.chip}
-                data-empty={o.color ? undefined : 'true'}
-                style={chip}
-                aria-hidden="true"
-              />
-              <span className={styles.text}>{o.text}</span>
-              {o.state ? <span className={styles.state}>{o.state}</span> : null}
-            </button>
-          );
-        })}
-      </div>
-      {allLabel ? (
+      {options.length > 0 ? (
+        <div
+          role="listbox"
+          aria-label={title}
+          tabIndex={-1}
+          className={styles.list}
+          onKeyDown={onKey}
+        >
+          {options.map((o, i) => {
+            const guard = o.color && ground ? blockGuard(o.color, ground) : null;
+            const chip: CSSProperties | undefined = o.color
+              ? { background: cssColor(o.color), ...(guard ? { '--guard': cssColor(guard) } : {}) }
+              : undefined;
+            return (
+              <button
+                key={o.key}
+                ref={(el) => {
+                  items.current[i] = el;
+                }}
+                type="button"
+                role="option"
+                aria-selected={o.selected}
+                tabIndex={i === current ? 0 : -1}
+                className={styles.option}
+                onClick={() => {
+                  onPick(i);
+                }}
+              >
+                <span
+                  className={styles.chip}
+                  data-empty={o.color ? undefined : 'true'}
+                  style={chip}
+                  aria-hidden="true"
+                />
+                <span className={styles.text}>{o.text}</span>
+                {o.state ? <span className={styles.state}>{o.state}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      {failed ? (
+        <div className={styles.failed}>
+          <p role="status">Couldn’t load these options.</p>
+          <button ref={retry} type="button" className={styles.retry} onClick={onRetry}>
+            Try again
+          </button>
+        </div>
+      ) : allLabel ? (
         <button
           type="button"
           className={styles.all}

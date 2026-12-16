@@ -12,7 +12,7 @@ import { explain, type Explanation } from './explain';
 import { page, type PageQuery } from './page';
 import { resolve, type OutfitIds, type Piece, type PieceIds, type ResolvedOutfit } from './resolve';
 import type { EvalContext, SlotRead } from './rules';
-import { swaps } from './swaps';
+import { swapOrder, swaps } from './swaps';
 import { rankWhole } from './whole';
 
 /** What to rank: around chosen pieces, or a whole outfit for an event. */
@@ -123,12 +123,12 @@ export function createService(): { handle(message: Message): Reply } {
         const { ask } = listFor(m.listId);
         const request: RankRequest = ask.path === 'whole' ? { chosen: {}, ctx: ask.ctx } : ask;
         const options = swaps(request, resolve(m.stage), m.slot);
-        const n = Math.min(options.size, m.limit ?? options.size);
+        const order = swapOrder(options, m.slot).slice(0, m.limit ?? options.size);
         return {
           id: m.id,
           kind: 'swaps',
           size: options.size,
-          rows: Array.from({ length: n }, (_, r) => shown(options, r, ask.ctx)),
+          rows: order.map((r) => shown(options, r, ask.ctx)),
         };
       }
       case 'check':

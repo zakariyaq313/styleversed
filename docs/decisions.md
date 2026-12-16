@@ -343,3 +343,29 @@ The outfit figure becomes recoloured garment photos instead of colour blocks. Th
 - **Everything about how it works is public** (owner, "Explain everything"): the docs and the PR describe the photos, masks, bake and compositor. This replaces the earlier wish to keep the colouring method private.
 - **The screens wait for the owner's design.** The owner is bringing design skills for the small figures (the cards and See all at about 60 px) and the swap into `OutfitView`. Until then nothing in the UI changes, and the browser loader waits with it (nothing uses it yet).
 - **The design workflow changed** (owner, 2026-12-14): Claude creates the designs as Claude Design artifacts from Claude Code, and the owner reviews them on the canvas. No more prompts for the owner to paste. §1 and §12 now say so.
+
+**2026-12-15 · D38 Variety means colour (owner decision, "Colour first").**
+An Impeccable design review of the results screen found the six first-screen outfits for a white casual shirt at smart casual were one outfit six times: navy blazer, khaki, tobacco shoes, all Balanced Neutrals, differing only by cut (chinos or linen trousers, loafers or lace-ups). The rule counted a different garment as a different slot, and a shopper can't see a cut change in the figure. The approved design showed five strategies there. Two changes:
+- **The first screen:** an alternative must differ from every outfit shown in the *colour* of at least two pieces, or carry a different strategy. A missing jacket still differs from any jacket. Between a suit and separates in its colour, nothing differs. For the owner's case the six now span four strategies and bring in camel, olive and grey.
+- **Swap lists** lead with the best option in each colour, in rank order, then every other option in rank order (`swapOrder`). The first five shoes were five tobacco cuts; now they are tobacco, cognac, tan, snuff and espresso. Every option is still listed.
+See all stays in pure rank order (§7.6).
+
+**2026-12-16 · D39 The results screen with photos (owner, from the 13c canvas and an Impeccable review).**
+The owner reviewed the results design on the canvas ("Results with photos (13c)") and a page comparing it with four variants Impeccable's review suggested, and kept all four.
+- **Alternatives show the figure, not a thumbnail.** Each of the six cards shows the photo figure at 64 × 170 px beside its name, so outfits are compared by eye. The figure was 24 × 64 px, where the shoes were about 5 px.
+- **The seal and the tags are text, not pills.** "The Classic Choice" is a line with a check mark; the tags read "Balanced contrast · Formality 3 of 5". With outlines they looked like buttons.
+- **The editor lists pieces outside in:** Jacket, Top, Bottom, Shoes, the order the figure shows them.
+- **On phones the sideways row starts at the first alternative,** not with the outfit already on the stage above it.
+- **The reason says what the outfit does, then names the jacket and the event.** One sentence, in two parts: the effect ("Easy contrast", "Soft and quiet", "A crisp light-dark split", "One colour") and the detail ("an optic white casual shirt a step lighter than the khaki chinos, under a navy structured blazer"). The screen puts the event between them: "Easy contrast for dinner out: …". Each event has a phrase for it ("for a job interview", "as a wedding guest", "at home"); "No particular event" has none. The sentence uses only what the engine already knows: the strategy, the pieces, which of top and bottom is lighter, and the event. Before, three of the six alternatives for a white shirt read the same sentence word for word, because it compared only the top and the bottom.
+- **Impeccable stays as a review step only** (owner, "Keep, review only"). Its critique runs on each design before it is handed over; findings that survive checking against the code and the approved design are passed on. It never designs. No hooks; telemetry off.
+
+**2026-12-16 · Session 13c: the results states, from the approved States board (owner).**
+The 13c canvas also held a board of states the first results build left out or got wrong. All built as drawn:
+- **Start over can be undone.** It clears every answer in one click, so it raises the toast with Undo the app already uses for the suit. §2.3 now says so.
+- **The rank line after a swap tells the truth.** It read "NO. 01 OF 385,280 · WITH YOUR SWAP", claiming a rank the swapped outfit doesn't hold. It now reads "YOUR SWAP · FROM NO. 01", with "Back to No. 01" one step back.
+- **A list that fails to load says so.** Swap lists and See all pages failed silently; now one sentence takes the list's place, with Try again.
+- **Waiting for a re-rank.** If a change takes longer than 150 ms to rank, the photo dims, the words go quiet and the rank line says "Ranking for {event}…". Nothing moves; a quicker answer never flickers.
+- **The swap list's title says what the first five are:** "5 colours · 75 options for the shoes" (D38).
+- **Whole outfits title the editor "Your outfit":** nothing in it is yours yet.
+- **Tablets (768–1279)** get two card columns and the editor across the width in two columns, instead of a 420 px editor stranded under the cards.
+- **Save to Lookbook and Share** are on the stage in the design, but wait for sessions 17 and 18 rather than ship as buttons that do nothing.
