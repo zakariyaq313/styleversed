@@ -96,10 +96,22 @@ export function roughNote(a: Answers): string | null {
   return null;
 }
 
-/** The rank line: the stage's place in the list, and whether a swap has changed it since. */
+/**
+ * The rank line: the stage's place in the list. After a swap the outfit isn't at that place any
+ * more, so the line names the outfit it came from instead.
+ */
 export function eyebrow(rank: number, size: number, swapped = false): string {
-  const line = `${rank === 0 ? 'BEST MATCH · ' : 'NO. '}${two(rank + 1)} OF ${countText(size)}`;
-  return swapped ? `${line} · WITH YOUR SWAP` : line;
+  if (swapped) return `YOUR SWAP · FROM NO. ${two(rank + 1)}`;
+  return `${rank === 0 ? 'BEST MATCH · ' : 'NO. '}${two(rank + 1)} OF ${countText(size)}`;
+}
+
+/** The link back from a swap to the ranked outfit it came from. */
+export const backLabel = (rank: number): string => `Back to No. ${two(rank + 1)}`;
+
+/** The rank line while a change is being ranked (shown after 150 ms). */
+export function pendingLine(eventId: string | null): string {
+  const event = eventId && eventId !== 'none' ? EVENT_BY_ID.get(eventId) : undefined;
+  return event ? `RANKING FOR ${event.name.toUpperCase()}…` : 'RANKING…';
 }
 
 const BAND_LINE: Record<ContrastBand, string> = {
@@ -382,11 +394,26 @@ export function swapOptions(
   });
 }
 
-/** "Best 5 of 23 for the shoes", or "3 options for the jacket" when all are shown. */
-export function swapTitle(shown: number, size: number, label: string): string {
+/**
+ * The swap list's title: "5 colours · 75 options for the shoes" while the best of each colour is
+ * shown, "Best 5 of 23 for the shoes" if colours repeat, "3 options for the jacket" when all are.
+ */
+export function swapTitle(
+  rows: readonly Shown[],
+  slot: PieceSlot,
+  size: number,
+  label: string,
+): string {
   const what = label.toLowerCase();
-  if (size > shown) return `Best ${String(shown)} of ${countText(size)} for the ${what}`;
-  return `${String(shown)} ${shown === 1 ? 'option' : 'options'} for the ${what}`;
+  const shown = rows.length;
+  if (size <= shown)
+    return `${String(shown)} ${shown === 1 ? 'option' : 'options'} for the ${what}`;
+  // The list leads with the best option in each colour (D38); when that is what's shown, say so.
+  const colours = new Set(rows.map((r) => r.ids[slot]?.[1] ?? 'none')).size;
+  if (colours === shown) {
+    return `${String(colours)} ${colours === 1 ? 'colour' : 'colours'} · ${countText(size)} options for the ${what}`;
+  }
+  return `Best ${String(shown)} of ${countText(size)} for the ${what}`;
 }
 
 /** One event in the editor's list, in the shape of the step-3 garment list's options. */

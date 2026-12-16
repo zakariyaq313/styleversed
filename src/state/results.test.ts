@@ -8,6 +8,7 @@ import {
   announcement,
   applyFix,
   askOf,
+  backLabel,
   checkIds,
   checkRows,
   checkView,
@@ -19,6 +20,7 @@ import {
   eyebrow,
   forText,
   ownColors,
+  pendingLine,
   roughNote,
   shownText,
   stageAnnouncement,
@@ -129,8 +131,15 @@ describe('the stage line and tags', () => {
     expect(eyebrow(11, 412_345)).toBe('NO. 12 OF 412,345');
   });
 
-  it('says when a swap changed the outfit on stage', () => {
-    expect(eyebrow(2, 214, true)).toBe('NO. 03 OF 214 · WITH YOUR SWAP');
+  it('after a swap, names the outfit it came from instead of claiming its rank', () => {
+    expect(eyebrow(2, 214, true)).toBe('YOUR SWAP · FROM NO. 03');
+    expect(backLabel(2)).toBe('Back to No. 03');
+  });
+
+  it('says what is being ranked while a change is on its way', () => {
+    expect(pendingLine('wedding')).toBe('RANKING FOR WEDDING GUEST…');
+    expect(pendingLine('none')).toBe('RANKING…');
+    expect(pendingLine(null)).toBe('RANKING…');
   });
 
   it('writes the contrast band and the formality level as one line of text', () => {
@@ -338,10 +347,21 @@ describe('swap lists', () => {
     expect(none?.color).toBeNull();
   });
 
-  it('titles the list by how much of it is shown', () => {
-    expect(swapTitle(5, 23, 'Shoes')).toBe('Best 5 of 23 for the shoes');
-    expect(swapTitle(3, 3, 'Jacket')).toBe('3 options for the jacket');
-    expect(swapTitle(1, 1, 'Suit')).toBe('1 option for the suit');
+  it('titles the first five by their colours, out of every option (D38)', () => {
+    const five = shoes.rows.slice(0, 5);
+    const colours = new Set(five.map((r) => r.ids.footwear[1])).size;
+    expect(colours).toBe(5);
+    expect(swapTitle(five, 'footwear', 75, 'Shoes')).toBe('5 colours · 75 options for the shoes');
+  });
+
+  it('titles a list with repeated colours, or the whole list, by its count', () => {
+    const one = first(shoes.rows);
+    const twice = [one, { ...one, key: 'again' }];
+    expect(swapTitle(twice, 'footwear', 23, 'Shoes')).toBe('Best 2 of 23 for the shoes');
+    expect(swapTitle(shoes.rows.slice(0, 3), 'footwear', 3, 'Shoes')).toBe(
+      '3 options for the shoes',
+    );
+    expect(swapTitle([one], 'footwear', 1, 'Shoes')).toBe('1 option for the shoes');
   });
 
   it('puts the event between what the outfit does and the pieces that do it (D39)', () => {
