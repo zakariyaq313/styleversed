@@ -358,3 +358,14 @@ The owner reviewed the results design on the canvas ("Results with photos (13c)"
 - **On phones the sideways row starts at the first alternative,** not with the outfit already on the stage above it.
 - **The reason says what the outfit does, then names the jacket and the event.** One sentence, in two parts: the effect ("Easy contrast", "Soft and quiet", "A crisp light-dark split", "One colour") and the detail ("an optic white casual shirt a step lighter than the khaki chinos, under a navy structured blazer"). The screen puts the event between them: "Easy contrast for dinner out: …". Each event has a phrase for it ("for a job interview", "as a wedding guest", "at home"); "No particular event" has none. The sentence uses only what the engine already knows: the strategy, the pieces, which of top and bottom is lighter, and the event. Before, three of the six alternatives for a white shirt read the same sentence word for word, because it compared only the top and the bottom.
 - **Impeccable stays as a review step only** (owner, "Keep, review only"). Its critique runs on each design before it is handed over; findings that survive checking against the code and the approved design are passed on. It never designs. No hooks; telemetry off.
+
+**2026-12-16 · Session 13c: the results states, from the approved States board (owner).**
+The 13c canvas also held a board of states the first results build left out or got wrong. All built as drawn:
+- **Start over can be undone.** It clears every answer in one click, so it raises the toast with Undo the app already uses for the suit. §2.3 now says so.
+- **The rank line after a swap tells the truth.** It read "NO. 01 OF 385,280 · WITH YOUR SWAP", claiming a rank the swapped outfit doesn't hold. It now reads "YOUR SWAP · FROM NO. 01", with "Back to No. 01" one step back.
+- **A list that fails to load says so.** Swap lists and See all pages failed silently; now one sentence takes the list's place, with Try again.
+- **Waiting for a re-rank.** If a change takes longer than 150 ms to rank, the photo dims, the words go quiet and the rank line says "Ranking for {event}…". Nothing moves; a quicker answer never flickers.
+- **The swap list's title says what the first five are:** "5 colours · 75 options for the shoes" (D38).
+- **Whole outfits title the editor "Your outfit":** nothing in it is yours yet.
+- **Tablets (768–1279)** get two card columns and the editor across the width in two columns, instead of a 420 px editor stranded under the cards.
+- **Save to Lookbook and Share** are on the stage in the design, but wait for sessions 17 and 18 rather than ship as buttons that do nothing.

@@ -113,10 +113,10 @@ Checking every outfit one by one, rule by rule, took seconds. The fast version a
 A differential test proves the fast result equals the slow one-by-one ranking exactly.
 
 ### After ranking
-- **Strategies and explanations** (`strategies.ts`, `explain.ts`): each outfit gets a name such as Business Classic, Colour Pop, Denim Anchor or Tonal Navy, a one-sentence reason and rule tags. Specific names are checked before the general contrast bands (High, Balanced, Soft).
+- **Strategies and explanations** (`strategies.ts`, `explain.ts`): each outfit gets a name such as Business Classic, Colour Pop, Denim Anchor or Tonal Navy, a one-sentence reason and rule tags. Specific names are checked before the general contrast bands (High, Balanced, Soft). The reason comes in two parts (D39): what the outfit does ("Easy contrast") and the pieces that do it ("an optic white casual shirt a step lighter than the khaki chinos, under a navy structured blazer"). The screen puts the event between them: "Easy contrast for dinner out: …". The explanation also carries the strongest rule's own note, the evidence behind the pick, which the stage shows under "The Classic Choice".
 - **The first screen** (`diversify.ts`): the top pick, then five alternatives in rank order. Each must differ from everything already shown in the colour of at least two pieces, or carry a different strategy, so the six are different colour stories. A different cut in the same colour (linen trousers for chinos, a loafer for a lace-up) doesn't count: it barely shows.
 - **See all** (`page.ts`): pages of 20 through the full list, filterable by contrast. Every valid outfit is reachable.
-- **Swaps** (`swaps.ts`): for one piece of the outfit on screen, the ranked alternatives with everything else held.
+- **Swaps** (`swaps.ts`): for one piece of the outfit on screen, the ranked alternatives with everything else held. The list leads with the best option in each colour, then the rest (D38), so the first five are five colours, not five cuts of one.
 - **Empty results** (`empty.ts`): when nothing fits, which rule removed the most outfits, and the one choice whose release would bring back the most.
 - **Check** (`check.ts`): no ranking at all, just the rules run on your outfit. Each fix is a small change (the nearest garment that fits the event, brown instead of black shoes) and is re-checked before it is offered.
 - **Whole outfits** (`whole.ts`): ranking 76 million outfits is too slow, so the app starts from the classic pairings. Each canon pair that can work at the event becomes a "seed" of two pieces, each seed is ranked like a find, and the lists are merged.
@@ -145,19 +145,20 @@ The engine runs in a **Web Worker**, a background thread, so the page never free
 
 **The results screen** (session 13) shows the find and whole-outfit results:
 - `ResultsScreen` asks the engine worker for the ranking, holds which outfit is on stage, and lays the parts out: stage and cards on the left, the editor on the right; on phones, one column.
-- `OutfitView` draws an outfit as the design's colour-block figure: twelve flat shapes on a 240 × 400 grid, scaled to any height. A suit's jacket and trousers share one colour; the jacket is told apart by its shape. A piece too close in colour to the panel behind it gets a thin outline in its own hue. Its accessible name lists the pieces, so colour is never the only cue. Every outfit on screen goes through it, so the photo figure (below) replaces the blocks in one place.
-- `ResultStage` is the outfit on stage: its figure, rank line ("BEST MATCH · 01 OF 214"), name, reason, the Classic seal and rule tags.
-- `Alternatives` are the first screen's six outfits as cards; a sideways rail on phones.
-- `ResultEditor` ("Your choices") holds the event and every piece as yours or suggested, and everything in it changes in place (session 14c). The event is the same kind of list as the garment list: step 2's events, grouped, each with its level. Change on one of yours opens step 3's own fields under its row, the garment list and the colour button, with the colour picker open; each change re-ranks. Start over sits at the top. Swap on a suggested piece (Add, for no jacket) opens its `SwapList`: the options with everything else held, the best in each colour first, five at a time, then Show all. A dropdown on wider screens, a bottom sheet on phones. A pick goes on stage with the engine's own explanation, and the rank line says "WITH YOUR SWAP". Under the pieces, Style options holds the shoe school and temperature matching; changing either re-ranks in place.
+- `OutfitView` draws an outfit as the photo figure (below) on a `<canvas>`: it asks the figure worker for the picture and paints it at the screen's pixel density. Until the picture arrives (about a second the very first time, while the photos download; then a few milliseconds) the panel stays empty at its final size, so nothing moves. If the photos can't load, it falls back to the first design's colour-block figure. Its accessible name lists the pieces, so colour is never the only cue. Every outfit on screen goes through it.
+- `ResultStage` is the outfit on stage: its figure (440 px tall; 420 on tablets, 400 on phones), rank line ("BEST MATCH · 01 OF 214"), name, reason, "The Classic Choice" with its evidence note, and the tags as one quiet line ("Balanced contrast · Formality 3 of 5"). The seal and tags are plain text: as outlined pills they looked like buttons (D39).
+- `Alternatives` are the first screen's six outfits as cards, each with its figure at 64 × 170 px so outfits are compared by eye. A card is named by what it changes from the outfit on stage, jacket first ("Navy soft blazer, ecru leather sneakers"), with what it keeps on a quiet "Same khaki chinos" line. The card on stage is filled and badged "On stage". Three columns on desktop, two on tablets; on phones a sideways rail that leaves out the outfit on stage, already shown above it.
+- `ResultEditor` ("Your choices") holds the event and every piece as yours or suggested, and everything in it changes in place (session 14c). The event is the same kind of list as the garment list: step 2's events, grouped, each with its level. Change on one of yours opens step 3's own fields under its row, the garment list and the colour button, with the colour picker open; each change re-ranks. Start over sits at the top; it clears every answer, so it raises a toast with Undo. The pieces run outside in, Jacket, Top, Bottom, Shoes, the order the figure shows them. On the whole-outfit path the editor is "Your outfit", since nothing in it is yours yet. Swap on a suggested piece (Add, for no jacket) opens its `SwapList`: the options with everything else held, the best in each colour first ("5 colours · 75 options for the shoes"), then Show all. A dropdown on wider screens, a bottom sheet on phones. A pick goes on stage with the engine's own explanation; the rank line then says "YOUR SWAP · FROM NO. 01", since the swapped outfit doesn't hold that rank, and "Back to No. 01" returns to it. Under the pieces, Style options holds the shoe school and temperature matching; changing either re-ranks in place. On tablets the editor spans the width under the cards, in two columns.
 - `SeeAll` is every outfit that fits, twenty at a time, filtered by contrast. It's a native modal `<dialog>`, so focus stays inside it, Escape closes it and focus returns to the button that opened it.
+- **While a change ranks**, the last result stays on screen. If the answer takes more than 150 ms, the photo dims, the words go quiet and the rank line says "RANKING FOR DINNER OUT…"; a quicker answer never flickers. A swap list or See all page that fails to load says so in its place, with Try again.
 
 **The check result** (session 14) is `CheckScreen`, built from the same parts. The stage shows a verdict ("Two things to look at") and a list of what was checked: the colours first, as a pass, then each issue with its source. Fix cards sit where the alternatives would. A fix changes your pieces and the outfit is re-checked at once; "Back to what you had" undoes it. The editor is "Your outfit": every piece is yours, changed in place as on Find, and Add on No jacket opens the jacket's fields. Its rows come from the pieces you entered, so a piece you are changing says what it still needs ("Choose a colour"). A change only holds once the outfit is complete again: close a piece with its colour still to choose and what you had comes back; swap a suit for a blazer and the trousers open next.
 
-What the screen says is worked out in `state/results.ts`, pure functions tested without a browser: the ranking request built from the answers, the card names (only the pieces that differ between cards), the editor rows, the swap lists, the check verdict's words and fix cards, the counts and the announcement read out when a result arrives.
+What the screen says is worked out in `state/results.ts`, pure functions tested without a browser: the ranking request built from the answers, the card names (what differs from the stage, and the "Same …" line), the editor rows, the swap lists, the check verdict's words and fix cards, the counts and the announcement read out when a result arrives.
 
-### The photo figure (session 13b; the screens still show the blocks)
+### The photo figure (built in session 13b, on screen since 13c)
 
-The colour blocks are being replaced by real-looking garments: photos of grey clothes, recoloured to any colour in the library. The engine is built and tested; putting it on screen waits for the owner's design of the small figures in the cards.
+Every outfit is drawn as real-looking garments: photos of grey clothes, recoloured to any colour in the library.
 
 **The photos.** Every garment was generated as a grey "invisible mannequin" product photo with Gemini's image model: the clothes keep their shape as if worn, with nobody inside them, on a white background, all in the same 1664 × 2496 frame. Because every photo shares the frame, a T-shirt, jeans and Derbies laid on top of each other line up as one person wearing them. There are 33: the 29 garments, the suit as jacket and trousers, and three variants the rules need (a shorter T-shirt and polo, and the casual shirt untucked). Grey, because the app only needs the cloth's light and shade, never its colour. The photos stay out of the repo (they live in a local folder); the repo holds the small baked versions.
 
@@ -177,6 +178,11 @@ The ratio can reach 7 (a jacket's lining is far brighter than its dark-grey clot
 - *Below a short jacket* (denim jacket, bomber), the top shows column by column below the jacket's edge, but only across the torso, and at the sides only if it hangs at least 20 photo pixels below on average. A thinner band looks like a stray line.
 
 **Compositing** (`figure/compose.ts`) paints in order: the panel; the shoes' floor shadow, the shoes and a cream sole; a jacket's lining; then either the back of the waistband, the tucked top and the trousers, or the trousers, a soft shadow under the untucked hem, and the top; then the jacket. It works on plain arrays of numbers, about 55 ms for the slowest outfit in Node.
+
+**The figure worker.** A results screen draws seven figures (See all twenty), so 55 ms each would freeze the page for a moment. They are composed in a second Web Worker, separate from the engine's:
+- `figure/service.ts` loads each garment's two PNGs once and keeps them (forgetting a failed load, so it can try again), then composes.
+- `figure/worker.ts` fetches and decodes the PNGs. They are decoded with colour management and premultiplying turned off, because either would change the stored numbers. The finished picture goes back to the page as an `ImageBitmap`, *transferred* rather than copied: the page takes ownership of the memory, so nothing is duplicated.
+- `figure/client.ts`, on the page, keeps the last 32 pictures by what was asked (the pieces, their exact colours and the panel colour), so going back to an outfit is instant. If the worker dies, every waiting request fails, and each figure falls back to the colour blocks.
 
 **Checked against a reference.** A slow Python compositor works on the full-size photos, and its output, shrunk, is the reference for eight outfits that cover every rule. The app's compositor, working from the baked files, must match it: the mean difference is under 0.4 of a level (out of 255), and 99 % of pixels are within 6. Separately, wherever the tone is exactly 1, the output must be the exact colour, for random library colours.
 
@@ -387,8 +393,31 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - Why the tone is stored gamma-coded: the same reason screens encode light that way. Its 256 steps are finer in the shadows, where the eye sees steps, and coarser in highlights, which leaves room for ratios up to 7 without banding in the folds.
   - Why the test compares against a separate implementation: a compositor tested only against itself can't show it is wrong. The Python reference was built first and judged by eye.
 
+**Session 13c (15–16 Dec): the results with photos.**
+- *Built:*
+  - The photo figure on every screen, composed in a worker and painted on a canvas, with the blocks as the fallback.
+  - The approved results design: a bigger stage figure, cards that show their figure and say what they change, the seal and tags as text, the editor outside in, and a tablet layout.
+  - The reason in two parts with the event between them.
+  - Variety by colour in the first screen and the swap lists (D38).
+  - The states: Undo after Start over, the honest rank line after a swap with a way back, a retry when a list fails to load, and a quiet waiting state after 150 ms.
+  - Announcing an outfit picked from the cards or See all.
+- *Owner's calls:*
+  - Variety means colour: six cuts of one outfit isn't six choices (D38).
+  - All four variants from the design review: bigger figures, seal and tags as text, the phone rail without the stage, the editor outside in (D39).
+  - The reason rewritten: what the outfit does, the event, then the pieces.
+  - Impeccable stays as a review step only; it never designs, and its findings are checked before they're passed on.
+  - Save and Share appear in the design but wait for their sessions (17 and 18), rather than ship as buttons that do nothing.
+- *Found along the way:*
+  - The first screenshot showed empty panels: it was taken before the first figure arrived. The review script now waits until every figure on screen has painted (`data-drawn`).
+  - A test for the whole-outfit editor looked it up as "Your choices", so it matched nothing and passed whatever the screen showed. It now checks "Your outfit".
+  - Long colour names split at any letter on phones ("Cornflowe" over "r"). They now hyphenate at a syllable where the browser has an English dictionary (Safari, Firefox, Chrome on Mac and Android). This machine's test browser has none, so that case couldn't be checked here.
+- *Worth understanding:*
+  - Why the figure gets its own worker, not the engine's: a figure request would wait behind a 300 ms ranking, and a ranking behind seven figures. Two workers run side by side.
+  - Why the bitmap is transferred: copying a 332 × 880 picture between threads costs as much as it saves; transferring hands over the memory instead.
+  - Why the pending state waits 150 ms: most re-ranks answer faster, and dimming the screen for 60 ms reads as a flicker, not as feedback.
+  - Why the cards compare with the stage, not with each other: the question a card answers is "what would change if I picked this?".
+
 **Still to come:**
-- 13b, the rest: the photo figure on screen, once designed.
 - 14b: "Nothing fits", once designed.
 - 15: theme transitions and dark mode.
 - 16–17: the outfit card and sharing.
