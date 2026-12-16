@@ -327,9 +327,9 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 13b. The photo figure: garment photos in `OutfitView`, behind the same interface. Engine ✅ 2026-12-15 (33 baked photos; tucking and layering rules; the compositor within 0.4 of a level on average of the reference renders; exact colour where the tone is 1). On screen in 13c.
 13c. The results with photos (D38, D39) ✅ 2026-12-16 (the photo figure in a worker, drawn on every screen with the blocks as fallback; variety by colour; the two-part reason with the event; cards that say what they change; the seal and tags as text; the editor outside in; the tablet layout; Undo on Start over, the rank line after a swap, list retries and the waiting state; axe clean on every state and story)
 13d. Variety in what you see (D40) ✅ 2026-12-16 (the jacket's colour changes across the six; no jacket colour more than twice; two outfits without a jacket where the event allows). The paths, the questions and each event's leanings are next: research first, then design.
-13e. Two paths and more questions (owner, 2026-12-16; not built): research what each of the twelve events and the weather lean towards (into `styling-rules.md`), then the questions in the engine (jacket or not, a look, colours liked or avoided, weather), then the two-path flow and a redesign on the canvas before any UI.
+13e. Two paths and more questions (D41, D42; not built). Research ✅ 2026-12-16 (`docs/reports/Menswear events weather and looks.md`). Then, in order: the per-event leans and the scoped canon in the engine, with ranking tests per event, and the jacket mix per event; the questions in the engine (jacket, look, colour approach, colours to avoid, weather with rain, a wedding's day or evening); no shoes at home; the leather jacket and the roll-neck (research, photos, bake); then the two-path flow, the redesign and "Nothing fits", on the canvas before any UI.
 14. Swaps, Style options, the check result with fixes, suit release with Undo. ✅ 2026-12-13 (swap lists, best five then all, as a dropdown or a phone sheet; Style options re-rank in place and survive Start over; the check verdict with sourced checks and fixes that re-check at once; the Undo toast lifted above the phones' sticky footer; axe clean on every state and story)
-14b. The "Nothing fits" screen, once designed.
+14b. The "Nothing fits" screen: designed inside the redesign (13e), with the two-path flow and the new questions (D42).
 14c. Edit in place on the results (owner, 2026-12-14): Change and Add open step 3's own fields under the row, the event uses the same list as the garments, "Edit answers" removed. ✅ 2026-12-14
 15. Theme apply, `@property` transitions, dark mode, screenshot review loop.
 16. Outfit card: layout, canvas renderer, font loading, tests.
@@ -343,7 +343,7 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 **Stretch, in priority order**
 1. An `outer` slot, so the overcoat can go over a suit and reach level 5.
 2. Photo upload + an accessible magnifier eyedropper.
-3. Later garments (from the research): knit polo, roll-neck, linen shirt, camp-collar shirt, henley, V-neck, quarter-zip, hoodie; corduroy, drawstring trousers; overshirt, Harrington, field jacket, cardigan, trench, peacoat, parka, leather jacket; monk strap, tassel loafer, work boot, boat shoe, espadrille; cargo trousers (D29). Brights: pale yellow (D15), royal blue, purple, fuchsia, orange, clear yellow, emerald, turquoise, peach, mint (D26).
+3. Later garments (from the research): knit polo, linen shirt, camp-collar shirt, henley, V-neck, quarter-zip, hoodie; corduroy, drawstring trousers; overshirt, Harrington, field jacket, cardigan, trench, peacoat, parka; monk strap, tassel loafer, work boot, boat shoe, espadrille; cargo trousers (D29). Brights: pale yellow (D15), royal blue, purple, fuchsia, orange, clear yellow, emerald, turquoise, peach, mint (D26).
 4. Patterns via `SurfaceSpec.pattern`.
 5. Womenswear catalogue (new slots, `covers`).
 6. Non-Western catalogues, with separately researched rule packs.
@@ -364,6 +364,4 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 - **Agentic workflow:** this file, the decision log, test-first cores and the screenshot review loop.
 
 ## 15. Open decisions for the owner
-- **A backend.** The owner is open to a free or cheap one (Cloudflare Workers, Supabase) if it protects or enables the product, for example keeping the engine off the client. Not adopted: v1 stays static unless this is decided.
-- **Domain** for share links (the card shows `[your domain]/c/NNNN` until then).
-- **Optional:** read the blocked sources listed in `styling-rules.md` in a browser. Until then they are cited as "excerpt, unverified".
+None open (D42, 2026-12-16). Settled: no backend in v1 (revisit after launch); the domain is chosen at launch (session 22), the card keeps `[your domain]/c/NNNN` until then; the owner reads the ten key blocked sources in a browser, and until then they stay "excerpt, unverified".
