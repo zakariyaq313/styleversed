@@ -23,6 +23,7 @@ import {
   roughNote,
   shownText,
   stageAnnouncement,
+  stageReason,
   swapAnnouncement,
   swapOptions,
   swapTitle,
@@ -324,6 +325,13 @@ describe('swap lists', () => {
     expect(swapTitle(5, 23, 'Shoes')).toBe('Best 5 of 23 for the shoes');
     expect(swapTitle(3, 3, 'Jacket')).toBe('3 options for the jacket');
     expect(swapTitle(1, 1, 'Suit')).toBe('1 option for the suit');
+  });
+
+  it('puts the event between what the outfit does and the pieces that do it (D39)', () => {
+    const shown = first(shoes.rows);
+    expect(stageReason(shown, 'dinner')).toBe(`${shown.effect} for dinner out: ${shown.detail}.`);
+    expect(stageReason(shown, 'none')).toBe(shown.reason);
+    expect(stageReason(shown, null)).toBe(shown.reason);
   });
 
   it('announces an outfit picked from the alternatives or See all, with its rank', () => {

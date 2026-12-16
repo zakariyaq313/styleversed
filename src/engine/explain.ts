@@ -16,8 +16,12 @@ export interface Tags {
 
 export interface Explanation {
   strategy: Strategy;
-  /** One sentence from the strategy's template, naming the pieces. */
+  /** One sentence from the strategy's template, naming the pieces: `${effect}: ${detail}.` */
   reason: string;
+  /** What the outfit does ("Easy contrast"); the screen follows it with the event's phrase (D39). */
+  effect: string;
+  /** The pieces that do it ("an optic white casual shirt a step lighter than the khaki chinos"). */
+  detail: string;
   /** The best positive score term's note, as its rule wrote it: the evidence behind the pick. */
   note?: string;
   tags: Tags;
@@ -39,34 +43,54 @@ const clause = (note: string): string => midSentence(note.replace(/\.$/, ''));
 const names = (pieces: readonly Piece[], o: ResolvedOutfit): string[] =>
   pieces.map((p) => (p === o.footwear ? shoes(o) : pieceName(p)));
 
-function lead(id: Strategy['id'], o: ResolvedOutfit): string {
+/** ", under a navy structured blazer": the jacket the top and bottom sit under, if any (D39). A suit
+ * is its own trousers, so it isn't named again. */
+function under(o: ResolvedOutfit): string {
+  if (!o.layer || o.layer.garment === o.bottom.garment) return '';
+  return `, under ${an(pieceName(o.layer))}`;
+}
+
+/** The sentence in two parts, the effect and the detail; the screen puts the event between them
+ * ("Easy contrast for dinner out: …", D39). */
+function parts(id: Strategy['id'], o: ResolvedOutfit): [effect: string, detail: string] {
   const top = pieceName(o.top);
   const bottom = pieceName(o.bottom);
   switch (id) {
     case 'business-classic':
-      return `${an(pieceName(o.layer ?? o.bottom))} with ${an(top)} and ${shoes(o)}: the business-formal uniform`;
+      return [
+        'The business-formal uniform',
+        `${an(pieceName(o.layer ?? o.bottom))} with ${an(top)} and ${shoes(o)}`,
+      ];
     case 'high-low': {
       const rule = WHITELIST.find((w) => w.all.every((ref) => matches(ref, garmentPieces(o))));
       const layer = o.layer ? pieceName(o.layer) : top;
-      return `${an(layer)} over ${bottom} and ${shoes(o)}: ${clause(rule?.note ?? '')}`;
+      return [`${capital(an(layer))} over ${bottom} and ${shoes(o)}`, clause(rule?.note ?? '')];
     }
     case 'denim-anchor':
-      return `Denim works like a neutral, so the ${top} sits easily on the ${bottom}`;
+      return ['Denim works as a neutral', `the ${top} sits easily on the ${bottom}`];
     case 'colour-pop': {
       const accent = clothing(o).find((p) => hasRole(p, 'accent')) ?? o.top;
       const rest = garmentPieces(o).filter((p) => p !== accent);
-      return `The ${pieceName(accent)} is the only colour; ${list(names(rest, o))} keep everything around it quiet`;
+      return [
+        'One colour',
+        `the ${pieceName(accent)}, with the ${list(names(rest, o))} kept quiet around it`,
+      ];
     }
     case 'tonal': {
       const pieces = garmentPieces(o).filter((p) => p !== o.footwear);
-      return `The ${list(names(pieces, o))} stay in one colour family, a clear step apart in lightness`;
+      return [
+        'One colour family',
+        `the ${list(names(pieces, o))}, a clear step apart in lightness`,
+      ];
     }
     case 'high-contrast':
-      return `The ${top} against the ${bottom} is a crisp light-dark split`;
-    case 'balanced':
-      return `The ${top} and ${bottom} sit a moderate step apart in lightness`;
+      return ['A crisp light-dark split', `the ${top} against the ${bottom}${under(o)}`];
+    case 'balanced': {
+      const way = o.top.color.oklch[0] > o.bottom.color.oklch[0] ? 'lighter' : 'darker';
+      return ['Easy contrast', `${an(top)} a step ${way} than the ${bottom}${under(o)}`];
+    }
     case 'soft-contrast':
-      return `The ${top} and ${bottom} are close in lightness, so the outfit reads soft`;
+      return ['Soft and quiet', `the ${top} and ${bottom} are close in lightness${under(o)}`];
   }
 }
 
@@ -86,10 +110,12 @@ export function explain(scored: Scored, ctx: EvalContext): Explanation {
       (a, t) => (a && a.score >= t.score ? a : t),
       undefined,
     );
-  const text = lead(strategy.id, o);
+  const [effect, detail] = parts(strategy.id, o);
   return {
     strategy,
-    reason: `${capital(text)}.`,
+    reason: `${effect}: ${detail}.`,
+    effect,
+    detail,
     ...(best?.note ? { note: best.note } : {}),
     tags: {
       contrast: contrastBand(o.top.color, o.bottom.color),

@@ -9,6 +9,7 @@ import {
   altCards,
   announcement,
   stageAnnouncement,
+  stageReason,
   askOf,
   countText,
   editorRows,
@@ -273,7 +274,7 @@ export function ResultsScreen({
           own={own}
           eyebrow={eyebrow(stage.rank, reply.size, !!swapped)}
           title={onStage.strategy.name}
-          reason={onStage.reason}
+          reason={stageReason(onStage, answers.event)}
           {...(rough ? { roughNote: rough } : {})}
           classic={onStage.tags.classic}
           tags={tagTexts(onStage.tags)}

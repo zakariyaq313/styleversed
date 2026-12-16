@@ -323,6 +323,14 @@ export function announcement(best: Shown, alternatives: number): string {
 }
 
 /** An outfit picked from the alternatives or See all: "No. 07. Balanced Neutrals: …". */
+/** The stage's sentence: what the outfit does, the event, then the pieces that do it
+ * ("Easy contrast for dinner out: an optic white casual shirt …"). Without an event it reads as the
+ * engine wrote it (D39). */
+export function stageReason(shown: Shown, eventId: string | null): string {
+  const phrase = eventId ? EVENT_BY_ID.get(eventId)?.phrase : null;
+  return phrase ? `${shown.effect} ${phrase}: ${shown.detail}.` : shown.reason;
+}
+
 export const stageAnnouncement = (shown: Shown, rank: number): string =>
   `No. ${two(rank + 1)}. ${spoken(shown)}.`;
 
