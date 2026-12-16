@@ -428,8 +428,13 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - Outfits without a jacket rank far down every casual list (2,900th at casual), because the classic pairs and three other rules can only be earned with a jacket. Changing the first screen fixes what you see; changing who ranks first waits for the event research.
   - The first version of the deeper search read 10,000 outfits that all had a jacket when your own jacket was fixed (50 ms). It's now skipped in that case.
 
+**Session 13e (16 Dec): research on events, weather and looks.**
+- *Built:* the report "Menswear events weather and looks" (`docs/reports/`, notes in `docs/research_notes/`): what men wear to each of the twelve events, weather and season tags for every garment and colour, and six looks.
+- *Owner's calls (D41):* a lean per garment per event and a classic-pair bonus that counts only where its garments belong; the first screen's jacket mix set per event; looks and colour asked as two questions; no shoes at home.
+- *Found along the way:* the hard numbers are about work (suits at 3–8%) and home (87% take their shoes off). Everything in between is advice, not measurement, so the leans are labelled Heuristic and held in place by ranking tests.
+
 **Still to come:**
-- The research on each event and on weather, then the new questions in the engine, then the two-path design.
+- The lean table and scoped canon in the engine, with ranking tests per event; then the new questions; then the two-path design.
 - 14b: "Nothing fits", once designed.
 - 15: theme transitions and dark mode.
 - 16–17: the outfit card and sharing.
