@@ -96,7 +96,10 @@ export function createService(): { handle(message: Message): Reply } {
         const start = performance.now();
         const list = m.ask.path === 'whole' ? rankWhole(m.ask.ctx) : rankAll(m.ask);
         const { ctx } = m.ask;
-        const picks = diversify(list, ctx).map((r) => shown(list, r, ctx));
+        // Your own jacket fixed: every outfit has one, so don't look further for one without.
+        const layer = m.ask.path === 'find' ? m.ask.chosen.layer : undefined;
+        const bare = layer === undefined || layer === 'none';
+        const picks = diversify(list, ctx, { bare }).map((r) => shown(list, r, ctx));
         const empty = list.size === 0 && m.ask.path === 'find' ? whyEmpty(m.ask) : null;
         current = { listId: nextListId++, ask: m.ask, list };
         return {

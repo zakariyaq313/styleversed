@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { diversify, distinct, slotsApart } from './diversify';
-import { rankAll, type RankRequest } from './enumerate';
-import { resolve } from './resolve';
+import { diversify, seenApart, slotsApart } from './diversify';
+import { rankAll, type RankedList, type RankRequest } from './enumerate';
+import { resolve, type OutfitIds, type ResolvedOutfit } from './resolve';
 import type { EvalContext } from './rules';
-import { strategyOf } from './strategies';
+import { rankWhole } from './whole';
 
 const smart: EvalContext = { occasion: 'smart-casual' };
 const OCBD: RankRequest = {
@@ -84,45 +84,110 @@ describe('slotsApart', () => {
   });
 });
 
+/** The jacket's colour, or none: the piece that fills most of the figure. */
+const jacketOf = (o: ResolvedOutfit): string => o.layer?.color.id ?? 'none';
+
+/** The first screen's outfits for a ranked list. */
+const firstScreen = (list: RankedList, ctx: EvalContext) =>
+  diversify(list, ctx).map((r) => list.outfit(r));
+
+describe('seenApart', () => {
+  const ids: OutfitIds = {
+    layer: ['sport-coat', 'navy'],
+    top: ['ocbd', 'light-blue'],
+    bottom: ['wool-trousers', 'mid-grey'],
+    footwear: ['derby', 'espresso'],
+  };
+  const base = resolve(ids);
+
+  it('counts only the jacket and the trousers: the shirt under a jacket and the shoes barely show (D40)', () => {
+    const shirtAndShoes = resolve({
+      layer: ['sport-coat', 'navy'],
+      top: ['ocbd', 'pale-pink'],
+      bottom: ['wool-trousers', 'mid-grey'],
+      footwear: ['oxford', 'black'],
+    });
+    expect(seenApart(base, shirtAndShoes)).toBe(false);
+    const jacket = resolve({ ...ids, layer: ['unstructured-blazer', 'olive'] });
+    expect(seenApart(base, jacket)).toBe(true);
+    const trousers = resolve({ ...ids, bottom: ['wool-trousers', 'charcoal'] });
+    expect(seenApart(base, trousers)).toBe(true);
+    const bare = resolve({ ...ids, layer: null });
+    expect(seenApart(base, bare)).toBe(true);
+  });
+
+  it('ignores a change of cut in the same colour (D38)', () => {
+    const cut = resolve({ ...ids, layer: ['unstructured-blazer', 'navy'] });
+    expect(seenApart(base, cut)).toBe(false);
+  });
+
+  it('compares the top when there is no jacket: then it fills the figure', () => {
+    const a = resolve({ ...ids, layer: null });
+    const b = resolve({ ...ids, layer: null, top: ['ocbd', 'pale-pink'] });
+    expect(seenApart(a, b)).toBe(true);
+  });
+});
+
 describe('diversify', () => {
-  it.each(REQUESTS)(
-    'takes the top pick, then each first rank distinct from all shown (%#)',
-    (req) => {
-      const list = rankAll(req);
-      const picks = diversify(list, req.ctx);
-      expect(picks).toHaveLength(6);
-      expect(picks[0]).toBe(0);
-      const shown = [{ o: list.outfit(0), s: strategyOf(list.outfit(0), req.ctx).id }];
-      for (const rank of picks.slice(1)) {
-        const last = picks[shown.length - 1] ?? 0;
-        for (let r = last + 1; r < rank; r++) {
-          const o = list.outfit(r);
-          expect(shown.every((x) => distinct(o, strategyOf(o, req.ctx).id, x.o, x.s))).toBe(false);
+  it.each(REQUESTS)('takes the top pick first, then six in rank order (%#)', (req) => {
+    const picks = diversify(rankAll(req), req.ctx);
+    expect(picks).toHaveLength(6);
+    expect(picks[0]).toBe(0);
+    expect([...picks].sort((a, b) => a - b)).toEqual(picks);
+  });
+
+  // The owner's screenshot (2026-12-16): six navy blazers over the same grey trousers for the
+  // office, drinks and the weekend, told apart only by the shirt and the shoes.
+  describe.each([
+    ['business-casual', 'the office'],
+    ['smart-casual', 'drinks with friends'],
+    ['casual', 'the weekend'],
+  ] as const)('whole outfits at %s (%s)', (occasion, event: string) => {
+    const ctx: EvalContext = { occasion };
+    const shown = firstScreen(rankWhole(ctx), ctx);
+
+    it('shows six outfits that differ in what you see: the jacket, the trousers or a bare top', () => {
+      expect(shown, event).toHaveLength(6);
+      for (let i = 0; i < shown.length; i++) {
+        for (let j = i + 1; j < shown.length; j++) {
+          const [a, b] = [shown[i], shown[j]];
+          if (a && b) expect(seenApart(a, b)).toBe(true);
         }
-        const o = list.outfit(rank);
-        const s = strategyOf(o, req.ctx).id;
-        expect(shown.every((x) => distinct(o, s, x.o, x.s))).toBe(true);
-        shown.push({ o, s });
       }
+    });
+
+    it('repeats no jacket colour more than twice', () => {
+      const counts = new Map<string, number>();
+      for (const o of shown) counts.set(jacketOf(o), (counts.get(jacketOf(o)) ?? 0) + 1);
+      counts.delete('none');
+      for (const [colour, n] of counts) expect(n, colour).toBeLessThanOrEqual(2);
+    });
+  });
+
+  it.each(['smart-casual', 'casual'] as const)(
+    'mixes in outfits without a jacket where the event allows them (%s)',
+    (occasion) => {
+      const ctx: EvalContext = { occasion };
+      const bare = firstScreen(rankWhole(ctx), ctx).filter((o) => !o.layer);
+      expect(bare.length).toBeGreaterThanOrEqual(2);
     },
   );
 
-  it('shows different colour stories, not cuts of one outfit (D38)', () => {
-    // The owner's case: a white casual shirt at smart casual showed six navy-white-khaki-tobacco
-    // outfits that differed only by cut.
-    const list = rankAll(OCBD);
-    const shown = diversify(list, OCBD.ctx).map((r) => list.outfit(r));
-    const colours = (o: (typeof shown)[number]) =>
-      [o.layer, o.top, o.bottom, o.footwear].map((p) => p?.color.id ?? 'none');
-    for (let i = 0; i < shown.length; i++) {
-      for (let j = i + 1; j < shown.length; j++) {
-        const [a, b] = [shown[i], shown[j]];
-        if (!a || !b) continue;
-        const apart = colours(a).filter((c, k) => c !== colours(b)[k]).length;
-        const strategies = [strategyOf(a, OCBD.ctx).id, strategyOf(b, OCBD.ctx).id];
-        expect(apart >= 2 || strategies[0] !== strategies[1]).toBe(true);
-      }
-    }
+  it('still fills six when your own jacket is fixed, varying the trousers', () => {
+    const req = REQUESTS[3];
+    if (!req) throw new Error('missing request');
+    const shown = firstScreen(rankAll(req), req.ctx);
+    expect(shown).toHaveLength(6);
+  });
+
+  it('looks no further than the scan when told every outfit has a jacket', () => {
+    const req = REQUESTS[3];
+    if (!req) throw new Error('missing request');
+    const list = rankAll(req);
+    let reads = 0;
+    const counted = { size: list.size, outfit: (r: number) => (reads++, list.outfit(r)) };
+    diversify(counted, req.ctx, { scan: 100, bare: false });
+    expect(reads).toBeLessThanOrEqual(100);
   });
 
   it('is deterministic', () => {
