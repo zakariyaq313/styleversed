@@ -252,7 +252,7 @@ const RESULTS: Record<string, (page: Page, phone: boolean) => Promise<void>> = {
     await findAround(page, phone, 'Drinks with friends', 'Polo shirt', 'Coral');
     await page.getByRole('button', { name: 'Swap the bottom' }).click();
     await page.getByRole('listbox').getByRole('option').nth(2).click();
-    await page.getByText(/WITH YOUR SWAP$/).waitFor();
+    await page.getByText(/^YOUR SWAP · FROM/).waitFor();
   },
 };
 

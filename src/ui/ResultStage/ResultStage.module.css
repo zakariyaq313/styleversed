@@ -136,6 +136,37 @@
   letter-spacing: var(--tracking-data-s);
 }
 
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--target);
+  margin: -8px 0 -8px -4px;
+  padding: 0 4px;
+  font: var(--type-ui-label);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* The arrow sits outside the underline. */
+.back > span {
+  display: inline-block;
+}
+
+/* Waiting for a new ranking: the photo dims and the words go quiet; the rank line says why. */
+.stage[data-pending='true'] .panel {
+  opacity: 0.55;
+}
+
+.stage[data-pending='true'] .text > :not(.eyebrow) {
+  color: var(--text-muted);
+}
+
+.stage[data-pending='true'] .eyebrow {
+  color: var(--text);
+}
+
 @media (768px <= width < 1280px) {
   .stage {
     gap: 28px;

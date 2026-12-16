@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { resolve } from '../../engine/resolve.ts';
 import type { Shown } from '../../engine/service.ts';
-import { eyebrow, tagLine } from '../../state/results.ts';
+import { backLabel, eyebrow, pendingLine, tagLine } from '../../state/results.ts';
 import {
   askFor,
   findAnswers,
@@ -78,6 +78,17 @@ export const RoughPairing: Story = {
       'Your casual shirt’s colour isn’t close to any colour our rules know, so these pairings are approximate.',
   },
 };
+
+/** After a swap: the rank line names the outfit it came from, with one step back to it. */
+export const AfterSwap: Story = {
+  args: {
+    eyebrow: eyebrow(0, find.size, true),
+    back: { label: backLabel(0), onClick: () => undefined },
+  },
+};
+
+/** A change taking longer than 150 ms to rank: the photo dims, the words go quiet, nothing moves. */
+export const Pending: Story = { args: { pending: pendingLine('wedding') } };
 
 /** Phones: the figure panel spans the width and the text follows it. */
 export const Phone: Story = {

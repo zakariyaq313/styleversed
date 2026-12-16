@@ -24,6 +24,13 @@ export interface ResultStageProps {
   checks?: readonly CheckItem[];
   /** "Balanced contrast · Formality 3 of 5". */
   tags: string;
+  /** After a swap: one step back to the ranked outfit ("Back to No. 01"). */
+  back?: { label: string; onClick: () => void };
+  /**
+   * A change is taking a while to rank (150 ms): the rank line says so ("RANKING FOR DINNER
+   * OUT…"), the photo dims and the words go quiet, and nothing moves.
+   */
+  pending?: string;
   headingId: string;
   /** Focused when the first result arrives. */
   headingRef?: Ref<HTMLHeadingElement>;
@@ -45,18 +52,24 @@ export function ResultStage({
   note,
   checks,
   tags,
+  back,
+  pending,
   headingId,
   headingRef,
   phone,
 }: ResultStageProps) {
   const tablet = useMedia(TABLET);
   return (
-    <section className={styles.stage} aria-labelledby={headingId}>
+    <section
+      className={styles.stage}
+      data-pending={pending ? 'true' : undefined}
+      aria-labelledby={headingId}
+    >
       <div className={styles.panel}>
         <OutfitView outfit={outfit} own={own} height={phone ? 400 : tablet ? 420 : 440} />
       </div>
       <div className={styles.text}>
-        <span className={styles.eyebrow}>{eyebrow}</span>
+        <span className={styles.eyebrow}>{pending ?? eyebrow}</span>
         <h1 id={headingId} ref={headingRef} tabIndex={-1} className={styles.title}>
           {title}
         </h1>
@@ -91,6 +104,12 @@ export function ResultStage({
           </ul>
         ) : null}
         <p className={styles.tags}>{tags}</p>
+        {back ? (
+          <button type="button" className={styles.back} onClick={back.onClick}>
+            <span aria-hidden="true">←</span>
+            {back.label}
+          </button>
+        ) : null}
       </div>
     </section>
   );

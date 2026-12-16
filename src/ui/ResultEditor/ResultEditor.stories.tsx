@@ -30,7 +30,7 @@ const openSwap = (slot: PieceSlot, label: string, all = false): OpenSwap => {
   const { best, size, rows } = swapsFor(askFor(WHITE_OXFORD), slot, all ? undefined : 5);
   return {
     slot,
-    title: swapTitle(rows.length, size, label),
+    title: swapTitle(rows, slot, size, label),
     options: swapOptions(rows, slot, resolve(best.ids)),
     allLabel: size > rows.length ? `Show all ${countText(size)}` : null,
   };
@@ -113,6 +113,26 @@ export const SwapOpen: Story = {
   decorators: [
     (Story) => (
       <div style={{ paddingBottom: 380 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+/** The shoes' options couldn't be loaded: one sentence in the list's place, and Try again. */
+export const SwapFailed: Story = {
+  args: {
+    swap: {
+      slot: 'footwear',
+      title: 'Options for the shoes',
+      options: [],
+      allLabel: null,
+      failed: true,
+    },
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ paddingBottom: 200 }}>
         <Story />
       </div>
     ),

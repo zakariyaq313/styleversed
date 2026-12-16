@@ -35,6 +35,9 @@ export interface SeeAllProps {
   /** Another page is left. */
   more: boolean;
   onMore: () => void;
+  /** The last page couldn't be loaded: say so, and offer to try again. */
+  failed?: boolean;
+  onRetry?: () => void;
   onPick: (row: SeeAllRow) => void;
   phone: boolean;
 }
@@ -63,6 +66,8 @@ export function SeeAll({
   shown,
   more,
   onMore,
+  failed = false,
+  onRetry,
   onPick,
   phone,
 }: SeeAllProps) {
@@ -176,9 +181,13 @@ export function SeeAll({
           </ol>
           <div className={styles.footer}>
             <span className={styles.shown} role="status">
-              {shown}
+              {failed ? 'Couldn’t load these outfits.' : shown}
             </span>
-            {more ? (
+            {failed ? (
+              <button type="button" className={styles.moreButton} onClick={onRetry}>
+                Try again
+              </button>
+            ) : more ? (
               <button type="button" className={styles.moreButton} onClick={onMore}>
                 Show 20 more
               </button>
