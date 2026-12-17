@@ -22,6 +22,8 @@ Then:
 
 Any outfit can be shared as a link or saved as a designed image (the outfit card). The colours of the page itself come from the outfit on screen.
 
+**Being redesigned (D45):** the three paths become one, "Suggest an outfit". You say where you're going, then (optionally) how you'd like it and anything you're already wearing. Wearing all four pieces turns the suggestion into a verdict. The description above is the app as built today; it changes screen by screen as the new designs are approved.
+
 There is no server, no AI model and no randomness. The styling knowledge was researched ahead of time and turned into data plus numeric rules that run in the browser. The same answers always give the same results.
 
 ## 2. Where things live
@@ -447,9 +449,22 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Owner's calls:* interleave the redesign with the engine work (D43); take concept C, "Dress him", forward (D44).
 - *Worth knowing:* every outfit on the canvas is a real render, and every reason, rule note and fix is the engine's own output. The six olive-chino outfits show what D41's leans aim for: today the engine leads with six soft blazers for olive chinos.
 
+**Session 13h (17–18 Dec): one path, "Suggest an outfit".**
+- *Designed:* the entry screen in four variants, and the editor in four variants plus two revisions, on the redesign canvas.
+- *Owner's calls:*
+  - The entry is E4: the figure already dressed in the engine's real pick, with its reason, and each piece labelled to swap for yours.
+  - The editor's pick was E4's drawer, revised: garments as chips that wrap to any count (shoes have ten), one line under them for the chosen garment's tell, compact colour rows.
+  - Then the bigger call (D45): the per-piece "his" and "yours" states were confusing, because the app mixed what you tell it with what it tells you. So everything becomes one path, "Suggest an outfit": where you're going, then one optional page (wearing something already, jacket, weather, look, colour approach, colours to avoid), then the outfit. Wearing all four pieces gives a verdict, so check needs no path of its own.
+  - Your wardrobe, every outfit your own clothes make and where to wear each, is a second feature for later.
+- *Found along the way:*
+  - The catalogue has a tell only for garments people confuse (chinos, formal trousers, linen trousers…), not for jeans, shorts or joggers. A tell drafted for jeans was removed from the canvas, because it wasn't the data's.
+  - A twelve-piece wardrobe (a navy soft blazer, five tops, three trousers, three shoes) makes 90 combinations, but only 48 pass every rule at one event or more: 40 for drinks or dinner, 30 for the office, 5 for a client meeting or wedding. The rest fail everywhere, for example a navy blazer with indigo jeans (too close), a navy T-shirt under the navy blazer, black derbies with khaki chinos. That gap is the wardrobe feature's whole point.
+
 **Still to come:**
-- "Dress him", designed one screen at a time in variants, starting with the entry.
-- The lean table and scoped canon in the engine, with ranking tests per event; then the new questions.
+- "Suggest an outfit" on the canvas, one screen at a time: where you're going, the optional page, the outfit, the verdict and "Nothing fits", then phones.
+- The engine's preferences, test-first, alongside the design rounds: first a test that the default preferences change nothing; then the lean table and scoped canon, with ranking tests per event; then jacket, colours to avoid, colour approach, look, weather, and a wedding's day or evening.
+- The new screens built, each after its design is approved.
+- Your wardrobe: every outfit your clothes make, and where to wear each.
 - 14b: "Nothing fits", once designed.
 - 15: theme transitions and dark mode.
 - 16–17: the outfit card and sharing.
