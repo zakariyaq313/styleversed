@@ -418,3 +418,8 @@ The D41/D42 engine work (per-event leans, scoped canon, the new questions, the t
 - *Why:* the engine work alone is 7–10 sessions; waiting for it would leave the app looking unchanged for weeks, and the owner's main complaint is the interface.
 - *First round (2026-12-17):* research report "StyleVersed product and UX direction" (`docs/reports/`), a design brief, and three end-to-end concepts on the redesign canvas for the owner to choose between.
 
+**2026-12-17 · D44 Redesign direction: "Dress him" (owner).**
+Of the three concepts on the redesign canvas, the owner chose C: the photo figure is the interface. The visitor puts pieces on him (tap a piece, pick its colour); with some pieces on he finishes the outfit, and with all four on he gives a verdict with the note pinned to the piece it is about. Its screens are now designed one at a time, in variants, before any build.
+- *Why:* the most direct answer to "unclear purpose": an undressed figure with four places to tap needs no instructions.
+- *Carried with it:* the brief's principles (every answer carries its reason; steer, never roll dice; name everything), and the accessibility bar: every spot on the figure has an equivalent in a plain list, reachable by keyboard and screen reader.
+

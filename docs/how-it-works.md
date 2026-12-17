@@ -444,11 +444,11 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - Funded apps sell a stylist or a closet and make you catalogue first. Users call their picks "random". Nobody gives a verdict with the rule behind it and the smallest fix.
   - Men ask about one item and one place, and want to avoid a mistake.
   - The engine needs no questions before it can show an outfit, so the three steps hide the product rather than introduce it.
-- *Owner's call:* interleave the redesign with the engine work (D43).
+- *Owner's calls:* interleave the redesign with the engine work (D43); take concept C, "Dress him", forward (D44).
 - *Worth knowing:* every outfit on the canvas is a real render, and every reason, rule note and fix is the engine's own output. The six olive-chino outfits show what D41's leans aim for: today the engine leads with six soft blazers for olive chinos.
 
 **Still to come:**
-- The owner picks a concept; then its screens are designed one at a time.
+- "Dress him", designed one screen at a time in variants, starting with the entry.
 - The lean table and scoped canon in the engine, with ranking tests per event; then the new questions.
 - 14b: "Nothing fits", once designed.
 - 15: theme transitions and dark mode.
