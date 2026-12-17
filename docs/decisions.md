@@ -437,3 +437,14 @@ The three paths (find what goes, whole outfit, check) become one: suggest an out
 - **Second feature, later: your wardrobe.** Add what you own and see every outfit it makes that works, ranked, with the events each suits and the reason each other combination is left out. On a twelve-piece example wardrobe, 48 of 90 combinations pass every rule at one or more events. It includes "the one piece that would add the most outfits" if a benchmark shows it is cheap, as information only, never with a shop link; otherwise that waits in Stretch.
 - *Replaces:* D42's two-path flow and the three-step start (§2.1), and D44's interaction (putting pieces on an undressed figure). D44's look and principles stay: the figure is the hero, every answer carries its reason, everything is named.
 - *Why:* "Suggest me an outfit" is one sentence anyone understands. The research (`docs/reports/StyleVersed product and UX direction.md`) found that people want an answer before they invest effort, and the D42 defaults already make every preference optional.
+
+**2026-12-18 · D46 Fewer, plainer choices before the outfit (owner).**
+The owner asked for less to read and decide on every screen ("hot is hot, cold is cold"). Stage 2 of "Suggest an outfit" (D45) is now "How do you like it?", six one-line rows, each with its default selected:
+- **Already wearing:** Add a piece.
+- **Jacket:** Either, Jacket, No jacket.
+- **Weather:** Any, Hot, Mild, Cold, Rainy. One choice, no temperature ranges on screen, and no separate rain switch. For the engine, D42's four bands become three: Hot is 24 °C and up (the overcoat drops out), Mild is 16–23 °C, and Cold is under 16 °C (shorts and linen trousers drop out, covering D42's Cool and Cold). Rainy keeps D42's small penalty for suede and leather soles, with no temperature.
+- **Look:** Any, Classic, Smart-casual, Rugged, Minimal, Relaxed. Preppy merges into Classic, the merge the events report said loses least.
+- **Colour:** Any, Neutrals, Earthy, A pop of colour. "One colour family" (tonal) is dropped as a choice; tonal outfits still rank on their own merit.
+- **Avoid:** None, or any of Browns, Greens, Reds and pinks, Yellows, Purples. Whites, greys and blues are not offered: avoiding them would strip out the basics (white shirts, grey trousers, navy) and leave almost nothing to suggest.
+- **No help lines under the rows, and "Any" for every default.** The steps read "1 Where · 2 How". Back is an icon beside the title.
+- *Replaces:* D41's six looks and four colour approaches, and D42's weather bands, rain toggle and eight avoid families. Each new choice maps onto the research's rules as described above.
