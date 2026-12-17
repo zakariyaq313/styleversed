@@ -448,3 +448,13 @@ The owner asked for less to read and decide on every screen ("hot is hot, cold i
 - **Avoid:** None, or any of Browns, Greens, Reds and pinks, Yellows, Purples. Whites, greys and blues are not offered: avoiding them would strip out the basics (white shirts, grey trousers, navy) and leave almost nothing to suggest.
 - **No help lines under the rows, and "Any" for every default.** The steps read "1 Where · 2 How". Back is an icon beside the title.
 - *Replaces:* D41's six looks and four colour approaches, and D42's weather bands, rain toggle and eight avoid families. Each new choice maps onto the research's rules as described above.
+
+**2026-12-18 · D47 One main path and two tools (owner).**
+D45 folded every job into one path, with your own pieces added on stage 2. On the canvas the owner found that row wrong for the main flow, and chose a clear hierarchy instead:
+- **Suggest an outfit (the main path):** Where, then How (D46's rows without "Already wearing"), then his outfit. It takes none of the visitor's pieces: only the event and their preferences.
+- **Complete my outfit (a tool):** the pieces you have (one to three, through the piece picker drawn as P1: piece, then garment chips with the tell line, then colour), then Where, then How; he fills in the rest around them. The wardrobe reuses this picker.
+- **Check my outfit (a tool):** everything you have on, then Where; the verdict, the reasons for and against, and the smallest fix. "Check", not "Rate": it gives a verdict, not a score ("nothing to score you").
+- **Changing a piece on the result:** what you touch changes and nothing else moves. Tapping a piece shows his best options for it first, then any garment and colour; the chosen piece goes on and the reason and verdict update. "Build around this" rebuilds the rest on purpose, through Complete.
+- **Your wardrobe** stays a separate, later feature (D45).
+- *Why:* most visitors get an outfit without choosing a mode, and those who want a tool choose one named by what it takes and gives. The engine already has all three: whole outfit, find, and check.
+- *Replaces:* D45's "check is no longer a path" and the "Wearing something already?" row on stage 2.

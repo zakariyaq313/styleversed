@@ -22,7 +22,7 @@ Then:
 
 Any outfit can be shared as a link or saved as a designed image (the outfit card). The colours of the page itself come from the outfit on screen.
 
-**Being redesigned (D45):** the three paths become one, "Suggest an outfit". You say where you're going, then (optionally) how you'd like it and anything you're already wearing. Wearing all four pieces turns the suggestion into a verdict. The description above is the app as built today; it changes screen by screen as the new designs are approved.
+**Being redesigned (D45–D47):** the main path is "Suggest an outfit": you say where you're going, then (optionally) how you'd like it, and get an outfit in which any piece can be changed. Two tools sit beside it: "Complete my outfit" (some pieces you have; it fills in the rest) and "Check my outfit" (everything you have on; a verdict and the smallest fix). The description above is the app as built today; it changes screen by screen as the new designs are approved.
 
 There is no server, no AI model and no randomness. The styling knowledge was researched ahead of time and turned into data plus numeric rules that run in the browser. The same answers always give the same results.
 
@@ -458,12 +458,14 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - Your wardrobe, every outfit your own clothes make and where to wear each, is a second feature for later.
   - Stage 1, "Where are you going?", is designed (S1d and S1f on the canvas): the events as soft tiles in three groups, and a panel beside them that says what the chosen event means (a wedding also asks day or evening), with Next. Nothing is chosen on arrival, so the panel only appears after the first tap; a pre-chosen event would quietly decide for most visitors, since people usually keep a default.
   - Stage 2 is designed (S2e): "How do you like it?", six one-line rows with their defaults selected. The owner cut the choices to what anyone can answer at a glance (D46): weather is Any, Hot, Mild, Cold or Rainy with no degrees; five looks; three colour approaches; five colour groups to avoid.
+  - Then a step back (D47). Adding your own pieces on stage 2 felt wrong for the main flow, so the main path takes none of yours, and two tools sit beside it, each named by what it takes and gives: "Complete my outfit" (the piece picker drawn as P1, then where and how) and "Check my outfit" (everything you have on, then where). "Check", not "Rate", because it gives a verdict, not a score. On the result, what you touch changes and nothing else moves; "Build around this" rebuilds the rest on purpose.
 - *Found along the way:*
   - The catalogue has a tell only for garments people confuse (chinos, formal trousers, linen trousers…), not for jeans, shorts or joggers. A tell drafted for jeans was removed from the canvas, because it wasn't the data's.
   - A twelve-piece wardrobe (a navy soft blazer, five tops, three trousers, three shoes) makes 90 combinations, but only 48 pass every rule at one event or more: 40 for drinks or dinner, 30 for the office, 5 for a client meeting or wedding. The rest fail everywhere, for example a navy blazer with indigo jeans (too close), a navy T-shirt under the navy blazer, black derbies with khaki chinos. That gap is the wardrobe feature's whole point.
 
 **Still to come:**
-- "Suggest an outfit" on the canvas, one screen at a time: where you're going, the optional page, the outfit, the verdict and "Nothing fits", then phones.
+- "Suggest an outfit" on the canvas, one screen at a time: the result (his outfit, any piece changeable), then "Nothing fits", then phones.
+- The two tools on the canvas: "Complete my outfit" and "Check my outfit" (its verdict screen).
 - The engine's preferences, test-first, alongside the design rounds: first a test that the default preferences change nothing; then the lean table and scoped canon, with ranking tests per event; then jacket, colours to avoid, colour approach, look, weather, and a wedding's day or evening.
 - The new screens built, each after its design is approved.
 - Your wardrobe: every outfit your clothes make, and where to wear each.
