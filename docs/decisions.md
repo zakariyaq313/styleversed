@@ -412,3 +412,9 @@ The owner went through every open decision: the rest of the events research (D41
 - **The domain is decided at launch** (session 22); the card keeps its placeholder until then.
 - **The owner will read the key blocked sources** in a browser, from a list of ten with what to check on each. Until then they stay "excerpt, unverified".
 - **"Nothing fits" (14b) is designed inside the redesign,** with the two-path flow and the new questions, rather than in the current design.
+
+**2026-12-16 · D43 Interleave the redesign with the engine work (owner).**
+The D41/D42 engine work (per-event leans, scoped canon, the new questions, the two new garments) and the redesign run side by side: design rounds on the canvas happen between engine sessions instead of waiting for all the engine work to finish. No UI is built until its design is approved.
+- *Why:* the engine work alone is 7–10 sessions; waiting for it would leave the app looking unchanged for weeks, and the owner's main complaint is the interface.
+- *First round (2026-12-17):* research report "StyleVersed product and UX direction" (`docs/reports/`), a design brief, and three end-to-end concepts on the redesign canvas for the owner to choose between.
+
