@@ -1,0 +1,13 @@
+.tell {
+  margin: 0;
+  max-width: 380px;
+  padding: 10px 14px;
+  border-radius: var(--corner-note);
+  background: var(--note);
+  color: var(--ink);
+  font: var(--type-small);
+}
+
+.term {
+  color: var(--ink-muted);
+}

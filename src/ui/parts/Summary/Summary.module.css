@@ -1,0 +1,40 @@
+.summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--target);
+  padding-right: 6px;
+  border-radius: var(--corner-pill);
+  color: var(--ink);
+  font: var(--type-interface);
+  text-align: start;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--chip);
+}
+
+.dot {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.change {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.summary:hover .change {
+  text-decoration-thickness: 2px;
+}
+
+.summary:hover .icon {
+  background: var(--surface-raised);
+}

@@ -1,0 +1,53 @@
+/* Ink with the page colour on it, so it inverts in dark mode like the main button. */
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-16);
+  max-width: min(520px, 100%);
+  padding: 12px 12px 12px 20px;
+  border-radius: var(--corner-toast);
+  background: var(--ink);
+  box-shadow: var(--lift-toast);
+  color: var(--surface);
+  font: var(--type-body);
+  font-size: 15px;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.undo {
+  flex: none;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: var(--corner-pill);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: var(--type-interface);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dismiss {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: inherit;
+  opacity: 0.75;
+}
+
+.dismiss:hover {
+  opacity: 1;
+}
+
+/* On the ink the ring's inner tone faces the toast, so the outer one shows against it. */
+.undo:focus-visible,
+.dismiss:focus-visible {
+  box-shadow: var(--focus-ring);
+}

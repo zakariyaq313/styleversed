@@ -38,6 +38,7 @@ src/
   figure/   the photo figure: which photo each piece uses, and the compositor that recolours them
   state/    the answers, what the results screen says, links, and later saved outfits
   ui/       React components, one folder each (component, CSS module, stories)
+  ui/parts/ the redesign's shared pieces: buttons, chip, colour tile, piece row, stamp, toast…
   docs/     Storybook pages: the design system's foundations
   styles/   global CSS: tokens, fonts, base styles
 docs/       the spec's companions: rules, decisions, research, this guide
@@ -154,6 +155,12 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `ConflictAlert` flags pieces that can't go together, with the reason.
 - `Sheet` is the bottom sheet used on phones.
 - `Toast` confirms a change, with Undo where it can be undone, such as "Wear separate trousers". It stays until dismissed.
+
+**The redesign's shared pieces** (`ui/parts/`, session 13m) are the controls and small parts every new screen will use, built from the approved foundations (canvas FD3 and FD4) before any screen. Each is drawn only with the D54 tokens, so it follows the outfit's theme and both modes, and each has its stories under Parts in Storybook:
+- *Controls:* `Button` (the ink main button and the quiet one), `RoundButton` (the stage's arrows), `Chip` (a toggle with a tick when on), `ColourTile` (one colour in the picker: a radio, chosen by a ring, a badge and a bold name), `Switch`, `SearchField` and `LinkButton`.
+- *Pieces:* `PieceRow` in a `PieceList` (a piece you wear, or a slot he picks), `Tell`, `Summary` (where and how, with Change), `SavedCard`, `Steps`, `Stamp`, `Toast` and `Keys`.
+- *Unavailable* is `aria-disabled`, not `disabled`: the control stays in the tab order and is announced as unavailable, so a keyboard or screen-reader user can still find it.
+- They sit beside the old components until the cutover (D49), when the screens move onto them and the old ones go.
 
 **The results screen** (session 13) shows the find and whole-outfit results:
 - `ResultsScreen` asks the engine worker for the ranking, holds which outfit is on stage, and lays the parts out: stage and cards on the left, the editor on the right; on phones, one column.
@@ -513,8 +520,17 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - The dark render needed the app's own compositor: the photo's floor shadow is painted onto the stage, so a figure cut from a light board would carry a pale halo on a dark one.
   - A React gotcha: setting a font shorthand from a variable next to an unset `fontWeight` empties the weight, so Bricolage drew at 400 instead of 800. Only set a longhand when it has a value.
 
+**Session 13m (19 Dec): the shared pieces.**
+- *Built:* the controls and pieces from the foundations (FD3, FD4) in `ui/parts/`, fifteen in all, with 53 stories. Axe passes on every story in light and dark, and each was screenshot in both modes and compared with the boards.
+- *Changed from the boards, on purpose:*
+  - The switch's off track is a darker grey than on FD3, so the track and its knob reach 3:1 (SC 1.4.11).
+  - The summary line is named by what it shows ("Drinks with friends Change"), not "Change: Drinks with friends". Axe flagged the first version: a voice user says what they see, so the visible words must be in the name (SC 2.5.3).
+  - In dark mode the plain round button, the swatch edges and the step outlines take DK1's light edges.
+- *Left out:* FD4's name tooltip belonged to MC3, which wasn't chosen; MC1 shows names under the tiles.
+- *Found along the way:* the figure was always composed on the old inverted panel, so on a saved card he stood in a dark box. `OutfitView` now takes the colour to compose on (`ground="stage"`).
+
 **Still to come:**
-- The shared pieces from FD3 and FD4 (buttons, chip, colour tile, piece row, stamp, toast and the rest), each with its stories and axe, then the screens.
+- The new screens, built from the shared pieces, each after its design is approved.
 - Phones, after the desktop build.
 - The engine's preferences, test-first: jacket and colours to avoid are done (13k); next the lean table and scoped canon, with ranking tests per event; then colour approach, look, weather, and a wedding's day or evening.
 - The new screens built, each after its design is approved.

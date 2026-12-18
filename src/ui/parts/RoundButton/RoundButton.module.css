@@ -1,0 +1,53 @@
+.round {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--lift-float);
+  transition:
+    box-shadow 0.15s,
+    transform 0.1s;
+}
+
+.round[data-tone='accent'] {
+  background: var(--stage-accent);
+  color: var(--on-stage-accent);
+}
+
+.round:hover {
+  box-shadow: 0 10px 24px rgb(20 20 10 / 18%);
+}
+
+.round:active {
+  transform: translateY(1px);
+}
+
+.round:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.round[aria-disabled='true'] {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .round {
+    transition: none;
+  }
+}
+
+/* In dark mode the plain button is a translucent light circle without a lift (canvas DK1). */
+:global([data-mode='dark']) .round[data-tone='plain'] {
+  background: var(--chip);
+  box-shadow: none;
+}
+
+:global([data-mode='dark']) .round[data-tone='plain']:focus-visible {
+  box-shadow: var(--focus-ring);
+}
