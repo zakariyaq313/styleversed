@@ -483,7 +483,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - The engine's preferences, test-first, alongside the design rounds: first a test that the default preferences change nothing; then the lean table and scoped canon, with ranking tests per event; then jacket, colours to avoid, colour approach, look, weather, and a wedding's day or evening.
 - The new screens built, each after its design is approved.
 - Your wardrobe: every outfit your clothes make, and where to wear each.
-- 14b: "Nothing fits", once designed.
+- 14b: "Nothing fits", built to its design (N7, then N2b).
 - 15: theme transitions and dark mode.
 - 16–17: the outfit card and sharing.
 - 18: the Lookbook.
