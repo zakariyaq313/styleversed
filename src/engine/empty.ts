@@ -6,8 +6,11 @@ import {
   type SlotChoice,
 } from './enumerate';
 import { GATES, failedGates } from './gates';
+import { prefsOf, type Prefs } from './prefs';
 import { resolve, type Piece, type PieceIds } from './resolve';
 import { ALL_SLOTS, type EvalContext, type Rule, type SlotRead } from './rules';
+import { rankWhole } from './whole';
+import type { ShopperFamily } from '../data/colors';
 
 /** At most this many combinations are tried for the gate count, spread evenly over the space. */
 export const EMPTY_SAMPLE = 100_000;
@@ -20,6 +23,38 @@ export interface EmptyReason {
   gate: { id: string; ref: string; share: number } | null;
   /** The one choice to loosen that brings back the most outfits, and how many. */
   release: { slot: SlotRead; what: 'colour' | 'piece'; restores: number } | null;
+  /** The one preference to release that brings back the most outfits, and how many. */
+  pref: PrefRelease | null;
+}
+
+export type PrefRelease =
+  { what: 'jacket'; restores: number } | { what: 'avoid'; family: ShopperFamily; restores: number };
+
+/**
+ * Each preference released on its own (the jacket back to either, one avoided family allowed),
+ * sized by `count`; the one that restores the most, the jacket first on a tie. Null when none does.
+ */
+function bestPref(ctx: EvalContext, count: (c: EvalContext) => number): PrefRelease | null {
+  const prefs = prefsOf(ctx);
+  const tries: { prefs: Prefs; as: (restores: number) => PrefRelease }[] = [];
+  if (prefs.jacket !== 'either') {
+    tries.push({
+      prefs: { ...prefs, jacket: 'either' },
+      as: (restores) => ({ what: 'jacket', restores }),
+    });
+  }
+  for (const family of prefs.avoid) {
+    tries.push({
+      prefs: { ...prefs, avoid: prefs.avoid.filter((f) => f !== family) },
+      as: (restores) => ({ what: 'avoid', family, restores }),
+    });
+  }
+  let best: PrefRelease | null = null;
+  for (const t of tries) {
+    const restores = count({ ...ctx, prefs: t.prefs });
+    if (restores > (best?.restores ?? 0)) best = t.as(restores);
+  }
+  return best;
 }
 
 const ids = (p: Piece | null): PieceIds | null => (p ? [p.garment.id, p.color.id] : null);
@@ -129,5 +164,18 @@ export function whyEmpty(
   { sample = EMPTY_SAMPLE }: { sample?: number } = {},
 ): EmptyReason | null {
   if (rankAll(request).size > 0) return null;
-  return { gate: worstGate(request, sample), release: bestRelease(request) };
+  return {
+    gate: worstGate(request, sample),
+    release: bestRelease(request),
+    pref: bestPref(request.ctx, (ctx) => sizeOf(request.chosen, ctx)),
+  };
+}
+
+/**
+ * Why there are no whole outfits: only preferences narrow them (nothing is chosen), so the
+ * preference to release. Null when there are outfits.
+ */
+export function whyEmptyWhole(ctx: EvalContext): EmptyReason | null {
+  if (rankWhole(ctx).size > 0) return null;
+  return { gate: null, release: null, pref: bestPref(ctx, (c) => rankWhole(c).size) };
 }

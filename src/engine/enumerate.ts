@@ -43,6 +43,7 @@ import { resolve } from './resolve';
 import type { OutfitIds, OutfitLevels, Piece, ResolvedOutfit } from './resolve';
 import { ALL_SLOTS, matches } from './rules';
 import type { ClothingPair, EvalContext, PairFold, Read, Scope, SlotRead } from './rules';
+import { prefsOf, suggestable } from './prefs';
 import { SCORE_TERMS, scoreOutfit } from './score';
 import type { Scored } from './score';
 
@@ -428,6 +429,12 @@ export function rankAll(request: RankRequest): RankedList {
     slotCandidates('bottom', chosen.bottom).map((piece) => ({ piece, suitBottom: false })),
     slotCandidates('footwear', chosen.footwear).map((piece) => ({ piece, suitBottom: false })),
   ];
+
+  // Preferences narrow what is suggested (prefs.ts); they never touch a score.
+  const prefs = prefsOf(ctx);
+  ALL_SLOTS.forEach((slot, s) => {
+    cands[s] = (cands[s] ?? []).filter((c) => suggestable(slot, chosen[slot], c.piece, prefs));
+  });
 
   // Per-piece gates drop candidates; per-piece score terms become a score per candidate.
   const pieceGates = GATES.filter((g) => g.perPiece);

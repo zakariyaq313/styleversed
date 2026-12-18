@@ -6,10 +6,11 @@
  */
 import { checkOutfit, type Verdict } from './check';
 import { diversify } from './diversify';
-import { whyEmpty, type EmptyReason } from './empty';
+import { whyEmpty, whyEmptyWhole, type EmptyReason } from './empty';
 import { rankAll, type RankRequest, type RankedList } from './enumerate';
 import { explain, type Explanation } from './explain';
 import { page, type PageQuery } from './page';
+import { prefsOf } from './prefs';
 import { resolve, type OutfitIds, type Piece, type PieceIds, type ResolvedOutfit } from './resolve';
 import type { EvalContext, SlotRead } from './rules';
 import { swapOrder, swaps } from './swaps';
@@ -96,11 +97,13 @@ export function createService(): { handle(message: Message): Reply } {
         const start = performance.now();
         const list = m.ask.path === 'whole' ? rankWhole(m.ask.ctx) : rankAll(m.ask);
         const { ctx } = m.ask;
-        // Your own jacket fixed: every outfit has one, so don't look further for one without.
+        // Your own jacket fixed, or a jacket preference: every outfit has one or none, so don't
+        // look further for the other kind.
         const layer = m.ask.path === 'find' ? m.ask.chosen.layer : undefined;
-        const bare = layer === undefined || layer === 'none';
+        const bare = (layer === undefined || layer === 'none') && prefsOf(ctx).jacket === 'either';
         const picks = diversify(list, ctx, { bare }).map((r) => shown(list, r, ctx));
-        const empty = list.size === 0 && m.ask.path === 'find' ? whyEmpty(m.ask) : null;
+        const empty =
+          list.size > 0 ? null : m.ask.path === 'find' ? whyEmpty(m.ask) : whyEmptyWhole(m.ask.ctx);
         current = { listId: nextListId++, ask: m.ask, list };
         return {
           id: m.id,

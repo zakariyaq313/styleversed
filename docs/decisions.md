@@ -467,3 +467,39 @@ Before the last screens are drawn, the owner settled four questions that decide 
 - **See all is dropped.** The result shows six outfits. Changing any piece reaches every other valid outfit, so nothing valid becomes unreachable.
 - *Why:* fewer things on the main flow (the owner's standing rule on cognitive load), while the engineering showpieces (the derived theme, the sourced rules) stay visible.
 - *Replaces:* §2 item 2's See all with its contrast filter, and §2 item 5's "Style options" under the editor.
+
+**2026-12-18 · D49 How the new UI replaces the old (owner).**
+- **Built alongside, one cutover.** The new screens are built next to the old ones, each with its stories and e2e tests, while the live site keeps the old flow. One final PR switches the app to the new flow and deletes everything the redesign made obsolete: the three steps (`StepShell`, `PathStep`, `EventStep`, `PiecesStep`, `RadioCard`, `ConflictAlert`), the dropdowns (`Combobox`, `GarmentCombobox`), the old result parts (`Alternatives`, `SeeAll`, `ResultEditor`, `PieceRow`), their stories and e2e specs, and the CLAUDE.md sections that describe them.
+- **Foundations first.** Tokens, type and the shared pieces (chip, tile, card, stamp, button) are built from the canvas, with the Storybook foundation pages, before any screen.
+- **The canvas fonts.** Headings move from Fraunces to Bricolage Grotesque (`@fontsource-variable/bricolage-grotesque`, self-hosted); DM Sans stays. Fraunces and IBM Plex Mono are removed at the cutover, since the new design has no italic reasons, ranks or rule tags.
+- *Why:* main always works and the live site never shows half a flow; the deletion is one reviewable step; the build matches the screens the owner approved.
+- *Replaces:* §4's font list (at the cutover) and §1's "build from the v2 and v2.1 pages" (the canvas is the spec from here).
+
+**2026-12-18 · D50 The outfit card's face (owner, canvas OC11).**
+- **The layout:** the card is 1080 × 1512 on a light tint of the outfit's own hue. The left column has a small "StyleVersed" and the link above the name, the name large on two lines, then the event ("For drinks with friends") and a line with what the outfit does and its level ("Easy contrast · Smart casual"). He stands centred in that column, and a "Classic." stamp sits by his shoulder when the outfit holds a classic pair. The right column has one colour block per piece, sized by the area the piece covers, each named with its colour and garment.
+- **The level is a name, not a number:** "Smart casual", not "3 of 5". The card number appears only in the link (`[your domain]/c/2421`), because a bare number means nothing to a visitor.
+- **What's left off the face:** the intensity and the count of classic pairs (§8.5's other stats). Nothing on the card is decoration: the colours, the name and the level all come from the engine.
+- *Why:* the owner wanted the space used well and nothing a visitor wouldn't care about. Of eleven rounds, OC11 kept OC6's balance with the brand on the left.
+- *Replaces:* §8.5's "honest stats" list and its approved design reference (the old *Outfit card* page).
+
+**2026-12-18 · D51 Preferences only narrow (agent, session 13k; for the owner to confirm in review).**
+- **Jacket and colours to avoid remove outfits; they never change a score.** What is left keeps its order and score, and the default preferences give exactly today's ranking. Tests prove both.
+- **A piece you wear is never removed.** A colour you chose stays even if its family is avoided. A jacket you wear, or wearing none, wins over the jacket preference.
+- **Whole outfits are empty only when nothing fits.** If the preferences rule out every classic pair, the most usual top that leaves any outfit seeds the list alone. No combination stage 2 offers (D46) needs it today; it guards the weather and look preferences to come.
+- **"Nothing fits" can name a preference:** the one release (the jacket back to Either, or one family allowed again) that brings back the most outfits.
+- **Colour approach and look are left for their own session.** They lean the ranking rather than filter it, so each needs a weight checked by ranking tests, in `docs/styling-rules.md`.
+- *Why:* a filter that keeps the order can be proven exact against the full ranking, and it keeps the engine's existing guarantees.
+
+**2026-12-18 · D52 No colours of your own (owner).**
+- **"Can't find your colour?" is dropped from the redesign.** For a piece you own, every one of the 50 library colours is already reachable: the usual colours, the less common ones, then "N more" lists the rest (D31), and search finds any colour by its name, a shop's name or an alias (D33). The picker's link reads only "N more".
+- **What it loses is small.** The engine never judged a custom colour on its own: it paired it with the nearest library colour (D32), so the suggestions were the same as picking that colour. A custom colour only changed how it looked on the figure, plus a "rough match" warning for colours far from all 50. Someone with purple chinos now picks the nearest library colour.
+- **The ten shop colours left out (D15, D26)** stay on the Stretch list, to be added with their own research if visitors need them.
+- **Removed at the cutover (D49):** the chooser, `pairColor` and `ROUGH_PAIRING`, the custom `ColorRef`, own colours in links (§10), in the figure and in the theme's property tests, and their stories. Old links with an own colour still open, decoded to the colour it was paired with.
+- *Why:* the owner wanted to see the library first. Fifty researched colours cover real menswear well, and a whole chooser for a different look on the figure isn't worth its weight on the screen. The canvas has the reference board (LIB) and the chooser's rounds (YC1–YC5) for the record.
+- *Replaces:* D30 and D32 (which replaced D30).
+
+**2026-12-18 · D53 Every colour in one list (owner, canvas MC1).**
+- **The picker shows all of a garment's colours in one list that scrolls inside its row:** usual, then less common, then not usual ("Not usual for chinos · yours might be"), each named under its swatch. For chinos that is 7, 21 and 22. Search stays above the list.
+- **No "N more" link.** D31's "Show N more colours" and D52's "N more" become the third group of the same list, so nothing is hidden behind a click.
+- *Why:* the owner compared it with tabs (MC2) and with unnamed dots (MC3). Dots hide the names, which a phone can't hover to read. Between the list and the tabs, the owner chose the list.
+- *Replaces:* the "N more" link of D31 and D52. The colours on offer are unchanged.
