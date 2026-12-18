@@ -473,8 +473,13 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - The real case drawn: a navy T-shirt under a navy structured blazer for the office. The engine's reason is formality, not colour: "The navy T-shirt is too casual for business casual." A T-shirt never fits the office, whatever its colour. The same pair has 4,287 outfits for drinks, and changing the T-shirt brings back 300,275.
   - Two small engine additions follow from the design: which events your pieces still work for, and a washed-colour mode for the figure's unpicked pieces.
 
+**Session 13j (18 Dec): the last screens, listed (D48).**
+- *Owner's calls:* desktop first; phones are designed after the desktop build works. Four questions settled which screens remain (D48): the theme still comes from the outfit, subtly; the Style options move to "How he judges", a calm page of his rules with their sources; See all is dropped, because changing any piece already reaches every outfit.
+- *Designed and approved so far:* stage 1 (S1f, S1d), stage 2 (S2f), the result (R3), changing a piece (R5), Nothing fits (N7, then N2b), and the piece picker (P1).
+
 **Still to come:**
-- "Suggest an outfit" on the canvas: phones, for the result and "Nothing fits".
+- The last desktop screens on the canvas: the landing (E4 revised for D47), the result's "Why this works" and "Any shoes, any colour" opened, the theme from the outfit on the result, Complete my outfit's pieces screen, Check my outfit's pieces and verdict screens, How he judges, Saved, Share and the outfit card, your own colour, and one sheet of small states (loading, toasts, shortcuts).
+- Phones, after the desktop build.
 - The two tools on the canvas: "Complete my outfit" and "Check my outfit" (its verdict screen).
 - The engine's preferences, test-first, alongside the design rounds: first a test that the default preferences change nothing; then the lean table and scoped canon, with ranking tests per event; then jacket, colours to avoid, colour approach, look, weather, and a wedding's day or evening.
 - The new screens built, each after its design is approved.
