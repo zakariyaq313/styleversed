@@ -434,8 +434,22 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Every open decision settled (D42):* weather as four bands plus rain, removing only shorts, linen and the overcoat where they're physically wrong; a small rain penalty for suede and leather soles; weddings ask day or evening and widen to linen; the jacket question stays, colours are "avoid" only, one look; a leather jacket and a roll-neck join v1; the outer slot, age and region wait; no backend in v1; the domain at launch; "Nothing fits" inside the redesign.
 - *Found along the way:* the hard numbers are about work (suits at 3–8%) and home (87% take their shoes off). Everything in between is advice, not measurement, so the leans are labelled Heuristic and held in place by ranking tests.
 
+**Session 13g (17 Dec): redesign research and three concepts.**
+- *Why:* the owner felt the app hadn't lived up to what they wanted, and named the main problem as an unclear purpose. They asked for a rethink of the interface from scratch, keeping the engine, the catalogue, the photo figure and the accessibility bar.
+- *Built:* the report "StyleVersed product and UX direction" (`docs/reports/`, notes in `docs/research_notes/`), covering competitors, what men actually ask, interface patterns and design language. Then a brief and three end-to-end concepts on the redesign canvas, four screens each (entry, building, results, check):
+  - A, "Next best": open on a ranked outfit and its reason; mark what you own, press Next best; mark all four and you get a verdict.
+  - B, "Ask": answer the three questions men ask ("What goes with my…", "What do I wear to…", "Does this go together?").
+  - C, "Dress him": the figure is the interface; put pieces on him and he finishes the outfit or judges it.
+- *What the research found:*
+  - Funded apps sell a stylist or a closet and make you catalogue first. Users call their picks "random". Nobody gives a verdict with the rule behind it and the smallest fix.
+  - Men ask about one item and one place, and want to avoid a mistake.
+  - The engine needs no questions before it can show an outfit, so the three steps hide the product rather than introduce it.
+- *Owner's calls:* interleave the redesign with the engine work (D43); take concept C, "Dress him", forward (D44).
+- *Worth knowing:* every outfit on the canvas is a real render, and every reason, rule note and fix is the engine's own output. The six olive-chino outfits show what D41's leans aim for: today the engine leads with six soft blazers for olive chinos.
+
 **Still to come:**
-- The lean table and scoped canon in the engine, with ranking tests per event; then the new questions; then the two-path design.
+- "Dress him", designed one screen at a time in variants, starting with the entry.
+- The lean table and scoped canon in the engine, with ranking tests per event; then the new questions.
 - 14b: "Nothing fits", once designed.
 - 15: theme transitions and dark mode.
 - 16–17: the outfit card and sharing.

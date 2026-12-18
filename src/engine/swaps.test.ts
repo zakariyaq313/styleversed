@@ -36,13 +36,18 @@ describe('swaps', () => {
     expect(outfits(swaps(req, layered, 'layer')).some((o) => o.layer === null)).toBe(true);
   });
 
-  it("keeps the user's garment in a slot they chose it for, colours free", () => {
-    const chinos: RankRequest = { chosen: { bottom: { garmentId: 'chinos' } }, ctx: smart };
-    const stageC = rankAll(chinos).outfit(0);
-    const options = outfits(swaps(chinos, stageC, 'bottom'));
-    expect(options.length).toBeGreaterThan(1);
-    for (const o of options) expect(o.bottom.garment.id).toBe('chinos');
-  });
+  // Ranks every smart-casual outfit with chinos: about 3 s here, over 5 s on a slow CI runner.
+  it(
+    "keeps the user's garment in a slot they chose it for, colours free",
+    { timeout: 30_000 },
+    () => {
+      const chinos: RankRequest = { chosen: { bottom: { garmentId: 'chinos' } }, ctx: smart };
+      const stageC = rankAll(chinos).outfit(0);
+      const options = outfits(swaps(chinos, stageC, 'bottom'));
+      expect(options.length).toBeGreaterThan(1);
+      for (const o of options) expect(o.bottom.garment.id).toBe('chinos');
+    },
+  );
 
   it('frees the colour of a garment the user chose', () => {
     const navy: RankRequest = {
