@@ -44,8 +44,11 @@ async function open(page: Page, entry: Entry, mode: 'light' | 'dark') {
 
 for (const mode of ['light', 'dark'] as const) {
   test(`every story and docs page passes axe in ${mode} mode`, async ({ page }) => {
-    test.setTimeout(120_000);
-    for (const entry of await entries(page)) {
+    const list = await entries(page);
+    // One test walks every entry, so its budget grows with them: about a second each on CI,
+    // with room to spare. A fixed limit failed once the index passed a hundred entries.
+    test.setTimeout(Math.max(120_000, list.length * 3_000));
+    for (const entry of list) {
       await test.step(entry.id, async () => {
         const phone = entry.tags?.includes('phone') ?? false;
         await page.setViewportSize(

@@ -36,6 +36,21 @@
   /* Focus ring: near-white and near-black in the outfit hue; the one nearer the surface inside */
   --focus-inner: oklch(0.99 0.005 258.4);
   --focus-outer: oklch(0.16 0.01 260);
+
+  /* The redesign (D54), beside the roles above until the cutover (D49) */
+  --stage: oklch(0.905 0 260); /* the figure's stage: the outfit card's tint */
+  --ink: oklch(0.209 0.004 264.5); /* fixed #17181A: 15:1 or more on every page tint */
+  --ink-muted: oklch(0.452 0.013 118.3); /* fixed #55574F */
+  --stage-accent: oklch(0.589 0 0); /* the outfit's most chromatic colour, 3.1:1 on the stage */
+  --on-stage-accent: oklch(0.15 0.01 260);
+
+  /* The redesign's fixed colours (D54, FD2) */
+  --line: #eceae3; /* between rows */
+  --chip: rgb(255 255 255 / 70%); /* quiet buttons, chips */
+  --note: #f6f5f0; /* tells, switches */
+  --stamp: #f2e7cc;
+  --on-stamp: #5e430f;
+  --veil: rgb(23 24 26 / 42%); /* behind a dialog */
 }
 
 [data-mode='dark'] {
@@ -58,6 +73,19 @@
 
   --focus-inner: oklch(0.16 0.01 260);
   --focus-outer: oklch(0.99 0.005 258.4);
+
+  --stage: oklch(0.255 0 260); /* a step above the page */
+  --ink: oklch(0.973 0.007 97.4); /* fixed #F7F6F1 */
+  --ink-muted: oklch(0.716 0.011 112.5); /* fixed #A3A49C */
+  --stage-accent: oklch(0.62 0 0);
+  --on-stage-accent: oklch(0.15 0.01 260);
+
+  --line: rgb(255 255 255 / 9%);
+  --chip: rgb(255 255 255 / 8%);
+  --note: rgb(255 255 255 / 6%);
+  --stamp: #f2e7cc; /* the stamp keeps its colours in both modes */
+  --on-stamp: #5e430f;
+  --veil: rgb(0 0 0 / 55%);
 }
 
 :root {
@@ -104,6 +132,47 @@
 
   /* The focus ring: two 2 px rings (SC 2.4.7, 2.4.11) */
   --focus-ring: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer);
+
+  /*
+   * The redesign's foundations (D54, canvas FD1 and FD5), beside the tokens above until the
+   * cutover (D49). Display is Bricolage Grotesque at 800; everything else DM Sans.
+   */
+  --font-heading: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --type-d1: 800 56px/0.95 var(--font-heading); /* pages, the outfit's name */
+  --type-d2: 800 34px/1 var(--font-heading); /* sheet titles, the stamp */
+  --type-d3: 800 26px/1 var(--font-heading); /* the name in the header */
+  --type-lead: 400 18px/1.45 var(--font-ui); /* the reason under the name */
+  --type-body: 400 16px/1.4 var(--font-ui); /* piece names (at 600), main buttons */
+  --type-interface: 600 15px/1.3 var(--font-ui); /* links, chips, nav, lists */
+  --type-small: 400 14px/1.45 var(--font-ui); /* tells, notes, search */
+  --type-meta: 600 13px/1.3 var(--font-ui); /* what a row is */
+  --type-caps: 600 12px/1.2 var(--font-ui); /* group names, in capitals */
+  --type-fine: 400 12px/1.15 var(--font-ui); /* swatch names */
+  --tracking-d1: -0.03em;
+  --tracking-d3: -0.02em;
+  --tracking-group: 0.04em; /* group names in capitals */
+
+  --corner-pill: 999px; /* buttons, chips, search */
+  --corner-stage: 32px; /* the figure's panel */
+  --corner-dialog: 28px;
+  --corner-card: 24px;
+  --corner-stamp: 18px;
+  --corner-toast: 16px;
+  --corner-note: 12px; /* tells; focus around a colour tile */
+  --corner-key: 7px;
+
+  --lift-float: 0 6px 18px rgb(20 20 10 / 12%); /* round buttons, tags on him */
+  --lift-toast: 0 14px 40px rgb(0 0 0 / 25%);
+  --lift-dialog: 0 30px 80px rgb(0 0 0 / 25%);
+
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px; /* page margins */
 }
 
 @media (width < 768px) {

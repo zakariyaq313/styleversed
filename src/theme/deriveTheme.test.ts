@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from '../color/contrast';
 import type { Oklch } from '../color/convert';
-import { parseOklch } from '../color/css';
+import { hexToOklch, parseOklch } from '../color/css';
 import { deltaEOK } from '../color/gamut';
 import { COLOR_BY_ID, COLORS } from '../data/colors';
 import { ROLES } from './roles';
@@ -116,6 +116,51 @@ describe('deriveTheme', () => {
     expect(deriveTheme(outfit, 'light').tokens.panel[0]).toBeCloseTo(0.255, 3);
     expect(deriveTheme(outfit, 'dark').tokens.panel[0]).toBeCloseTo(0.915, 3);
     expect(deriveTheme(outfit, 'dark').tokens.panel[1]).toBeLessThanOrEqual(0.012);
+  });
+
+  describe('the redesign (D54)', () => {
+    it('puts the stage at the card’s tint in light mode and a step above the page in dark', () => {
+      for (const mode of ['light', 'dark'] as const) {
+        const t = deriveTheme(outfit, mode);
+        expect(t.tokens.stage[0]).toBe(mode === 'light' ? 0.905 : 0.255);
+        expect(t.tokens.stage[1]).toBeCloseTo(Math.min(0.012, 4 * t.tokens.surface[1]), 3);
+        expect(t.tokens.stage[2]).toBeCloseTo(t.hue, 0);
+      }
+    });
+
+    it('gives a grey outfit a grey stage', () => {
+      const grey: ThemeItem[] = [{ slot: 'top', color: colour('mid-grey') }];
+      // Far below a just-noticeable difference (about 0.02): the eye reads it as grey.
+      expect(deriveTheme(grey, 'light').tokens.stage[1]).toBeLessThanOrEqual(0.005);
+    });
+
+    it('fixes the ink and the muted text for each mode, whatever the outfit', () => {
+      const near = (t: Oklch, code: string) => deltaEOK(t, hexToOklch(code) ?? [0, 0, 0]) < 0.002;
+      for (const items of [outfit, [{ slot: 'top' as const, color: colour('coral') }]]) {
+        const light = deriveTheme(items, 'light').tokens;
+        const dark = deriveTheme(items, 'dark').tokens;
+        expect(near(light.ink, '#17181A') && near(light['ink-muted'], '#55574F')).toBe(true);
+        expect(near(dark.ink, '#F7F6F1') && near(dark['ink-muted'], '#A3A49C')).toBe(true);
+      }
+    });
+
+    it('solves the stage accent against the stage, not the page', () => {
+      // Light blue is the outfit's most chromatic colour here, and too light for the pale stage.
+      const pale: ThemeItem[] = [
+        { slot: 'top', color: colour('light-blue') },
+        { slot: 'bottom', color: colour('stone') },
+      ];
+      for (const mode of ['light', 'dark'] as const) {
+        const t = deriveTheme(pale, mode).tokens;
+        expect(contrastRatio(t['stage-accent'], t.stage)).toBeGreaterThanOrEqual(3);
+        expect(contrastRatio(t['on-stage-accent'], t['stage-accent'])).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
+    it('keeps the most chromatic colour on the stage when it already stands out', () => {
+      const t = deriveTheme(outfit, 'light');
+      expect(deltaEOK(t.tokens['stage-accent'], colour('navy'))).toBeLessThan(0.002);
+    });
   });
 
   it('keeps the most chromatic colour as the accent when it already reaches 3.1:1', () => {

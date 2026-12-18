@@ -79,6 +79,8 @@ There is no brand colour. Every colour on the page is worked out from what is be
 
 Before any piece is chosen, the theme comes from a neutral grey; that result is exactly what `tokens.css` ships, and a test keeps the two in step.
 
+**The redesign's colours (D54).** The new screens use fewer solved colours. The page, the card, the stage and the accent still come from the outfit. The stage is now the outfit card's tint in light mode and a step lighter than the page in dark mode, and he is drawn on it in each mode. Text is two fixed colours per mode (near-black and grey, or off-white and grey), because those already clear their contrast floors on every page tint; the invariant suite checks that for every outfit. The accent is solved against the stage, since that is the only place it appears. These roles sit beside the old ones until the cutover.
+
 **The contrast invariant** is the guarantee behind it: whatever the outfit, in both modes, text reaches 4.5:1 and controls and garment blocks 3:1 on whatever they sit on. It is tested over every library colour alone, every pair of library colours, the golden outfits, random whole outfits, and random colours of the visitor's own (since "Can't find your colour?" accepts any colour). Testing it that way found one real gap: see the session 10 log.
 
 ## 5. The engine
@@ -500,8 +502,19 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - With no jacket and the neutrals avoided, whole outfits could come out empty while outfits still fit, because every classic pair needs a neutral. A fallback seed fixes it. None of the 576 combinations stage 2 actually offers (D46's five colour groups × jacket × event) ever needs it; it guards the weather and look preferences to come.
   - A few mid-tone block colours reach 4.5:1 with neither the card's ink nor its paper, only with pure black or white. A deliberately broken build proved the test catches it.
 
+**Session 13l (19 Dec): the foundations.**
+- *Designed and approved:* the foundations (canvas FD1–FD5: type, colour, controls in every state, the shared pieces, shape) and dark mode (DK1). They gather what the approved screens already use (D54).
+- *Owner's calls:* dark mode keeps a stage, a step lighter than the page, with him drawn on it (DK1 over a pale stage or none). Text stays two fixed colours instead of being tinted per outfit; half sizes on the boards round to the nearest step.
+- *Built, test-first:*
+  - The new colour roles in `deriveTheme`: the stage, the fixed ink and muted text, and the accent on the stage. The tests were written first and failed; the invariant suite then checked every new role over the whole outfit space.
+  - The type scale, corners, lifts, space and fixed colours in `tokens.css`, pinned by a test to what the owner approved.
+  - Bricolage Grotesque, self-hosted, and a Storybook page, Foundations/Redesign (D54), which passes axe in both modes.
+- *Found along the way:*
+  - The dark render needed the app's own compositor: the photo's floor shadow is painted onto the stage, so a figure cut from a light board would carry a pale halo on a dark one.
+  - A React gotcha: setting a font shorthand from a variable next to an unset `fontWeight` empties the weight, so Bricolage drew at 400 instead of 800. Only set a longhand when it has a value.
+
 **Still to come:**
-- The foundations on the canvas: type (Bricolage), colour roles and components, before the build. Every desktop screen is now designed.
+- The shared pieces from FD3 and FD4 (buttons, chip, colour tile, piece row, stamp, toast and the rest), each with its stories and axe, then the screens.
 - Phones, after the desktop build.
 - The engine's preferences, test-first: jacket and colours to avoid are done (13k); next the lean table and scoped canon, with ranking tests per event; then colour approach, look, weather, and a wedding's day or evening.
 - The new screens built, each after its design is approved.

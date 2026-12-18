@@ -83,6 +83,40 @@ export const ROLES: readonly Role[] = [
       'Whichever of surface, text, near-white and near-black contrasts most with the accent; pure white or black if none reaches 4.5:1.',
     against: { tokens: ['accent'], target: 4.5, floor: 4.5 },
   },
+  // The redesign's roles (D54); the old ones above go at the cutover (D49).
+  {
+    token: 'stage',
+    use: 'The figure’s stage in the redesign.',
+    derivation:
+      'L 0.905 light (the outfit card’s tint), 0.255 dark (a step above the page); C = min(0.012, 4 × surface C) at the outfit hue.',
+  },
+  {
+    token: 'ink',
+    use: 'Text, main buttons, toasts in the redesign.',
+    derivation:
+      'Fixed: #17181A light, #F7F6F1 dark. Not solved: it clears its floor on every ground.',
+    against: { tokens: ['surface', 'surface-raised', 'stage'], target: 7.1, floor: 4.5 },
+  },
+  {
+    token: 'ink-muted',
+    use: 'Meta lines and labels in the redesign.',
+    derivation: 'Fixed: #55574F light, #A3A49C dark.',
+    against: { tokens: ['surface', 'surface-raised', 'stage'], target: 4.7, floor: 4.5 },
+  },
+  {
+    token: 'stage-accent',
+    use: 'The next-outfit arrow and the current dot, on the stage.',
+    derivation:
+      'The outfit’s most chromatic colour, kept if it reaches 3.1:1 on the stage, else moved in L until it does.',
+    against: { tokens: ['stage'], target: 3.1, floor: 3 },
+  },
+  {
+    token: 'on-stage-accent',
+    use: 'The icon on the stage accent.',
+    derivation:
+      'The near-white or near-black that contrasts more; pure white or black below 4.5:1.',
+    against: { tokens: ['stage-accent'], target: 4.5, floor: 4.5 },
+  },
 ];
 
 /**

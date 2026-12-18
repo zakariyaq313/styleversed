@@ -503,3 +503,13 @@ Before the last screens are drawn, the owner settled four questions that decide 
 - **No "N more" link.** D31's "Show N more colours" and D52's "N more" become the third group of the same list, so nothing is hidden behind a click.
 - *Why:* the owner compared it with tabs (MC2) and with unnamed dots (MC3). Dots hide the names, which a phone can't hover to read. Between the list and the tabs, the owner chose the list.
 - *Replaces:* the "N more" link of D31 and D52. The colours on offer are unchanged.
+
+**2026-12-19 · D54 The foundations and dark mode (owner, canvas FD1–FD5 and DK1).**
+- **Type (FD1).** Bricolage Grotesque at 800 for display: 56, 34 and 26 px. DM Sans at 400, 500 and 600 for everything else: lead 18, body 16, interface 15, small 14, meta 13, label 12 (capitals, spaced) and fine 12. The boards' half sizes (14.5, 13.5, 11.5) round to the nearest step. The outfit card keeps its own sizes (D50).
+- **Colour (FD2).** Four roles come from the outfit: the page, the card (raised), the stage and the accent. Everything else is fixed: ink #17181A, muted #55574F, line #ECEAE3, chip (white at 70%), note #F6F5F0, and the stamp (#F2E7CC with #5E430F). Text is no longer solved per outfit: ink reaches 15:1 and muted 6.3:1 on every page tint.
+- **The stage** is the card's tint (D50): `oklch(0.905, min(0.012, 4 × surface C), hue)` in light mode. The accent is used only for the next-outfit arrow and the current dot, so it must reach 3:1 on the stage as well as the page.
+- **Controls and pieces (FD3, FD4).** Every control has default, hover, pressed or on, keyboard focus and unavailable states. Focus is two 2 px rings, white inside and near-black outside, and goes around a colour's whole tile, so it never looks like the selection ring. The shared pieces: piece rows, the tell, the summary line, the saved card, steps, the stamp, the toast, the name tooltip and keys.
+- **Shape (FD5).** Corners 999 (pills), 32 (stage), 24 (cards; dialogs 28), 18 (stamp; toasts 16), 12 (notes), 7 (keys). Four elevations: flat, float, toast and dialog. Space on a 4 px grid; page margins 48 px.
+- **Dark mode (DK1).** The page and card keep §8.2's dark lightness (0.20, raised 0.25). The stage is a step lighter than the page, `oklch(0.255, same C, hue)`, and he is composed on it. Ink becomes paper #F7F6F1 and muted #A3A49C. The card stays light in both modes.
+- *Why:* the foundations gather what the approved screens already use, so the build matches them. The owner chose the dark stage over a pale one (DK2) and none (DK3).
+- *Replaces, at the cutover (D49):* §8.2's figure panel (dark on a light page, pale on a dark one) and its solved text colours, and §4's font list. Until then the new tokens sit beside the old ones.

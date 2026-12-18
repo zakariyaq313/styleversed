@@ -4,6 +4,7 @@ declare const styles: {
   readonly colour: string;
   readonly colourMeta: string;
   readonly colourName: string;
+  readonly corner: string;
   readonly count: string;
   readonly demoFilled: string;
   readonly demoPill: string;
@@ -12,6 +13,7 @@ declare const styles: {
   readonly familyName: string;
   readonly focusRow: string;
   readonly library: string;
+  readonly lift: string;
   readonly modeCell: string;
   readonly modeName: string;
   readonly modePanel: string;
@@ -19,6 +21,11 @@ declare const styles: {
   readonly modes: string;
   readonly ringOn: string;
   readonly roleCell: string;
+  readonly shape: string;
+  readonly shapeItem: string;
+  readonly shapeRow: string;
+  readonly shapeTitle: string;
+  readonly space: string;
   readonly swatch: string;
   readonly swatches: string;
   readonly table: string;
