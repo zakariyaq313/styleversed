@@ -480,7 +480,6 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 **Still to come:**
 - The last desktop screens on the canvas: the landing (E4 revised for D47), the result's "Why this works" and "Any shoes, any colour" opened, the theme from the outfit on the result, Complete my outfit's pieces screen, Check my outfit's pieces and verdict screens, How he judges, Saved, Share and the outfit card, your own colour, and one sheet of small states (loading, toasts, shortcuts).
 - Phones, after the desktop build.
-- The two tools on the canvas: "Complete my outfit" and "Check my outfit" (its verdict screen).
 - The engine's preferences, test-first, alongside the design rounds: first a test that the default preferences change nothing; then the lean table and scoped canon, with ranking tests per event; then jacket, colours to avoid, colour approach, look, weather, and a wedding's day or evening.
 - The new screens built, each after its design is approved.
 - Your wardrobe: every outfit your clothes make, and where to wear each.
