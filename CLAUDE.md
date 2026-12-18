@@ -2,7 +2,7 @@
 
 An outfit colour-matching studio for Western menswear. **It suggests an outfit** (D45–D47): you say where you're going and, optionally, how you'd like it (jacket, weather, look, colour, colours to avoid), and it ranks every outfit that fits using researched menswear conventions (not colour-wheel maths): the best one, varied alternatives, and any piece changeable, each explained in plain English. Two tools sit beside it: **Complete my outfit** (some pieces you have; it fills in the rest) and **Check my outfit** (everything you have on; a verdict, the rule behind each point, and the smallest fix). Any outfit can be shared as a link or downloaded as a collectible **outfit card**. A later feature works out every outfit your own wardrobe makes.
 
-> **Being redesigned (D44–D47).** Sections 2.1–2.4, 8.4 and 10 still describe the current build (three steps; find, whole outfit and check). They are rewritten screen by screen as the owner approves the new designs.
+> **Being redesigned (D44–D48).** Sections 2.1–2.5, 8.4 and 10 still describe the current build (three steps; find, whole outfit and check; See all; Style options in the editor). They are rewritten screen by screen as the owner approves the new designs. D48: the theme still comes from the outfit, the Style options move to "How he judges", and See all is dropped.
 
 It is a flagship portfolio project. It must (1) make sense to a non-technical visitor within 15 seconds, and (2) show staff engineers serious frontend architecture, colour science, CSS craft, design systems and accessibility. The owner builds it with an AI coding agent (you) at about 2 hours a day.
 
