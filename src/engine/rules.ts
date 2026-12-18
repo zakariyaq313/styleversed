@@ -4,6 +4,7 @@
 import { lowerName } from '../data/wording';
 import { GARMENTS, coveredSlots } from '../data/garments';
 import type { Occasion } from '../data/occasions';
+import type { Prefs } from './prefs';
 import type { Piece, ResolvedOutfit } from './resolve';
 
 export type School = 'consensus' | 'one-school' | 'heuristic';
@@ -23,6 +24,8 @@ export interface EvalContext {
   occasion: Occasion;
   /** Omitted means DEFAULT_STYLE_OPTIONS. */
   options?: StyleOptions;
+  /** The visitor's preferences (prefs.ts). Omitted means DEFAULT_PREFS. */
+  prefs?: Prefs;
 }
 
 export interface RuleResult {

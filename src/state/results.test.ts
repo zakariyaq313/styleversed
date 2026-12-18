@@ -387,11 +387,15 @@ describe('swap lists', () => {
 describe('an empty result', () => {
   it('names the one choice to loosen and what it brings back', () => {
     expect(
-      emptyText({ gate: null, release: { slot: 'footwear', what: 'colour', restores: 1234 } }),
+      emptyText({
+        gate: null,
+        release: { slot: 'footwear', what: 'colour', restores: 1234 },
+        pref: null,
+      }),
     ).toBe('Leave your shoes’ colour open and 1,234 outfits fit.');
-    expect(emptyText({ gate: null, release: { slot: 'top', what: 'piece', restores: 8 } })).toBe(
-      'Leave out your top and 8 outfits fit.',
-    );
+    expect(
+      emptyText({ gate: null, release: { slot: 'top', what: 'piece', restores: 8 }, pref: null }),
+    ).toBe('Leave out your top and 8 outfits fit.');
     expect(emptyText(null)).toBe('Try a different piece, or a different event.');
   });
 });

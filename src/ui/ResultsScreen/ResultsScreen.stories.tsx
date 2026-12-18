@@ -14,7 +14,11 @@ const emptyEngine: EngineClient = {
       listId: 1,
       size: 0,
       picks: [],
-      empty: { gate: null, release: { slot: 'footwear', what: 'colour', restores: 1284 } },
+      empty: {
+        gate: null,
+        release: { slot: 'footwear', what: 'colour', restores: 1284 },
+        pref: null,
+      },
       ms: 0,
     }),
 };

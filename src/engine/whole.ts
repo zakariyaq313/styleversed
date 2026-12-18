@@ -11,13 +11,14 @@ import { OCCASIONS } from '../data/occasions';
 import { rankAll, slotCandidates, type RankedList, type SlotChoice } from './enumerate';
 import { GATES } from './gates';
 import { pieceRange, rangeGap, type ContrastBand } from './metrics';
+import { prefsOf, suggestable } from './prefs';
 import { compareRanked } from './rank';
 import type { Piece, ResolvedOutfit } from './resolve';
 import { ALL_SLOTS, matches, optionsOf, type EvalContext, type SlotRead } from './rules';
 import { CANON, type CanonPair, type Scored } from './score';
 
 export interface Seed {
-  /** The canon pairs it seeds (two pairs can pick the same pieces). */
+  /** The canon pairs it seeds (two pairs can pick the same pieces); none for the fallback seed. */
   pairIds: string[];
   chosen: Partial<Record<SlotRead, SlotChoice>>;
 }
@@ -27,10 +28,16 @@ const COLOR_ORDER = new Map(COLORS.map((c, i) => [c.id as string, i]));
 const OUTSIDE = GATES.find((g) => g.id === 'outside-event');
 const isSuit = (p: Piece | null): boolean => !!p && coveredSlots(p.garment).includes('bottom');
 
-/** The pieces a free slot may hold at the event (rankAll's own per-piece filter). */
+/**
+ * The pieces a free slot may hold at the event and with the preferences (rankAll's own filters).
+ * A seed's pieces are pinned, so they must be suggestable here: pinned, rankAll keeps them.
+ */
 function fitting(slot: SlotRead, ctx: EvalContext): Piece[] {
+  const prefs = prefsOf(ctx);
   return slotCandidates(slot, undefined).filter(
-    (p) => !OUTSIDE?.perPiece || OUTSIDE.perPiece.value(p, ctx) === 0,
+    (p) =>
+      (!OUTSIDE?.perPiece || OUTSIDE.perPiece.value(p, ctx) === 0) &&
+      suggestable(slot, undefined, p, prefs),
   );
 }
 
@@ -104,7 +111,14 @@ const cache = new Map<string, { seed: Seed; list: RankedList }[]>();
 
 function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
   const options = optionsOf(ctx);
-  const key = `${ctx.occasion}|${options.shoeSchool}|${String(options.temperatureMatched)}`;
+  const prefs = prefsOf(ctx);
+  const key = [
+    ctx.occasion,
+    options.shoeSchool,
+    String(options.temperatureMatched),
+    prefs.jacket,
+    [...prefs.avoid].sort().join(','),
+  ].join('|');
   const hit = cache.get(key);
   if (hit) return hit;
   const target = OCCASIONS[ctx.occasion].target;
@@ -169,6 +183,26 @@ function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
       const list = rankAll({ chosen, ctx });
       if (holdsNearTop(list, pair, ctx)) {
         out.push({ seed: { pairIds: [pair.id], chosen }, list });
+        break;
+      }
+    }
+  }
+  // Strong preferences can rule out every canon pair (no neutrals, no jacket) while outfits still
+  // fit. Then the most usual top that leaves any outfit seeds the list alone, so the list is
+  // empty only when nothing fits.
+  if (!out.length) {
+    const tops = [...cands.top].sort((x, y) => {
+      const kx = usual(x, target);
+      const ky = usual(y, target);
+      return kx[0] - ky[0] || kx[1] - ky[1] || kx[2] - ky[2];
+    });
+    for (const top of tops) {
+      const chosen: Seed['chosen'] = {
+        top: { garmentId: top.garment.id, colorId: top.color.id as ColorId },
+      };
+      const list = rankAll({ chosen, ctx });
+      if (list.size > 0) {
+        out.push({ seed: { pairIds: [], chosen }, list });
         break;
       }
     }
