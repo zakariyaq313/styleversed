@@ -423,3 +423,38 @@ Of the three concepts on the redesign canvas, the owner chose C: the photo figur
 - *Why:* the most direct answer to "unclear purpose": an undressed figure with four places to tap needs no instructions.
 - *Carried with it:* the brief's principles (every answer carries its reason; steer, never roll dice; name everything), and the accessibility bar: every spot on the figure has an equivalent in a plain list, reachable by keyboard and screen reader.
 
+
+**2026-12-18 · D45 One path: "Suggest an outfit" (owner).**
+The three paths (find what goes, whole outfit, check) become one: suggest an outfit. Every path ended the same way, with the engine ranking outfits, so splitting them only made the visitor choose a mode first. The owner also found the "Dress him" editor's per-piece states ("his" and "yours", "I own these" and "He picks") confusing. So inputs are now always the visitor's and outputs always the app's, and no piece has a toggle.
+- **Landing:** E4 from the redesign canvas. A dressed figure shows the engine's real pick for an example event, with its reason. Its main button, "Suggest an outfit", starts the flow. A quieter "Check what I'm wearing" link opens the same flow with "Wearing" open.
+- **Two stages before the first outfit:**
+  1. "Where are you going?" (required, one tap). The twelve events plus "No particular event". Wedding guest adds "Day or evening?", default "Not sure".
+  2. "Anything else?" One optional page whose defaults change nothing, with "Suggest an outfit" always in reach. The rows are: wearing something already (at most one piece per slot), jacket (Either, Jacket, No jacket), weather (four bands plus rain), look (D41's six, or No preference), colour approach (D41's four, or No preference), and colours to avoid (the eight families, default None).
+- **Check is no longer a path.** With all four pieces worn there is nothing left to suggest, so the result is a verdict, the reasons for and against, and the smallest fix. "What goes with my ___" is one worn piece.
+- **The result:** the figure, the strategy name, the reason, and "Why this works" one level down. A summary line ("For drinks · Rugged · no greens · Change") returns to stage 2 with every answer kept. Each piece has a tab. A worn piece reads "You're wearing this" and offers Change; any other piece shows the ranked list for its slot, with "Put on". The six alternatives and See all stay reachable. "Nothing fits" names the choice whose release brings back the most outfits.
+- **Carried from the editor rounds (canvas, 17 Dec):** garments as wrapping chips with one line under them for the chosen garment's plain name, precise term and tell; colours as compact rows (usual, then less common), with search; a tab per piece.
+- **Not asked, on purpose:** likes (look and colour cover them, D42), age and region (D42), and preferred garment kinds (look steers them).
+- **Second feature, later: your wardrobe.** Add what you own and see every outfit it makes that works, ranked, with the events each suits and the reason each other combination is left out. On a twelve-piece example wardrobe, 48 of 90 combinations pass every rule at one or more events. It includes "the one piece that would add the most outfits" if a benchmark shows it is cheap, as information only, never with a shop link; otherwise that waits in Stretch.
+- *Replaces:* D42's two-path flow and the three-step start (§2.1), and D44's interaction (putting pieces on an undressed figure). D44's look and principles stay: the figure is the hero, every answer carries its reason, everything is named.
+- *Why:* "Suggest me an outfit" is one sentence anyone understands. The research (`docs/reports/StyleVersed product and UX direction.md`) found that people want an answer before they invest effort, and the D42 defaults already make every preference optional.
+
+**2026-12-18 · D46 Fewer, plainer choices before the outfit (owner).**
+The owner asked for less to read and decide on every screen ("hot is hot, cold is cold"). Stage 2 of "Suggest an outfit" (D45) is now "How do you like it?", six one-line rows, each with its default selected:
+- **Already wearing:** Add a piece.
+- **Jacket:** Either, Jacket, No jacket.
+- **Weather:** Any, Hot, Mild, Cold, Rainy. One choice, no temperature ranges on screen, and no separate rain switch. For the engine, D42's four bands become three: Hot is 24 °C and up (the overcoat drops out), Mild is 16–23 °C, and Cold is under 16 °C (shorts and linen trousers drop out, covering D42's Cool and Cold). Rainy keeps D42's small penalty for suede and leather soles, with no temperature.
+- **Look:** Any, Classic, Smart-casual, Rugged, Minimal, Relaxed. Preppy merges into Classic, the merge the events report said loses least.
+- **Colour:** Any, Neutrals, Earthy, A pop of colour. "One colour family" (tonal) is dropped as a choice; tonal outfits still rank on their own merit.
+- **Avoid:** None, or any of Browns, Greens, Reds and pinks, Yellows, Purples. Whites, greys and blues are not offered: avoiding them would strip out the basics (white shirts, grey trousers, navy) and leave almost nothing to suggest.
+- **No help lines under the rows, and "Any" for every default.** The steps read "1 Where · 2 How". Back is an icon beside the title.
+- *Replaces:* D41's six looks and four colour approaches, and D42's weather bands, rain toggle and eight avoid families. Each new choice maps onto the research's rules as described above.
+
+**2026-12-18 · D47 One main path and two tools (owner).**
+D45 folded every job into one path, with your own pieces added on stage 2. On the canvas the owner found that row wrong for the main flow, and chose a clear hierarchy instead:
+- **Suggest an outfit (the main path):** Where, then How (D46's rows without "Already wearing"), then his outfit. It takes none of the visitor's pieces: only the event and their preferences.
+- **Complete my outfit (a tool):** the pieces you have (one to three, through the piece picker drawn as P1: piece, then garment chips with the tell line, then colour), then Where, then How; he fills in the rest around them. The wardrobe reuses this picker.
+- **Check my outfit (a tool):** everything you have on, then Where; the verdict, the reasons for and against, and the smallest fix. "Check", not "Rate": it gives a verdict, not a score ("nothing to score you").
+- **Changing a piece on the result:** what you touch changes and nothing else moves. Tapping a piece shows his best options for it first, then any garment and colour; the chosen piece goes on and the reason and verdict update. "Build around this" rebuilds the rest on purpose, through Complete.
+- **Your wardrobe** stays a separate, later feature (D45).
+- *Why:* most visitors get an outfit without choosing a mode, and those who want a tool choose one named by what it takes and gives. The engine already has all three: whole outfit, find, and check.
+- *Replaces:* D45's "check is no longer a path" and the "Wearing something already?" row on stage 2.
