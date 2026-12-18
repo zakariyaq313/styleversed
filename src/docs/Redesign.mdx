@@ -1,0 +1,31 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { RedesignShape, RedesignTypeScale } from './blocks/Redesign.tsx';
+
+<Meta title="Foundations/Redesign (D54)" />
+
+# The redesign’s foundations
+
+The type, shape and colour roles the approved screens use (canvas FD1–FD5, D54). They sit beside the
+first design’s tokens until the cutover (D49), when the older ones go.
+
+**Colour.** Four roles come from the outfit: the page (`--surface`), the card (`--surface-raised`),
+the stage (`--stage`) and the accent on the stage (`--stage-accent`). Their derivations are under
+Token roles. Everything else is fixed: ink and muted text, the line between rows, the chip, the
+note, the stamp and the veil behind a dialog. Ink and muted text are not solved per outfit: they
+clear their floors on every page tint, and the contrast invariant checks that for every outfit.
+
+## Type
+
+Bricolage Grotesque at 800 for display; DM Sans at 400, 500 and 600 for everything else.
+
+{/* Unstyled: Storybook's docs styles would override the theme colours. */}
+
+<Unstyled>
+  <RedesignTypeScale />
+</Unstyled>
+
+## Shape
+
+<Unstyled>
+  <RedesignShape />
+</Unstyled>

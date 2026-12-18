@@ -8,6 +8,7 @@
  */
 import { contrastRatio } from '../color/contrast';
 import type { Oklch } from '../color/convert';
+import { hexToOklch } from '../color/css';
 import { SLOTS } from '../data/garments';
 import type { ResolvedOutfit } from '../engine/resolve';
 import type { SlotRead } from '../engine/rules';
@@ -46,6 +47,12 @@ export interface ThemeTokens {
   'on-accent': Oklch;
   'focus-inner': Oklch;
   'focus-outer': Oklch;
+  /** The redesign's roles (D54), beside the old ones until the cutover (D49). */
+  stage: Oklch;
+  ink: Oklch;
+  'ink-muted': Oklch;
+  'stage-accent': Oklch;
+  'on-stage-accent': Oklch;
 }
 
 /** The outline a block needs to stand out on a ground, or null when it reaches 3:1 already. */
@@ -68,9 +75,20 @@ export interface Theme {
 
 /** Each mode's page lightness, the band it may be nudged within, and the raise of cards. */
 const PAGE = {
-  light: { l: 0.95, band: [0.92, 0.97], raise: 0.035, panel: 0.255 },
-  dark: { l: 0.2, band: [0.17, 0.24], raise: 0.05, panel: 0.915 },
+  light: { l: 0.95, band: [0.92, 0.97], raise: 0.035, panel: 0.255, stage: 0.905 },
+  dark: { l: 0.2, band: [0.17, 0.24], raise: 0.05, panel: 0.915, stage: 0.255 },
 } as const;
+
+/** The redesign's fixed text colours (D54): they reach their floors on every page tint, so no solving. */
+const INK = {
+  light: { ink: '#17181A', muted: '#55574F' },
+  dark: { ink: '#F7F6F1', muted: '#A3A49C' },
+} as const;
+const fixed = (code: string): Oklch => {
+  const c = hexToOklch(code);
+  if (!c) throw new Error(`Not a colour code: ${code}`);
+  return token(c);
+};
 
 /** The design's contrast aims; the WCAG floors they sit above are in roles.ts. */
 const AIM = { text: 7.1, muted: 4.7, control: 3.1, accentText: 4.6 } as const;
@@ -176,6 +194,14 @@ export function deriveTheme(items: readonly ThemeItem[], mode: ColorMode): Theme
   if (grounds.some((g) => contrastRatio(accent, g) < AIM.control)) {
     accent = solveOn(source[1], source[2], grounds, AIM.control, away);
   }
+  // The redesign's stage is the outfit card's tint (D50, D54); its accent sits only on the stage.
+  const stage = token([page.stage, Math.min(0.012, 4 * surface[1]), hue]);
+  const stageAway = light ? 'darker' : 'lighter';
+  let stageAccent = token(source);
+  if (contrastRatio(stageAccent, stage) < AIM.control) {
+    stageAccent = solveOn(source[1], source[2], [stage], AIM.control, stageAway);
+  }
+
   const ringLight = token([...FOCUS_TONES.light, hue]);
   const ringDark = token([...FOCUS_TONES.dark, hue]);
   const onAccent = mostContrast(accent, [
@@ -215,6 +241,11 @@ export function deriveTheme(items: readonly ThemeItem[], mode: ColorMode): Theme
       'on-accent': onAccent,
       'focus-inner': focusInner,
       'focus-outer': focusOuter,
+      stage,
+      ink: fixed(INK[mode].ink),
+      'ink-muted': fixed(INK[mode].muted),
+      'stage-accent': stageAccent,
+      'on-stage-accent': mostContrast(stageAccent, [ringLight, token([...ON_ACCENT_DARK, hue])]),
     },
     outlines,
   };

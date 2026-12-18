@@ -188,3 +188,57 @@
   color: var(--text-muted);
   font: var(--type-data-s);
 }
+
+/* The redesign's shape (D54) */
+.shape {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.shapeTitle {
+  margin: 8px 0 0;
+  color: var(--ink-muted);
+  font: var(--type-caps);
+  letter-spacing: var(--tracking-group);
+  text-transform: uppercase;
+}
+
+.shapeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shapeItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 150px;
+}
+
+.corner {
+  width: 96px;
+  height: 72px;
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.lift {
+  width: 150px;
+  height: 90px;
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+.space {
+  background: var(--ink);
+  border-radius: 2px;
+}

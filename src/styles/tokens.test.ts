@@ -77,3 +77,50 @@ describe.each(Object.entries(MODES))('tokens.css, %s first-load theme', (_, mode
     );
   });
 });
+
+/** The value of a custom property in a block of tokens.css, whitespace collapsed. */
+function declared(selector: string, name: string): string | undefined {
+  const start = css.indexOf(`${selector} {`);
+  const block = css.slice(start, css.indexOf('}', start));
+  const match = new RegExp(`--${name}:\\s*([^;]+);`).exec(block);
+  return match?.[1]?.replace(/\s+/g, ' ').trim();
+}
+
+describe('the redesign’s foundations (D54, canvas FD1 and FD5)', () => {
+  it('sets the type scale the owner approved', () => {
+    const scale: Record<string, string> = {
+      'type-d1': '800 56px/0.95 var(--font-heading)',
+      'type-d2': '800 34px/1 var(--font-heading)',
+      'type-d3': '800 26px/1 var(--font-heading)',
+      'type-lead': '400 18px/1.45 var(--font-ui)',
+      'type-body': '400 16px/1.4 var(--font-ui)',
+      'type-interface': '600 15px/1.3 var(--font-ui)',
+      'type-small': '400 14px/1.45 var(--font-ui)',
+      'type-meta': '600 13px/1.3 var(--font-ui)',
+      'type-caps': '600 12px/1.2 var(--font-ui)',
+      'type-fine': '400 12px/1.15 var(--font-ui)',
+    };
+    for (const [name, value] of Object.entries(scale))
+      expect(declared(':root', name), name).toBe(value);
+    expect(declared(':root', 'font-heading')).toMatch(/^'Bricolage Grotesque Variable'/);
+  });
+
+  it('sets the corners, lifts and space the owner approved', () => {
+    const shape: Record<string, string> = {
+      'corner-pill': '999px',
+      'corner-stage': '32px',
+      'corner-dialog': '28px',
+      'corner-card': '24px',
+      'corner-stamp': '18px',
+      'corner-toast': '16px',
+      'corner-note': '12px',
+      'corner-key': '7px',
+    };
+    for (const [name, value] of Object.entries(shape))
+      expect(declared(':root', name), name).toBe(value);
+    for (const px of [4, 8, 12, 16, 20, 24, 32, 48])
+      expect(declared(':root', `space-${String(px)}`)).toBe(`${String(px)}px`);
+    for (const lift of ['lift-float', 'lift-toast', 'lift-dialog'])
+      expect(declared(':root', lift), lift).toBeDefined();
+  });
+});
