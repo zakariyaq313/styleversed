@@ -497,3 +497,9 @@ Before the last screens are drawn, the owner settled four questions that decide 
 - **Removed at the cutover (D49):** the chooser, `pairColor` and `ROUGH_PAIRING`, the custom `ColorRef`, own colours in links (§10), in the figure and in the theme's property tests, and their stories. Old links with an own colour still open, decoded to the colour it was paired with.
 - *Why:* the owner wanted to see the library first. Fifty researched colours cover real menswear well, and a whole chooser for a different look on the figure isn't worth its weight on the screen. The canvas has the reference board (LIB) and the chooser's rounds (YC1–YC5) for the record.
 - *Replaces:* D30 and D32 (which replaced D30).
+
+**2026-12-18 · D53 Every colour in one list (owner, canvas MC1).**
+- **The picker shows all of a garment's colours in one list that scrolls inside its row:** usual, then less common, then not usual ("Not usual for chinos · yours might be"), each named under its swatch. For chinos that is 7, 21 and 22. Search stays above the list.
+- **No "N more" link.** D31's "Show N more colours" and D52's "N more" become the third group of the same list, so nothing is hidden behind a click.
+- *Why:* the owner compared it with tabs (MC2) and with unnamed dots (MC3). Dots hide the names, which a phone can't hover to read. Between the list and the tabs, the owner chose the list.
+- *Replaces:* the "N more" link of D31 and D52. The colours on offer are unchanged.
