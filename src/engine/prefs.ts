@@ -17,6 +17,19 @@ export interface Prefs {
 
 export const DEFAULT_PREFS: Prefs = { jacket: 'either', avoid: [] };
 
+/**
+ * The families the visitor is offered to avoid (D46: Browns, Greens, Reds and pinks, Yellows,
+ * Purples). Whites, greys and blues are the basics and aren't offered; the engine still takes any
+ * family, so its guarantees are tested beyond what the screen can ask.
+ */
+export const AVOIDABLE = [
+  'beige-brown',
+  'green',
+  'pink-red',
+  'yellow-orange',
+  'purple',
+] as const satisfies readonly ShopperFamily[];
+
 export const prefsOf = (ctx: EvalContext): Prefs => ctx.prefs ?? DEFAULT_PREFS;
 
 /**

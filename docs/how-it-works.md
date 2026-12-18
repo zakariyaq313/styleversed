@@ -119,9 +119,10 @@ A differential test proves the fast result equals the slow one-by-one ranking ex
 - **The first screen** (`diversify.ts`): the top pick, then five alternatives in rank order. Each must differ from everything already shown in what you see (D40): the jacket's colour, or the trousers' when the jacket is the same colour; without a jacket, the top or the trousers. A jacket against no jacket always differs. A different cut in the same colour (linen trousers for chinos, a loafer for a lace-up) doesn't count: it barely shows. No jacket colour appears more than twice, and where the event allows both, at least two outfits have a jacket and two don't. The scoring keeps outfits without a jacket low (the classic pairs and several rules reward a jacket), so the first one can be 2,900th; the search for them goes five times deeper than the 2,000 ranks it scans for the rest. If a list can't give all that (your own jacket is fixed), the rules relax one at a time, and in the end the screen fills by rank.
 - **See all** (`page.ts`): pages of 20 through the full list, filterable by contrast. Every valid outfit is reachable.
 - **Swaps** (`swaps.ts`): for one piece of the outfit on screen, the ranked alternatives with everything else held. The list leads with the best option in each colour, then the rest (D38), so the first five are five colours, not five cuts of one.
-- **Empty results** (`empty.ts`): when nothing fits, which rule removed the most outfits, and the one choice whose release would bring back the most.
+- **Empty results** (`empty.ts`): when nothing fits, which rule removed the most outfits, the one piece whose release would bring back the most, and the one preference whose release would (the jacket back to Either, or one colour group allowed again).
 - **Check** (`check.ts`): no ranking at all, just the rules run on your outfit. Each fix is a small change (the nearest garment that fits the event, brown instead of black shoes) and is re-checked before it is offered.
-- **Whole outfits** (`whole.ts`): ranking 76 million outfits is too slow, so the app starts from the classic pairings. Each canon pair that can work at the event becomes a "seed" of two pieces, each seed is ranked like a find, and the lists are merged.
+- **Whole outfits** (`whole.ts`): ranking 76 million outfits is too slow, so the app starts from the classic pairings. Each canon pair that can work at the event becomes a "seed" of two pieces, each seed is ranked like a find, and the lists are merged. If the preferences rule out every classic pair, the most usual top that still leaves an outfit seeds the list on its own, so the list is empty only when nothing at all fits.
+- **Preferences** (`prefs.ts`, D51): "Jacket" and "Avoid" from stage 2 only take outfits away. They remove candidates before ranking and never change a score, so the outfits left keep exactly their order. That makes them easy to prove: a test ranks with and without a preference and checks that the second list is the first with some outfits crossed out. Another test checks that the default preferences give exactly the old ranking. A colour you chose is never removed, even if you avoid its group. Colour approach and look will work differently: they lean the ranking, so they need weights and ranking tests of their own.
 
 ### The worker
 The engine runs in a **Web Worker**, a background thread, so the page never freezes while it ranks.
@@ -129,6 +130,13 @@ The engine runs in a **Web Worker**, a background thread, so the page never free
 - `client.ts` gives the UI a promise for each request. If you change an answer while results are on their way, the old results are discarded, so a stale list never flashes up.
 
 **Measured speed** on a flagship phone, through the worker: 31–87 ms for a typical request with one piece chosen, and 182 ms for the very first one, which also pays for compiling the engine. The budget is 300 ms. The full table is in `docs/decisions.md`, session 9.
+
+### The outfit card (`card/layout.ts`)
+The card you download is drawn on a canvas, not screenshotted (screenshot tools can't read `oklch()` colours). It is built in two halves:
+- `layout.ts` (done, session 13k) turns an outfit into a **draw list**: rectangles, runs of text and where the figure goes, at 1080 × 1512. It is pure, so it is tested without a browser. The one thing it can't know is how wide a word is in a font, so the caller passes a measuring function (the canvas's `measureText` in the app, an estimate in tests). Any line that doesn't fit is set smaller until it does.
+- `draw.ts` (to come) paints the list, after loading the fonts.
+- The tint comes from the outfit's own hue. Text on each colour block is dark or light, whichever contrasts more; for a few mid-tones neither the card's ink nor its paper reaches 4.5:1, so pure black or white is used.
+- The card number is a hash of the outfit (FNV-1a), so the same outfit always gets the same number.
 
 ## 6. The interface (built so far: the three steps and the results)
 
@@ -477,15 +485,25 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Owner's calls:* desktop first; phones are designed after the desktop build works. Four questions settled which screens remain (D48): the theme still comes from the outfit, subtly; the Style options move to "How he judges", a calm page of his rules with their sources; See all is dropped, because changing any piece already reaches every outfit.
 - *Designed and approved so far:* stage 1 (S1f, S1d), stage 2 (S2f), the result (R3), changing a piece (R5), Nothing fits (N7, then N2b), and the piece picker (P1).
 
+**Session 13k (18 Dec): the last designs, the first preferences, the card's layout.**
+- *Designed and approved:* the landing (L4); "Why this works" opened (R6) and "Any shoes, any colour" opened (R7); the result in its own tint (R8, R9); Complete my outfit's pieces (CP4); Check my outfit's pieces (KP, colours on two rows) and verdict (KV7: your outfit in full, with a handle you drag from the left edge to reveal the fix); How he judges (J2, the rules in groups); Saved (SV1, a grid of cards, and SV0, the empty state); the outfit card (OC11, D50). Share has three variants waiting for a pick (SH1–SH3).
+- *Owner's calls:* the card shows the level as a name ("Smart casual", not "3 of 5"), and the card number only in its link (D50).
+- *Built (while the owner was away):*
+  - Jacket and colours to avoid in the engine, test-first (D51). The first test was the identity test: default preferences give exactly today's ranking.
+  - The outfit card's layout, test-first (D50).
+- *Found along the way:*
+  - With no jacket and the neutrals avoided, whole outfits could come out empty while outfits still fit, because every classic pair needs a neutral. A fallback seed fixes it. None of the 576 combinations stage 2 actually offers (D46's five colour groups × jacket × event) ever needs it; it guards the weather and look preferences to come.
+  - A few mid-tone block colours reach 4.5:1 with neither the card's ink nor its paper, only with pure black or white. A deliberately broken build proved the test catches it.
+
 **Still to come:**
-- The last desktop screens on the canvas: the landing (E4 revised for D47), the result's "Why this works" and "Any shoes, any colour" opened, the theme from the outfit on the result, Complete my outfit's pieces screen, Check my outfit's pieces and verdict screens, How he judges, Saved, Share and the outfit card, your own colour, and one sheet of small states (loading, toasts, shortcuts).
+- The last desktop screens on the canvas: Share (a pick from SH1–SH3), your own colour, and one sheet of small states (loading, toasts, shortcuts).
 - Phones, after the desktop build.
-- The engine's preferences, test-first, alongside the design rounds: first a test that the default preferences change nothing; then the lean table and scoped canon, with ranking tests per event; then jacket, colours to avoid, colour approach, look, weather, and a wedding's day or evening.
+- The engine's preferences, test-first: jacket and colours to avoid are done (13k); next the lean table and scoped canon, with ranking tests per event; then colour approach, look, weather, and a wedding's day or evening.
 - The new screens built, each after its design is approved.
 - Your wardrobe: every outfit your clothes make, and where to wear each.
 - 14b: "Nothing fits", built to its design (N7, then N2b).
 - 15: theme transitions and dark mode.
-- 16–17: the outfit card and sharing.
+- 16–17: the outfit card's renderer (its layout is done) and sharing.
 - 18: the Lookbook.
 - 19: shortcuts and phone sheets.
 - 20: the accessibility audit.

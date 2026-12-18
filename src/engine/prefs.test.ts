@@ -3,11 +3,11 @@ import { COLORS, type ShopperFamily } from '../data/colors';
 import type { Occasion } from '../data/occasions';
 import { whyEmpty, whyEmptyWhole } from './empty';
 import { rankAll, slotCandidates, type RankRequest, type RankedList } from './enumerate';
-import { DEFAULT_PREFS, type Prefs } from './prefs';
+import { AVOIDABLE, DEFAULT_PREFS, type Prefs } from './prefs';
 import type { ResolvedOutfit } from './resolve';
 import { ALL_SLOTS, type EvalContext } from './rules';
 import { swaps } from './swaps';
-import { rankWhole } from './whole';
+import { rankWhole, seedsFor } from './whole';
 
 const FAMILY = new Map(COLORS.map((c) => [c.id as string, c.shopperFamily]));
 const familyOf = (id: string): ShopperFamily | undefined => FAMILY.get(id);
@@ -280,4 +280,21 @@ describe('Nothing fits names the preference to release', () => {
     expect(rankAll(req).size).toBe(0);
     expect(whyEmpty(req)?.pref).toBeNull();
   });
+});
+
+describe('what the screen offers (D46)', () => {
+  // Avoiding more only removes outfits, so every family offered, avoided at once, is the worst case.
+  it.each(EVENTS.concat('lounge'))(
+    'never runs out of whole outfits, whatever the jacket, with every offered family avoided (%s)',
+    (occasion) => {
+      for (const jacket of ['either', 'jacket', 'none'] as const) {
+        const c = ctx(occasion, { jacket, avoid: AVOIDABLE });
+        expect(rankWhole(c).size, jacket).toBeGreaterThan(0);
+        expect(
+          seedsFor(c).some((s) => s.pairIds.length > 0),
+          jacket,
+        ).toBe(true);
+      }
+    },
+  );
 });
