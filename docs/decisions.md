@@ -458,3 +458,12 @@ D45 folded every job into one path, with your own pieces added on stage 2. On th
 - **Your wardrobe** stays a separate, later feature (D45).
 - *Why:* most visitors get an outfit without choosing a mode, and those who want a tool choose one named by what it takes and gives. The engine already has all three: whole outfit, find, and check.
 - *Replaces:* D45's "check is no longer a path" and the "Wearing something already?" row on stage 2.
+
+**2026-12-18 · D48 What the redesign keeps, moves and drops (owner).**
+Before the last screens are drawn, the owner settled four questions that decide which screens exist:
+- **The theme still comes from the outfit, subtly.** The new calm look keeps `deriveTheme`: the page and the stage take a faint tint and the accent from his outfit, with the contrast solved as before (§8.2).
+- **The Style options live on "How he judges".** Shoe school (Continental or English) and Temperature-matched move off the main flow, onto that page.
+- **"How he judges" is one calm page.** His rules in plain words, each with its source and evidence tier, and the two Style options.
+- **See all is dropped.** The result shows six outfits. Changing any piece reaches every other valid outfit, so nothing valid becomes unreachable.
+- *Why:* fewer things on the main flow (the owner's standing rule on cognitive load), while the engineering showpieces (the derived theme, the sourced rules) stay visible.
+- *Replaces:* §2 item 2's See all with its contrast filter, and §2 item 5's "Style options" under the editor.
