@@ -486,8 +486,11 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Designed and approved so far:* stage 1 (S1f, S1d), stage 2 (S2f), the result (R3), changing a piece (R5), Nothing fits (N7, then N2b), and the piece picker (P1).
 
 **Session 13k (18 Dec): the last designs, the first preferences, the card's layout.**
-- *Designed and approved:* the landing (L4); "Why this works" opened (R6) and "Any shoes, any colour" opened (R7); the result in its own tint (R8, R9); Complete my outfit's pieces (CP4); Check my outfit's pieces (KP, colours on two rows) and verdict (KV7: your outfit in full, with a handle you drag from the left edge to reveal the fix); How he judges (J2, the rules in groups); Saved (SV1, a grid of cards, and SV0, the empty state); the outfit card (OC11, D50). Share has three variants waiting for a pick (SH1–SH3).
-- *Owner's calls:* the card shows the level as a name ("Smart casual", not "3 of 5"), and the card number only in its link (D50).
+- *Designed and approved:* the landing (L4); "Why this works" opened (R6) and "Any shoes, any colour" opened (R7); the result in its own tint (R8, R9); Complete my outfit's pieces (CP4); Check my outfit's pieces (KP, colours on two rows) and verdict (KV7: your outfit in full, with a handle you drag from the left edge to reveal the fix); How he judges (J2, the rules in groups); Saved (SV1, a grid of cards, and SV0, the empty state); the outfit card (OC11, D50); Share (SH1).
+- *Owner's calls:*
+  - The card shows the level as a name ("Smart casual", not "3 of 5"), and the card number only in its link (D50).
+  - Share is SH1: a dialog over the result with the card, the link and Download.
+  - No colours of your own (D52). After three rounds of a chooser (sliders, a shade square, then families and tones bounded by real clothes colours), the owner asked to see the library first. All 50 colours are already reachable for a piece you own, and the engine judged a custom colour as its nearest library colour anyway, so the chooser only changed the look on the figure. It is dropped.
 - *Built (while the owner was away):*
   - Jacket and colours to avoid in the engine, test-first (D51). The first test was the identity test: default preferences give exactly today's ranking.
   - The outfit card's layout, test-first (D50).
@@ -496,7 +499,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - A few mid-tone block colours reach 4.5:1 with neither the card's ink nor its paper, only with pure black or white. A deliberately broken build proved the test catches it.
 
 **Still to come:**
-- The last desktop screens on the canvas: Share (a pick from SH1–SH3), your own colour, and one sheet of small states (loading, toasts, shortcuts).
+- The last desktop screen on the canvas: one sheet of small states (loading, toasts, shortcuts).
 - Phones, after the desktop build.
 - The engine's preferences, test-first: jacket and colours to avoid are done (13k); next the lean table and scoped canon, with ranking tests per event; then colour approach, look, weather, and a wedding's day or evening.
 - The new screens built, each after its design is approved.

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from '../color/contrast';
 import type { Oklch } from '../color/convert';
-import { COLORS } from '../data/colors';
+import { COLORS, type FabricColor } from '../data/colors';
 import { EVENTS } from '../data/occasions';
 import { GARMENTS } from '../data/garments';
-import { resolve, type OutfitIds } from '../engine/resolve';
+import { resolve, type OutfitIds, type ResolvedOutfit } from '../engine/resolve';
 import { deriveTheme, themeItems } from '../theme/deriveTheme';
 import {
   CARD,
@@ -58,6 +58,10 @@ function input(ids: OutfitIds, over: Partial<CardInput> = {}): CardInput {
     ...over,
   };
 }
+
+/** The outfit with its jacket in any library colour (the jacket's block is the tallest). */
+const withLayer = (o: ResolvedOutfit, color: FabricColor): ResolvedOutfit =>
+  o.layer ? { ...o, layer: { ...o.layer, color } } : o;
 
 const texts = (c: CardLayout) =>
   c.draws.filter((d): d is Extract<Draw, { kind: 'text' }> => d.kind === 'text');
@@ -195,17 +199,6 @@ describe('layoutCard: other outfits', () => {
     expect(texts(card).some((t) => t.text.startsWith('For '))).toBe(false);
     expect(card.alt.startsWith('Balanced Neutrals: olive')).toBe(true);
   });
-
-  it('shows your own colour exactly, by the name given', () => {
-    const own: Oklch = [0.42, 0.12, 20];
-    const card = layoutCard(
-      input(DRINKS_0, { own: { top: { oklch: own, name: 'Your colour' } } }),
-      measure,
-    );
-    const blocks = rects(card).filter((r) => r.x === 760);
-    expect(blocks[1]?.fill).toEqual(own);
-    expect(text(card, 'Your colour')).toBeTruthy();
-  });
 });
 
 /** Every text inside its box and the card; nothing over the figure's head. */
@@ -271,10 +264,7 @@ describe('layoutCard: fit with the longest names', () => {
       top: [top.id, top.colors[0] ?? 'navy'],
       footwear: [shoe.id, shoe.colors[0] ?? 'black'],
     });
-    const card = layoutCard(
-      { ...input(DRINKS_0), outfit, own: { layer: { oklch: colour.oklch, name: colour.name } } },
-      m,
-    );
+    const card = layoutCard({ ...input(DRINKS_0), outfit: withLayer(outfit, colour) }, m);
     expectFits(card, m);
   });
 });
@@ -283,7 +273,7 @@ describe('layoutCard: contrast', () => {
   it('every block colour in the library carries its text at 4.5:1', () => {
     for (const c of COLORS) {
       const card = layoutCard(
-        input(DRINKS_0, { own: { layer: { oklch: c.oklch, name: c.name } } }),
+        input(DRINKS_0, { outfit: withLayer(resolve(DRINKS_0), c) }),
         measure,
       );
       const block = rects(card).find((r) => r.x === 760 && r.y === 0);

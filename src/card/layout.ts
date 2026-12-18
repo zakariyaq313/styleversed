@@ -65,15 +65,8 @@ export type Draw =
   /** Where the composed photo figure is drawn, at its 332:880 shape. */
   | { kind: 'figure'; x: number; y: number; w: number; h: number };
 
-/** A colour of the visitor's own (D32): shown exactly, under the name the caller gives it. */
-export interface OwnColor {
-  oklch: Oklch;
-  name: string;
-}
-
 export interface CardInput {
   outfit: ResolvedOutfit;
-  own?: Partial<Record<SlotRead, OwnColor>>;
   /** The strategy's name ("Balanced Neutrals") and what the outfit does ("Easy contrast"). */
   name: string;
   effect: string;
@@ -190,21 +183,20 @@ interface Block {
 }
 
 /** One block per piece, outside in; a suit is one block covering its jacket and trousers. */
-function blocksOf({ outfit, own = {} }: CardInput): Block[] {
+function blocksOf({ outfit }: CardInput): Block[] {
   const suit = !!outfit.layer && coveredSlots(outfit.layer.garment).includes('bottom');
   const area = (slot: SlotRead) => SLOTS.find((s) => s.id === slot)?.areaWeight ?? 0;
   const out: Block[] = [];
   for (const slot of ['layer', 'top', 'bottom', 'footwear'] as const) {
     const piece = outfit[slot];
     if (!piece || (suit && slot === 'bottom')) continue;
-    const mine = own[slot];
-    const colour = mine?.name ?? piece.color.name;
+    const colour = piece.color.name;
     const plural = slot === 'footwear';
     out.push({
       slot,
       piece,
       weight: area(slot) + (suit && slot === 'layer' ? area('bottom') : 0),
-      fill: mine?.oklch ?? piece.color.oklch,
+      fill: piece.color.oklch,
       colour,
       garment: plural ? capital(piece.garment.plural) : piece.garment.name,
       words: `${colour.toLowerCase()} ${plural ? piece.garment.plural : lowerName(piece.garment)}`,

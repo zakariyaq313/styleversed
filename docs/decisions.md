@@ -489,3 +489,11 @@ Before the last screens are drawn, the owner settled four questions that decide 
 - **"Nothing fits" can name a preference:** the one release (the jacket back to Either, or one family allowed again) that brings back the most outfits.
 - **Colour approach and look are left for their own session.** They lean the ranking rather than filter it, so each needs a weight checked by ranking tests, in `docs/styling-rules.md`.
 - *Why:* a filter that keeps the order can be proven exact against the full ranking, and it keeps the engine's existing guarantees.
+
+**2026-12-18 · D52 No colours of your own (owner).**
+- **"Can't find your colour?" is dropped from the redesign.** For a piece you own, every one of the 50 library colours is already reachable: the usual colours, the less common ones, then "N more" lists the rest (D31), and search finds any colour by its name, a shop's name or an alias (D33). The picker's link reads only "N more".
+- **What it loses is small.** The engine never judged a custom colour on its own: it paired it with the nearest library colour (D32), so the suggestions were the same as picking that colour. A custom colour only changed how it looked on the figure, plus a "rough match" warning for colours far from all 50. Someone with purple chinos now picks the nearest library colour.
+- **The ten shop colours left out (D15, D26)** stay on the Stretch list, to be added with their own research if visitors need them.
+- **Removed at the cutover (D49):** the chooser, `pairColor` and `ROUGH_PAIRING`, the custom `ColorRef`, own colours in links (§10), in the figure and in the theme's property tests, and their stories. Old links with an own colour still open, decoded to the colour it was paired with.
+- *Why:* the owner wanted to see the library first. Fifty researched colours cover real menswear well, and a whole chooser for a different look on the figure isn't worth its weight on the screen. The canvas has the reference board (LIB) and the chooser's rounds (YC1–YC5) for the record.
+- *Replaces:* D30 and D32 (which replaced D30).
