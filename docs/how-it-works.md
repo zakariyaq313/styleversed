@@ -463,8 +463,18 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - The catalogue has a tell only for garments people confuse (chinos, formal trousers, linen trousers…), not for jeans, shorts or joggers. A tell drafted for jeans was removed from the canvas, because it wasn't the data's.
   - A twelve-piece wardrobe (a navy soft blazer, five tops, three trousers, three shoes) makes 90 combinations, but only 48 pass every rule at one event or more: 40 for drinks or dinner, 30 for the office, 5 for a client meeting or wedding. The rest fail everywhere, for example a navy blazer with indigo jeans (too close), a navy T-shirt under the navy blazer, black derbies with khaki chinos. That gap is the wardrobe feature's whole point.
 
+**Session 13i (18 Dec): the result and "Nothing fits", designed.**
+- *Designed:* the result screen in three variants plus two states, and "Nothing fits" in seven variants, on the canvas's page 5. Every outfit is the engine's real output, drawn by the app's own figure compositor.
+- *Owner's calls:*
+  - The result is R3: the figure on its stage, flipped with arrows (six outfits, as dots); beside it the strategy name, the reason, "Why this works", and the four pieces as a list. Tapping a piece (R5) turns the list into his best options for that piece, the one on him marked; "Show all", "Any shoes, any colour" and "Build an outfit around these" sit underneath. Only that piece changes.
+  - "Nothing fits" is N7, then N2b. Your pieces show on the figure in full colour; the pieces nobody picked yet are greyed; a "Not for the office." stamp sits where "Classic." goes on a normal result. The card names the piece at fault, with "Let him swap it" and "Change it", and a quiet line of the events the outfit still works for. "Let him swap it" shows his fixed outfit with Undo, so your piece changes only when you say so.
+- *Found along the way:*
+  - In Suggest an outfit, nothing fitting is almost impossible: even no jacket at a client meeting leaves 14,000–118,000 outfits for every collared top and the sweater, and stage 2 can't avoid whites, greys or blues. It happens in Complete my outfit, where your pieces are fixed.
+  - The real case drawn: a navy T-shirt under a navy structured blazer for the office. The engine's reason is formality, not colour: "The navy T-shirt is too casual for business casual." A T-shirt never fits the office, whatever its colour. The same pair has 4,287 outfits for drinks, and changing the T-shirt brings back 300,275.
+  - Two small engine additions follow from the design: which events your pieces still work for, and a washed-colour mode for the figure's unpicked pieces.
+
 **Still to come:**
-- "Suggest an outfit" on the canvas, one screen at a time: the result (his outfit, any piece changeable), then "Nothing fits", then phones.
+- "Suggest an outfit" on the canvas: phones, for the result and "Nothing fits".
 - The two tools on the canvas: "Complete my outfit" and "Check my outfit" (its verdict screen).
 - The engine's preferences, test-first, alongside the design rounds: first a test that the default preferences change nothing; then the lean table and scoped canon, with ranking tests per event; then jacket, colours to avoid, colour approach, look, weather, and a wedding's day or evening.
 - The new screens built, each after its design is approved.
