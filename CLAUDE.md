@@ -77,8 +77,11 @@ src/
   figure/        assets.ts (the baked photos' manifest and decoding), plan.ts (which photo each piece uses; tucking),
                  compose.ts (the compositor), blur.ts; golden/ (reference renders)              ← pure, golden-tested
                  service.ts (loads each garment once, composes), worker.ts (fetch and decode), client.ts (page side, LRU of 32)
-  state/         answers.ts, results.ts (what the results screen says), url.ts, store.ts, persistence.ts
+  state/         answers.ts, results.ts (what the results screen says), landing.ts (the landing's outfit, pinned to the
+                 engine by its test), url.ts, store.ts, persistence.ts
   bench/         main.ts: the phone benchmark behind bench.html (built only with BENCH=1)
+  next.tsx       the redesign's entry (next.html, NextApp.tsx), built screen by screen beside App until the cutover (D49).
+                 `pnpm dev` serves it at /styleversed/next.html; NEXT=1 builds it (e2e); it never deploys
   ui/            components (one folder each: Component.tsx, Component.module.css, Component.stories.tsx)
   ui/parts/      the redesign's shared pieces (D54, canvas FD3–FD4), beside the old components until the cutover
   docs/          Storybook MDX: foundations (tokens, type, colour library, focus, accessibility)
@@ -340,11 +343,12 @@ The design phase runs in parallel with the engine work. The UI sessions start on
 13d. Variety in what you see (D40) ✅ 2026-12-16 (the jacket's colour changes across the six; no jacket colour more than twice; two outfits without a jacket where the event allows). The paths, the questions and each event's leanings are next: research first, then design.
 13e. Two paths and more questions (D41, D42; not built). Research ✅ 2026-12-16 (`docs/reports/Menswear events weather and looks.md`). Then, in order: the per-event leans and the scoped canon in the engine, with ranking tests per event, and the jacket mix per event; the questions in the engine (jacket, look, colour approach, colours to avoid, weather with rain, a wedding's day or evening); no shoes at home; the leather jacket and the roll-neck (research, photos, bake); then the redesign and "Nothing fits", on the canvas before any UI (the two-path flow became one path, D45, 13h). The redesign runs alongside the engine work (D43): research ✅ 2026-12-17 (`docs/reports/StyleVersed product and UX direction.md`); the owner chose concept C, "Dress him" (D44); its screens are designed one at a time.
 14. Swaps, Style options, the check result with fixes, suit release with Undo. ✅ 2026-12-13 (swap lists, best five then all, as a dropdown or a phone sheet; Style options re-rank in place and survive Start over; the check verdict with sourced checks and fixes that re-check at once; the Undo toast lifted above the phones' sticky footer; axe clean on every state and story)
-13l. Foundations (D49, D54). Designed and approved ✅ 2026-12-19 (canvas FD1–FD5; dark mode DK1). Tokens, the Bricolage face and the Storybook page ✅ 2026-12-19; the shared pieces in `ui/parts/` ✅ 2026-12-19 (13m: fifteen parts, 53 stories, axe clean in both modes; FD4's name tooltip left out with MC3). The screens next.
+13l. Foundations (D49, D54). Designed and approved ✅ 2026-12-19 (canvas FD1–FD5; dark mode DK1). Tokens, the Bricolage face and the Storybook page ✅ 2026-12-19; the shared pieces in `ui/parts/` ✅ 2026-12-19 (13m: fifteen parts, 53 stories, axe clean in both modes; FD4's name tooltip left out with MC3).
+14-next. The redesign's desktop screens, one PR each at `next.html`, then one cutover PR (D49): the landing (L4) ✅ 2026-12-20, with the theme applied from the outfit (`applyTheme`); then Where (S1f, S1d), How (S2f), the result (R3, R5–R9), Complete (CP4, P1, MC1), Check (KP, KV7), then the rest. Phones are designed after the desktop build.
 13h. One path, "Suggest an outfit" (D45). Decision and docs ✅ 2026-12-18; stage 1, stage 2, the result (R3, R5) and "Nothing fits" designed ✅ 2026-12-18 (13i). Then, alternating per D43: the screens on the canvas, one at a time (stage 1, stage 2, the result, the verdict and Nothing fits, then phones); and the engine's preferences, test-first, starting with an identity test (default preferences give today's ranking exactly), then D41's per-event leans, jacket, colours to avoid, colour approach, look, weather, and a wedding's day or evening. The UI is rebuilt screen by screen after approval. The wardrobe feature follows. Engine: jacket and colours to avoid ✅ 2026-12-18 (13k, D51).
 14b. The "Nothing fits" screen: designed inside the redesign (13h), with the new questions (D42, D45). Designed 2026-12-18 (13i, canvas N7 then N2b): your pieces in colour, the unpicked greyed, a warning stamp, the piece at fault named with "Swap it for me", and the events your pieces still work for.
 14c. Edit in place on the results (owner, 2026-12-14): Change and Add open step 3's own fields under the row, the event uses the same list as the garments, "Edit answers" removed. ✅ 2026-12-14
-15. Theme apply, `@property` transitions, dark mode, screenshot review loop.
+15. Theme apply (the writing ✅ 2026-12-20, with the landing), `@property` transitions, dark mode, screenshot review loop.
 16. Outfit card: layout, canvas renderer, font loading, tests. Layout ✅ 2026-12-18 (13k, D50); the renderer and fonts follow the foundations.
 17. Share: copy link, download card, Web Share on phones.
 18. Lookbook and persistence.

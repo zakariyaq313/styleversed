@@ -162,6 +162,12 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - *Unavailable* is `aria-disabled`, not `disabled`: the control stays in the tab order and is announced as unavailable, so a keyboard or screen-reader user can still find it.
 - They sit beside the old components until the cutover (D49), when the screens move onto them and the old ones go.
 
+**The redesign's screens** are built one at a time beside the current app, on their own page: `next.html` starts `NextApp`, as `index.html` starts `App`. The live site keeps the old app until every screen is ready; then one PR swaps them (D49). `pnpm dev` serves the new page at `/styleversed/next.html`. A normal build leaves it out, and CI, which builds it to test it, deletes it before deploying.
+- `SiteHeader` is the top of every new screen: the name, How outfits are judged, and Saved.
+- `Landing` is the front door (canvas L4): the promise, the main button, the two tools, and an outfit with its reason. That outfit is the engine's real first pick for drinks with friends. It ships as data (`state/landing.ts`), so the page doesn't wait for a ranking, and a test asks the engine the same question: if the engine ever changes its mind, the test fails.
+- `useOutfitTheme` colours the page from an outfit. `applyTheme` writes the theme's tokens on `<html>` as custom properties, before the browser paints, and the CSS picks them up. No component re-renders for a colour. Its undo removes them, which brings back the neutral first-load values.
+- `useBoxHeight` measures the stage, because the figure is drawn at a height in pixels and the stage follows the window.
+
 **The results screen** (session 13) shows the find and whole-outfit results:
 - `ResultsScreen` asks the engine worker for the ranking, holds which outfit is on stage, and lays the parts out: stage and cards on the left, the editor on the right; on phones, one column.
 - `OutfitView` draws an outfit as the photo figure (below) on a `<canvas>`: it asks the figure worker for the picture and paints it at the screen's pixel density. Until the picture arrives (about a second the very first time, while the photos download; then a few milliseconds) the panel stays empty at its final size, so nothing moves. If the photos can't load, it falls back to the first design's colour-block figure. Its accessible name lists the pieces, so colour is never the only cue. Every outfit on screen goes through it.
@@ -533,13 +539,18 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - Windows High Contrast replaces every background colour, so the switch looked the same on and off, and every swatch went blank. Swatches now keep their colours there, and the switch and steps use the system's own.
 - *Owner's call, after the build (D55):* no "he" in the app. The word had come to mean two things, the figure and the engine, and no screen said who he was. The app now speaks as "we". The approved boards and `PieceRow` carry the new wording; the rejected boards keep the old, as history.
 
+**Session 14 (20 Dec): the landing, the first screen of the redesign.**
+- *Built, test-first:* the landing and the site header, on their own page beside the current app, and the theme taken from the outfit on screen for the first time. Until now `deriveTheme` was tested but nothing used it.
+- *Changed from the board, on purpose:* on L4 the caption covered the shoes. The figure now stands above it, slightly smaller, so all four pieces show.
+- *Found by looking at the screenshots:* on a 1920 px window the words and the figure drifted apart, and on narrow ones the stamp covered the jacket. The page now stops widening at 1600 px, the figure grows with the window up to its photos' height, and the stamp gets its own space on a narrow stage. Each has a browser test.
+
 **Still to come:**
-- The new screens, built from the shared pieces, starting with the landing. Their desktop designs are all approved.
+- The other new screens, one at a time: Where, How, the result, Complete, Check, then the rest. Their desktop designs are all approved.
 - Phones, after the desktop build.
 - The engine's preferences, test-first: jacket and colours to avoid are done (13k); next the lean table and scoped canon, with ranking tests per event; then colour approach, look, weather, and a wedding's day or evening.
 - Your wardrobe: every outfit your clothes make, and where to wear each.
 - 14b: "Nothing fits", built to its design (N7, then N2b).
-- 15: theme transitions and dark mode.
+- 15: theme transitions, and the light and dark switch.
 - 16–17: the outfit card's renderer (its layout is done) and sharing.
 - 18: the Lookbook.
 - 19: shortcuts and phone sheets.
