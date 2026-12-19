@@ -44,6 +44,26 @@ test('it says what the app does and offers the three ways in', async ({ page }) 
   ).toBeVisible();
 });
 
+test('the switch in the header changes between light and dark, and the outfit’s theme follows', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await openLanding(page);
+  const root = page.locator('html');
+  const stage = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--stage'));
+  const light = await stage();
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await expect(root).toHaveAttribute('data-mode', 'dark');
+  expect(await stage()).not.toBe(light);
+  // Focus stays on the switch, which now offers the way back.
+  const back = page.getByRole('button', { name: 'Switch to light theme' });
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(root).toHaveAttribute('data-mode', 'light');
+  expect(await stage()).toBe(light);
+});
+
 test('the page takes its theme from the outfit on it', async ({ page }) => {
   await openLanding(page);
   // Nothing is tinted before an outfit: the first-load stage has no chroma (tokens.css).

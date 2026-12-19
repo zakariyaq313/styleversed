@@ -2,6 +2,7 @@
 declare const styles: {
   readonly header: string;
   readonly link: string;
+  readonly mode: string;
   readonly nav: string;
   readonly wordmark: string;
 };

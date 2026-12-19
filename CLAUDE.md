@@ -36,7 +36,7 @@ The full log, with reasons, is in `docs/decisions.md`.
 6. **Suit:** choosing a suit fills Bottom; "Wear separate trousers" releases it, with Undo.
 7. **Share:** Copy link (reopens the exact answers and outfit, §10) and **Download card** (§8.5); on phones, one button through the native share sheet.
 8. **Lookbook:** save, reopen and delete outfits (LocalStorage), with Undo on delete and an empty state.
-9. **Theme:** generated from the outfit, in light and dark (following the system, with a toggle), with zero layout shift and no lost state on switch. Neutral until the first piece is chosen.
+9. **Theme:** generated from the outfit, in light and dark (following the system, with a toggle in the header, D56), with zero layout shift and no lost state on switch. Neutral until the first piece is chosen.
 10. **Accessibility:** WCAG 2.2 AA; everything in §9 passes, and axe reports no violations.
 11. **Keyboard:** full keyboard operation, with a shortcut sheet behind `?`.
 12. **Responsive:** desktop-first, usable on a 360 px phone.

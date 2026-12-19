@@ -21,6 +21,7 @@
 
 .nav {
   display: flex;
+  align-items: center;
   gap: 28px;
 }
 
@@ -33,6 +34,20 @@
 .link:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+/* The icon lines up with the page's edge; its target reaches past it. */
+.mode {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  margin-inline: -16px -12px;
+  border-radius: 50%;
+}
+
+.mode:hover {
+  background: var(--chip);
 }
 
 @media (max-width: 767px) {

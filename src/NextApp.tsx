@@ -12,11 +12,17 @@ const notYet = () => undefined;
  * replaces it. So far: the landing. Its buttons do nothing until the screens they open are built.
  */
 export function NextApp() {
-  const { mode } = useColorMode();
+  const { mode, toggle } = useColorMode();
   useOutfitTheme(EXAMPLE_OUTFIT, mode);
   return (
     <div className={styles.page}>
-      <SiteHeader onHome={notYet} onJudged={notYet} onSaved={notYet} />
+      <SiteHeader
+        onHome={notYet}
+        onJudged={notYet}
+        onSaved={notYet}
+        mode={mode}
+        onToggleMode={toggle}
+      />
       <Landing onSuggest={notYet} onComplete={notYet} onCheck={notYet} />
     </div>
   );
