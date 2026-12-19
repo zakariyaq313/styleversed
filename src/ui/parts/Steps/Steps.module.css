@@ -63,3 +63,19 @@
 :global([data-mode='dark']) .step[data-state='next'] .number {
   box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 22%);
 }
+
+/* Forced colours drop the fill and the ring, so the circles are drawn with system colours. */
+@media (forced-colors: active) {
+  .step .number {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .step[data-state='current'] .number,
+  .step[data-state='done'] .number {
+    outline-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

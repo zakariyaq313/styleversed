@@ -65,3 +65,11 @@
     transition: none;
   }
 }
+
+/* The colours are the content, so forced colours must not replace them. */
+@media (forced-colors: active) {
+  .dot {
+    outline: 1px solid CanvasText;
+    forced-color-adjust: none;
+  }
+}

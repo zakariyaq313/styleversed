@@ -55,9 +55,40 @@
   cursor: not-allowed;
 }
 
+/* The fade dims the ring too: at 0.6 it still clears 3:1 on every page (SC 1.4.11). */
+.row[aria-disabled='true']:focus-visible {
+  opacity: 0.6;
+  box-shadow: var(--focus-ring);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .track,
   .knob {
     transition: none;
+  }
+}
+
+/* Forced colours replace every background, which is all the track and knob are drawn with. */
+@media (forced-colors: active) {
+  .track,
+  .row[aria-checked='true'] .track {
+    outline: 2px solid ButtonText;
+    outline-offset: -2px;
+    background: ButtonFace;
+    forced-color-adjust: none;
+  }
+
+  .knob,
+  .row[aria-checked='true'] .knob {
+    background: ButtonText;
+  }
+
+  .row[aria-checked='true'] .track {
+    outline-color: Highlight;
+    background: Highlight;
+  }
+
+  .row[aria-checked='true'] .knob {
+    background: HighlightText;
   }
 }

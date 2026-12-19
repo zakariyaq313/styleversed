@@ -30,3 +30,9 @@
   opacity: 0.38;
   cursor: not-allowed;
 }
+
+/* The fade dims the ring too: at 0.6 it still clears 3:1 on every page (SC 1.4.11). */
+.chip[aria-disabled='true']:focus-visible {
+  opacity: 0.6;
+  box-shadow: var(--focus-ring);
+}

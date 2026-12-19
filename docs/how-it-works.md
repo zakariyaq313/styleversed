@@ -528,6 +528,9 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - In dark mode the plain round button, the swatch edges and the step outlines take DK1's light edges.
 - *Left out:* FD4's name tooltip belonged to MC3, which wasn't chosen; MC1 shows names under the tiles.
 - *Found along the way:* the figure was always composed on the old inverted panel, so on a saved card it stood in a dark box. `OutfitView` now takes the colour to compose on (`ground="stage"`).
+- *Fixed after review:* two things axe can't see, now covered by tests in `storybook.spec.ts`.
+  - An unavailable control fades to 38%, and the fade took its focus ring down to 2.5:1; the round button lost the ring altogether. Focused, they now fade to 60%, which keeps the ring above 3:1.
+  - Windows High Contrast replaces every background colour, so the switch looked the same on and off, and every swatch went blank. Swatches now keep their colours there, and the switch and steps use the system's own.
 - *Owner's call, after the build (D55):* no "he" in the app. The word had come to mean two things, the figure and the engine, and no screen said who he was. The app now speaks as "we". The approved boards and `PieceRow` carry the new wording; the rejected boards keep the old, as history.
 
 **Still to come:**

@@ -69,3 +69,21 @@
     0 0 0 2.5px var(--surface-raised),
     0 0 0 4.5px var(--ink);
 }
+
+/* The colour is the content, so forced colours must not replace it; the marks use system colours. */
+@media (forced-colors: active) {
+  .swatch {
+    outline: 1px solid CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .tile[aria-checked='true'] .swatch {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .badge {
+    background: Highlight;
+    color: HighlightText;
+  }
+}
