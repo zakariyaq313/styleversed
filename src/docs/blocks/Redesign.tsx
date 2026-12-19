@@ -51,7 +51,7 @@ const SCALE: readonly TypeStep[] = [
     token: 'interface',
     spec: 'DM Sans · 15 / 1.3 · 600',
     use: 'Links, chips, nav, lists',
-    sample: 'How he judges · Save · Chinos',
+    sample: 'How outfits are judged · Save · Chinos',
   },
   {
     token: 'small',
@@ -131,7 +131,7 @@ const CORNERS: readonly [string, string][] = [
   ['key', 'Keys'],
 ];
 const LIFTS: readonly [string, string][] = [
-  ['float', 'Round buttons, tags on him'],
+  ['float', 'Round buttons, tags on the figure'],
   ['toast', 'Toasts'],
   ['dialog', 'Dialogs, over the veil'],
 ];

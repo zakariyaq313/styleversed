@@ -5,7 +5,7 @@
  * any run that doesn't fit its box is set smaller until it does.
  *
  * The look is the approved card (canvas board OC11): the name large on the left with the brand
- * and link above it and the event and level below, him standing centred in the left column, and
+ * and link above it and the event and level below, the figure standing centred in the left column, and
  * one colour block per piece down the right, sized by the area the piece covers.
  */
 import { contrastRatio } from '../color/contrast';
@@ -283,7 +283,7 @@ export function layoutCard(input: CardInput, m: Measure): CardLayout {
     maxWidth: textWidth,
   });
 
-  // Him, centred in the left column, standing 44 px off the bottom.
+  // The figure, centred in the left column, standing 44 px off the bottom.
   const figW = FIGURE.h * FIGURE.ratio;
   const figY = CARD.height - FIGURE.bottom - FIGURE.h;
   draws.push({ kind: 'figure', x: (LEFT.width - figW) / 2, y: figY, w: figW, h: FIGURE.h });
@@ -323,7 +323,7 @@ export function layoutCard(input: CardInput, m: Measure): CardLayout {
     top += h;
   }
 
-  // The stamp, a little turned, beside his shoulder and clear of the blocks.
+  // The stamp, a little turned, beside the figure's shoulder and clear of the blocks.
   if (input.classic) {
     const textWidth = m('Classic.', STYLE.stamp);
     const w = textWidth + 52;

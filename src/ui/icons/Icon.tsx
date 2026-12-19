@@ -12,10 +12,17 @@ const PATHS = {
   star: ['M12 3l2.4 5.6L20 9.3l-4.6 3.9 1.4 5.8L12 16l-4.8 3 1.4-5.8L4 9.3l5.6-.7z'],
   chevron: ['M6 9l6 6 6-6'],
   'chevron-right': ['M9 6l6 6-6 6'],
+  'chevron-left': ['M15 6l-6 6 6 6'],
   seal: ['M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z', 'M8 12.5l2.7 2.7L16 9.6'],
   close: ['M6 6l12 12M18 6L6 18'],
   issue: ['M12 6v8M12 18h.01'],
   plus: ['M12 5v14M5 12h14'],
+  heart: ['M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'],
+  share: ['M12 15V4M8 8l4-4 4 4M5 13v6h14v-6'],
+  sliders: [
+    'M4 7h10M18 7h2M4 17h4M12 17h8',
+    'M16 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM10 15a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
+  ],
 } as const;
 
 export type IconName = keyof typeof PATHS;

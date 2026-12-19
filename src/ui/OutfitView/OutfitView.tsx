@@ -24,6 +24,11 @@ export interface OutfitViewProps {
   height: number;
   /** Inside a control already named by its pieces: hidden from assistive technology. */
   decorative?: boolean;
+  /**
+   * The colour the figure is composed on: the inverted `panel` of the current screens, or the redesign's
+   * `stage` (D54), which replaces it at the cutover.
+   */
+  ground?: 'panel' | 'stage';
 }
 
 /**
@@ -32,8 +37,14 @@ export interface OutfitViewProps {
  * one component. Until the picture arrives the panel stays empty, at its final size, so nothing moves;
  * if the photos can't load, the colour-block figure stands in.
  */
-export function OutfitView({ outfit, own = {}, height, decorative = false }: OutfitViewProps) {
-  const panel = parseOklch(useToken('panel'));
+export function OutfitView({
+  outfit,
+  own = {},
+  height,
+  decorative = false,
+  ground = 'panel',
+}: OutfitViewProps) {
+  const panel = parseOklch(useToken(ground));
   const width = Math.round((height * FIGURE_W) / FIGURE_H);
   const canvas = useRef<HTMLCanvasElement>(null);
   const key = panel ? figureKey(figureAsk(outfit, own, panel)) : null;

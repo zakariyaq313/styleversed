@@ -38,6 +38,7 @@ src/
   figure/   the photo figure: which photo each piece uses, and the compositor that recolours them
   state/    the answers, what the results screen says, links, and later saved outfits
   ui/       React components, one folder each (component, CSS module, stories)
+  ui/parts/ the redesign's shared pieces: buttons, chip, colour tile, piece row, stamp, toast…
   docs/     Storybook pages: the design system's foundations
   styles/   global CSS: tokens, fonts, base styles
 docs/       the spec's companions: rules, decisions, research, this guide
@@ -79,7 +80,7 @@ There is no brand colour. Every colour on the page is worked out from what is be
 
 Before any piece is chosen, the theme comes from a neutral grey; that result is exactly what `tokens.css` ships, and a test keeps the two in step.
 
-**The redesign's colours (D54).** The new screens use fewer solved colours. The page, the card, the stage and the accent still come from the outfit. The stage is now the outfit card's tint in light mode and a step lighter than the page in dark mode, and he is drawn on it in each mode. Text is two fixed colours per mode (near-black and grey, or off-white and grey), because those already clear their contrast floors on every page tint; the invariant suite checks that for every outfit. The accent is solved against the stage, since that is the only place it appears. These roles sit beside the old ones until the cutover.
+**The redesign's colours (D54).** The new screens use fewer solved colours. The page, the card, the stage and the accent still come from the outfit. The stage is now the outfit card's tint in light mode and a step lighter than the page in dark mode, and the figure is drawn on it in each mode. Text is two fixed colours per mode (near-black and grey, or off-white and grey), because those already clear their contrast floors on every page tint; the invariant suite checks that for every outfit. The accent is solved against the stage, since that is the only place it appears. These roles sit beside the old ones until the cutover.
 
 **The contrast invariant** is the guarantee behind it: whatever the outfit, in both modes, text reaches 4.5:1 and controls and garment blocks 3:1 on whatever they sit on. It is tested over every library colour alone, every pair of library colours, the golden outfits, random whole outfits, and random colours of the visitor's own (since "Can't find your colour?" accepts any colour). Testing it that way found one real gap: see the session 10 log.
 
@@ -154,6 +155,12 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `ConflictAlert` flags pieces that can't go together, with the reason.
 - `Sheet` is the bottom sheet used on phones.
 - `Toast` confirms a change, with Undo where it can be undone, such as "Wear separate trousers". It stays until dismissed.
+
+**The redesign's shared pieces** (`ui/parts/`, session 13m) are the controls and small parts every new screen will use, built from the approved foundations (canvas FD3 and FD4) before any screen. Each is drawn only with the D54 tokens, so it follows the outfit's theme and both modes, and each has its stories under Parts in Storybook:
+- *Controls:* `Button` (the ink main button and the quiet one), `RoundButton` (the stage's arrows), `Chip` (a toggle with a tick when on), `ColourTile` (one colour in the picker: a radio, chosen by a ring, a badge and a bold name), `Switch`, `SearchField` and `LinkButton`.
+- *Pieces:* `PieceRow` in a `PieceList` (a piece you wear, or a slot the app picks), `Tell`, `Summary` (where and how, with Change), `SavedCard`, `Steps`, `Stamp`, `Toast` and `Keys`.
+- *Unavailable* is `aria-disabled`, not `disabled`: the control stays in the tab order and is announced as unavailable, so a keyboard or screen-reader user can still find it.
+- They sit beside the old components until the cutover (D49), when the screens move onto them and the old ones go.
 
 **The results screen** (session 13) shows the find and whole-outfit results:
 - `ResultsScreen` asks the engine worker for the ranking, holds which outfit is on stage, and lays the parts out: stage and cards on the left, the editor on the right; on phones, one column.
@@ -476,19 +483,19 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 **Session 13i (18 Dec): the result and "Nothing fits", designed.**
 - *Designed:* the result screen in three variants plus two states, and "Nothing fits" in seven variants, on the canvas's page 5. Every outfit is the engine's real output, drawn by the app's own figure compositor.
 - *Owner's calls:*
-  - The result is R3: the figure on its stage, flipped with arrows (six outfits, as dots); beside it the strategy name, the reason, "Why this works", and the four pieces as a list. Tapping a piece (R5) turns the list into his best options for that piece, the one on him marked; "Show all", "Any shoes, any colour" and "Build an outfit around these" sit underneath. Only that piece changes.
-  - "Nothing fits" is N7, then N2b. Your pieces show on the figure in full colour; the pieces nobody picked yet are greyed; a "Not for the office." stamp sits where "Classic." goes on a normal result. The card names the piece at fault, with "Let him swap it" and "Change it", and a quiet line of the events the outfit still works for. "Let him swap it" shows his fixed outfit with Undo, so your piece changes only when you say so.
+  - The result is R3: the figure on its stage, flipped with arrows (six outfits, as dots); beside it the strategy name, the reason, "Why this works", and the four pieces as a list. Tapping a piece (R5) turns the list into the best options for that piece, the one in this outfit marked; "Show all", "Any shoes, any colour" and "Build an outfit around these" sit underneath. Only that piece changes.
+  - "Nothing fits" is N7, then N2b. Your pieces show on the figure in full colour; the pieces nobody picked yet are greyed; a "Not for the office." stamp sits where "Classic." goes on a normal result. The card names the piece at fault, with "Swap it for me" and "Change it", and a quiet line of the events the outfit still works for. "Swap it for me" shows the fixed outfit with Undo, so your piece changes only when you say so.
 - *Found along the way:*
   - In Suggest an outfit, nothing fitting is almost impossible: even no jacket at a client meeting leaves 14,000–118,000 outfits for every collared top and the sweater, and stage 2 can't avoid whites, greys or blues. It happens in Complete my outfit, where your pieces are fixed.
   - The real case drawn: a navy T-shirt under a navy structured blazer for the office. The engine's reason is formality, not colour: "The navy T-shirt is too casual for business casual." A T-shirt never fits the office, whatever its colour. The same pair has 4,287 outfits for drinks, and changing the T-shirt brings back 300,275.
   - Two small engine additions follow from the design: which events your pieces still work for, and a washed-colour mode for the figure's unpicked pieces.
 
 **Session 13j (18 Dec): the last screens, listed (D48).**
-- *Owner's calls:* desktop first; phones are designed after the desktop build works. Four questions settled which screens remain (D48): the theme still comes from the outfit, subtly; the Style options move to "How he judges", a calm page of his rules with their sources; See all is dropped, because changing any piece already reaches every outfit.
+- *Owner's calls:* desktop first; phones are designed after the desktop build works. Four questions settled which screens remain (D48): the theme still comes from the outfit, subtly; the Style options move to "How outfits are judged", a calm page of the rules with their sources; See all is dropped, because changing any piece already reaches every outfit.
 - *Designed and approved so far:* stage 1 (S1f, S1d), stage 2 (S2f), the result (R3), changing a piece (R5), Nothing fits (N7, then N2b), and the piece picker (P1).
 
 **Session 13k (18 Dec): the last designs, the first preferences, the card's layout.**
-- *Designed and approved:* the landing (L4); "Why this works" opened (R6) and "Any shoes, any colour" opened (R7); the result in its own tint (R8, R9); Complete my outfit's pieces (CP4); Check my outfit's pieces (KP, colours on two rows) and verdict (KV7: your outfit in full, with a handle you drag from the left edge to reveal the fix); How he judges (J2, the rules in groups); Saved (SV1, a grid of cards, and SV0, the empty state); the outfit card (OC11, D50); Share (SH1); every colour in the picker (MC1, D53); the small states (ST1 waiting, ST2 the Undo toast, ST3 the shortcut sheet).
+- *Designed and approved:* the landing (L4); "Why this works" opened (R6) and "Any shoes, any colour" opened (R7); the result in its own tint (R8, R9); Complete my outfit's pieces (CP4); Check my outfit's pieces (KP, colours on two rows) and verdict (KV7: your outfit in full, with a handle you drag from the left edge to reveal the fix); How outfits are judged (J2, the rules in groups); Saved (SV1, a grid of cards, and SV0, the empty state); the outfit card (OC11, D50); Share (SH1); every colour in the picker (MC1, D53); the small states (ST1 waiting, ST2 the Undo toast, ST3 the shortcut sheet).
 - *Owner's calls:*
   - The card shows the level as a name ("Smart casual", not "3 of 5"), and the card number only in its link (D50).
   - Share is SH1: a dialog over the result with the card, the link and Download.
@@ -504,7 +511,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 
 **Session 13l (19 Dec): the foundations.**
 - *Designed and approved:* the foundations (canvas FD1–FD5: type, colour, controls in every state, the shared pieces, shape) and dark mode (DK1). They gather what the approved screens already use (D54).
-- *Owner's calls:* dark mode keeps a stage, a step lighter than the page, with him drawn on it (DK1 over a pale stage or none). Text stays two fixed colours instead of being tinted per outfit; half sizes on the boards round to the nearest step.
+- *Owner's calls:* dark mode keeps a stage, a step lighter than the page, with the figure drawn on it (DK1 over a pale stage or none). Text stays two fixed colours instead of being tinted per outfit; half sizes on the boards round to the nearest step.
 - *Built, test-first:*
   - The new colour roles in `deriveTheme`: the stage, the fixed ink and muted text, and the accent on the stage. The tests were written first and failed; the invariant suite then checked every new role over the whole outfit space.
   - The type scale, corners, lifts, space and fixed colours in `tokens.css`, pinned by a test to what the owner approved.
@@ -513,11 +520,23 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - The dark render needed the app's own compositor: the photo's floor shadow is painted onto the stage, so a figure cut from a light board would carry a pale halo on a dark one.
   - A React gotcha: setting a font shorthand from a variable next to an unset `fontWeight` empties the weight, so Bricolage drew at 400 instead of 800. Only set a longhand when it has a value.
 
+**Session 13m (19 Dec): the shared pieces.**
+- *Built:* the controls and pieces from the foundations (FD3, FD4) in `ui/parts/`, fifteen in all, with 53 stories. Axe passes on every story in light and dark, and each was screenshot in both modes and compared with the boards.
+- *Changed from the boards, on purpose:*
+  - The switch's off track is a darker grey than on FD3, so the track and its knob reach 3:1 (SC 1.4.11).
+  - The summary line is named by what it shows ("Drinks with friends Change"), not "Change: Drinks with friends". Axe flagged the first version: a voice user says what they see, so the visible words must be in the name (SC 2.5.3).
+  - In dark mode the plain round button, the swatch edges and the step outlines take DK1's light edges.
+- *Left out:* FD4's name tooltip belonged to MC3, which wasn't chosen; MC1 shows names under the tiles.
+- *Found along the way:* the figure was always composed on the old inverted panel, so on a saved card it stood in a dark box. `OutfitView` now takes the colour to compose on (`ground="stage"`).
+- *Fixed after review:* two things axe can't see, now covered by tests in `storybook.spec.ts`.
+  - An unavailable control fades to 38%, and the fade took its focus ring down to 2.5:1; the round button lost the ring altogether. Focused, they now fade to 60%, which keeps the ring above 3:1.
+  - Windows High Contrast replaces every background colour, so the switch looked the same on and off, and every swatch went blank. Swatches now keep their colours there, and the switch and steps use the system's own.
+- *Owner's call, after the build (D55):* no "he" in the app. The word had come to mean two things, the figure and the engine, and no screen said who he was. The app now speaks as "we". The approved boards and `PieceRow` carry the new wording; the rejected boards keep the old, as history.
+
 **Still to come:**
-- The shared pieces from FD3 and FD4 (buttons, chip, colour tile, piece row, stamp, toast and the rest), each with its stories and axe, then the screens.
+- The new screens, built from the shared pieces, starting with the landing. Their desktop designs are all approved.
 - Phones, after the desktop build.
 - The engine's preferences, test-first: jacket and colours to avoid are done (13k); next the lean table and scoped canon, with ranking tests per event; then colour approach, look, weather, and a wedding's day or evening.
-- The new screens built, each after its design is approved.
 - Your wardrobe: every outfit your clothes make, and where to wear each.
 - 14b: "Nothing fits", built to its design (N7, then N2b).
 - 15: theme transitions and dark mode.

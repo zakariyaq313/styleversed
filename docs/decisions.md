@@ -513,3 +513,12 @@ Before the last screens are drawn, the owner settled four questions that decide 
 - **Dark mode (DK1).** The page and card keep §8.2's dark lightness (0.20, raised 0.25). The stage is a step lighter than the page, `oklch(0.255, same C, hue)`, and he is composed on it. Ink becomes paper #F7F6F1 and muted #A3A49C. The card stays light in both modes.
 - *Why:* the foundations gather what the approved screens already use, so the build matches them. The owner chose the dark stage over a pale one (DK2) and none (DK3).
 - *Replaces, at the cutover (D49):* §8.2's figure panel (dark on a light page, pale on a dark one) and its solved text colours, and §4's font list. Until then the new tokens sit beside the old ones.
+
+**2026-12-19 · D55 No "he" in the app (owner).**
+The boards had turned the figure into a stylist: "He picks", "How he judges", "Let him swap it". No screen introduced him, and the same word also meant the mannequin. The owner asked who "he" was, then removed him: no character watches over the visitor.
+- **The app speaks as "we",** meaning StyleVersed: "We’ll pick this", "Swap it for me", "Our pick, once the top works", "Everything else: our call", "We swapped your navy T-shirt for an ecru casual shirt."
+- **The rules page is "How outfits are judged".**
+- **The piece already on the figure** is marked "In this outfit" in a list of options, not "On him".
+- **In code and docs,** the mannequin is "the figure" and the ranking is "the engine" or "the app".
+- The approved boards carry the new wording. Rejected boards and earlier entries in this log keep the old, as history.
+- *Replaces:* the wording, not the layout, of D44, D47, D48 and D54.
