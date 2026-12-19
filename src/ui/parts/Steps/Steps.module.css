@@ -1,0 +1,81 @@
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+  font: var(--type-interface);
+  font-size: 14px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The line between two steps. */
+.step + .step::before {
+  width: 28px;
+  height: 1.5px;
+  background: #c9c6bc;
+  content: '';
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 12px;
+}
+
+.step[data-state='current'] .number,
+.step[data-state='done'] .number {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.step[data-state='next'] .number {
+  box-shadow: inset 0 0 0 1.5px #bdb8ac;
+}
+
+.step[data-state='next'] .name {
+  color: var(--ink-muted);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:global([data-mode='dark']) .step + .step::before {
+  background: rgb(255 255 255 / 22%);
+}
+
+:global([data-mode='dark']) .step[data-state='next'] .number {
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 22%);
+}
+
+/* Forced colours drop the fill and the ring, so the circles are drawn with system colours. */
+@media (forced-colors: active) {
+  .step .number {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .step[data-state='current'] .number,
+  .step[data-state='done'] .number {
+    outline-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

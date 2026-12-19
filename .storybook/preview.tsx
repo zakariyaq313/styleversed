@@ -41,6 +41,7 @@ const preview: Preview = {
             'Colour library',
             'Accessibility',
           ],
+          'Parts',
           'Shell',
           'Steps',
           'Results',

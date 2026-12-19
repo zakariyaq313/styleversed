@@ -1,0 +1,64 @@
+/* Pill buttons (canvas FD3). Main: ink with the page colour on it, so it inverts in dark mode.
+   Quiet: the translucent chip fill. */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-height: var(--target);
+  border-radius: var(--corner-pill);
+  color: var(--ink);
+  font: var(--type-interface);
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    transform 0.1s;
+}
+
+.button[data-variant='main'] {
+  padding: 13px 22px;
+  background: var(--ink);
+  color: var(--surface);
+  font: var(--type-body);
+  font-weight: 600;
+}
+
+.button[data-variant='main']:hover {
+  background: color-mix(in oklch, var(--ink) 86%, var(--surface));
+}
+
+.button[data-variant='quiet'] {
+  padding: 10px 18px;
+  background: var(--chip);
+}
+
+.button[data-variant='quiet']:hover {
+  background: var(--surface-raised);
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+.button:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.button[aria-disabled='true'] {
+  opacity: 0.38;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* The fade dims the ring too: at 0.6 it still clears 3:1 on every page (SC 1.4.11). */
+.button[aria-disabled='true']:focus-visible {
+  opacity: 0.6;
+  box-shadow: var(--focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

@@ -122,7 +122,7 @@ describe('layoutCard: the approved card (OC11)', () => {
     expect(y('For drinks with friends')).toBeLessThan(y('Easy contrast · Smart casual'));
   });
 
-  it('stands him in the middle of the left column, 1070 tall, 44 from the bottom', () => {
+  it('stands the figure in the middle of the left column, 1070 tall, 44 from the bottom', () => {
     const fig = card.draws.find((d) => d.kind === 'figure');
     expect(fig).toBeTruthy();
     if (fig?.kind !== 'figure') return;
@@ -211,7 +211,7 @@ function expectFits(card: CardLayout, m: Measure) {
     expect(left, t.text).toBeGreaterThanOrEqual(0);
     expect(left + w, t.text).toBeLessThanOrEqual(CARD.width);
     expect(t.y, t.text).toBeLessThanOrEqual(CARD.height);
-    // The title block ends above his head (the block texts sit in the right column).
+    // The title block ends above the figure's head (the block texts sit in the right column).
     if (fig?.kind === 'figure' && t.x < 760 && t.text !== 'Classic.')
       expect(t.y, t.text).toBeLessThan(fig.y);
   }
