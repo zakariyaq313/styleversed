@@ -5,14 +5,14 @@ import styles from './PieceRow.module.css';
 export interface PieceRowProps {
   /** The slot: "Jacket", "Top", "Bottom", "Shoes". */
   slot: string;
-  /** A piece you are wearing: its colour, then its name ("Olive soft blazer"). None: he picks. */
+  /** A piece you are wearing: its colour, then its name ("Olive soft blazer"). None: the app picks. */
   piece?: { name: string; color: string } | undefined;
   onOpen: () => void;
 }
 
 /**
  * One slot of the outfit (canvas FD4). Filled: the swatch, the slot and the piece, with a chevron to
- * change it. Empty: a plus, the slot, "He picks" and "Add yours". The whole row is one button.
+ * change it. Empty: a plus, the slot, "We’ll pick this" and "Add yours". The whole row is one button.
  */
 export function PieceRow({ slot, piece, onOpen }: PieceRowProps) {
   if (!piece) {
@@ -23,7 +23,7 @@ export function PieceRow({ slot, piece, onOpen }: PieceRowProps) {
         </span>
         <span className={styles.text}>
           <span className={styles.main}>{slot}</span>
-          <span className={styles.sub}>He picks</span>
+          <span className={styles.sub}>We’ll pick this</span>
         </span>
         <span className={styles.action}>Add yours</span>
       </button>

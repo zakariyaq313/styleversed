@@ -20,7 +20,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** By his shoulder on the stage, when the outfit holds a classic pairing. */
+/** By the figure's shoulder on the stage, when the outfit holds a classic pairing. */
 export const Large: Story = {};
 
 /** On cards. */

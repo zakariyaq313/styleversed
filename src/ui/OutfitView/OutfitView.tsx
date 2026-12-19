@@ -25,7 +25,7 @@ export interface OutfitViewProps {
   /** Inside a control already named by its pieces: hidden from assistive technology. */
   decorative?: boolean;
   /**
-   * The colour he is composed on: the inverted `panel` of the current screens, or the redesign's
+   * The colour the figure is composed on: the inverted `panel` of the current screens, or the redesign's
    * `stage` (D54), which replaces it at the cutover.
    */
   ground?: 'panel' | 'stage';

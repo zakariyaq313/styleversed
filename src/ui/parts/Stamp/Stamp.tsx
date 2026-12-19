@@ -7,7 +7,7 @@ export interface StampProps {
   size?: 'large' | 'small';
 }
 
-/** The tilted label by his shoulder: "Classic." (canvas FD4). Text, so it is read in place. */
+/** The tilted label by the figure's shoulder: "Classic." (canvas FD4). Text, so it is read in place. */
 export function Stamp({ children, size = 'large' }: StampProps) {
   return (
     <span className={styles.stamp} data-size={size}>

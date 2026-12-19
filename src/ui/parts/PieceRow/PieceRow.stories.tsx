@@ -33,7 +33,7 @@ type Story = StoryObj<typeof meta>;
 /** A piece you're wearing: its colour, the slot and its name. */
 export const Filled: Story = {};
 
-/** A slot he fills: a plus, "He picks" and "Add yours". */
+/** A slot the app fills: a plus, "We’ll pick this" and "Add yours". */
 export const Empty: Story = { args: { slot: 'Top', piece: undefined } };
 
 export const Focused: Story = { play: focusFirst('button') };
