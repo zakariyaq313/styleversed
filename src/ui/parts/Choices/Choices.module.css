@@ -1,17 +1,4 @@
-.row {
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-8) var(--space-16);
-  padding: 14px 0;
-  border-top: 1px solid color-mix(in oklab, var(--ink) 11%, transparent);
-  color: var(--ink);
-}
-
-.label {
-  font: var(--type-interface);
-  font-weight: 700;
-}
+/* Answers as chips (D69). */
 
 .chips {
   display: flex;
@@ -19,7 +6,6 @@
   gap: 7px;
 }
 
-/* The input sits inside, hidden, so the chip wears its states. */
 .chip {
   position: relative;
   display: inline-flex;
@@ -44,13 +30,13 @@
   background: var(--surface-raised);
 }
 
-.chip:has(input:checked) {
+.chip[aria-pressed='true'] {
   background: var(--ink);
   color: var(--surface);
   box-shadow: none;
 }
 
-.chip:has(input:focus-visible) {
+.chip:focus-visible {
   box-shadow: var(--focus-ring);
 }
 
@@ -77,11 +63,11 @@
   place-items: center;
 }
 
-.chip:has(input:checked) .dot {
+.chip[aria-pressed='true'] .dot {
   visibility: hidden;
 }
 
-.chip:has(input:checked) .tick {
+.chip[aria-pressed='true'] .tick {
   display: grid;
 }
 
@@ -91,25 +77,19 @@
   }
 }
 
-@media (max-width: 767px) {
-  .row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 /* Forced colours drop the fills and rings. */
 @media (forced-colors: active) {
   .chip {
     border: 1px solid CanvasText;
   }
 
-  .chip:has(input:checked) {
+  .chip[aria-pressed='true'] {
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;
   }
 
-  .chip:has(input:focus-visible) {
+  .chip:focus-visible {
     outline: 2px solid CanvasText;
     outline-offset: 2px;
   }

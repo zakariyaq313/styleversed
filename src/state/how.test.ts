@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { AVOIDABLE } from '../engine/prefs';
-import { HOW_OPTIONS, NO_PREFERENCE, soFar, toggleAvoid, type How } from './how';
+import {
+  answerOf,
+  HOW_OPTIONS,
+  NO_PREFERENCE,
+  QUESTIONS,
+  soFar,
+  toggleAvoid,
+  type How,
+} from './how';
 
 const how = (change: Partial<How>): How => ({ ...NO_PREFERENCE, ...change });
 
@@ -48,6 +56,36 @@ describe('what has been said so far', () => {
         expect(soFar({ ...NO_PREFERENCE, [key]: value }, 'any').said, value).toHaveLength(1);
       }
       expect(HOW_OPTIONS[key][0].value).toBe(NO_PREFERENCE[key]);
+    }
+  });
+});
+
+describe('what each question says on its row', () => {
+  it('says nothing until it is answered', () => {
+    for (const question of Object.keys(QUESTIONS) as (keyof typeof QUESTIONS)[]) {
+      expect(answerOf(NO_PREFERENCE, question)).toBeNull();
+    }
+  });
+
+  it('names the answer as its chip does', () => {
+    expect(answerOf(how({ jacket: 'none' }), 'jacket')).toBe('No jacket');
+    expect(answerOf(how({ weather: 'cold' }), 'weather')).toBe('Cold');
+    expect(answerOf(how({ look: 'smart-casual' }), 'look')).toBe('Smart-casual');
+    expect(answerOf(how({ colour: 'pop' }), 'colour')).toBe('A pop of colour');
+  });
+
+  it('lists the colours to avoid, a comma between groups', () => {
+    expect(answerOf(how({ avoid: ['green'] }), 'avoid')).toBe('Greens');
+    expect(answerOf(how({ avoid: ['green', 'pink-red'] }), 'avoid')).toBe('Greens, reds and pinks');
+    expect(answerOf(how({ avoid: ['beige-brown', 'green', 'purple'] }), 'avoid')).toBe(
+      'Browns, greens, purples',
+    );
+  });
+
+  it('gives every question a name and a hint of what it holds', () => {
+    for (const { name, hint } of Object.values(QUESTIONS)) {
+      expect(name).not.toBe('');
+      expect(hint).not.toBe('');
     }
   });
 });

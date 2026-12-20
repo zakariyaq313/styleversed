@@ -9,6 +9,7 @@ declare const styles: {
   readonly panel: string;
   readonly question: string;
   readonly rest: string;
+  readonly rows: string;
   readonly said: string;
   readonly tick: string;
   readonly title: string;

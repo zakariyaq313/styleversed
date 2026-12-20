@@ -4,7 +4,6 @@ import { focusFirst, States } from '../storyKit.tsx';
 import { Choices } from './Choices.tsx';
 
 const WEATHER = [
-  { value: 'any', label: 'Any' },
   { value: 'hot', label: 'Hot' },
   { value: 'cold', label: 'Cold' },
 ];
@@ -18,13 +17,12 @@ function Example({ several, start }: { several: boolean; start: readonly string[
   const [chosen, setChosen] = useState(start);
   return (
     <Choices
-      label={several ? 'Avoid' : 'Weather'}
-      several={several}
+      label={several ? 'Colours to avoid' : 'Weather'}
       options={several ? COLOURS : WEATHER}
       chosen={chosen}
       onChoose={(value) => {
-        if (!several) setChosen([value]);
-        else if (chosen.includes(value)) setChosen(chosen.filter((v) => v !== value));
+        if (chosen.includes(value)) setChosen(chosen.filter((v) => v !== value));
+        else if (!several) setChosen([value]);
         else setChosen([...chosen, value]);
       }}
     />
@@ -41,16 +39,16 @@ const meta = {
       </States>
     ),
   ],
-  args: { several: false, start: ['any'] },
+  args: { several: false, start: [] },
 } satisfies Meta<typeof Example>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** One answer: radios, starting on the one that changes nothing. */
+/** One answer, none chosen to begin with: pressing the chosen chip again lets it go. */
 export const One: Story = {};
 
-/** Several answers: checkboxes. The tick takes the dots' place, so no chip changes width. */
+/** Several answers. The tick takes the dots' place, so no chip changes width. */
 export const Several: Story = { args: { several: true, start: ['greens'] } };
 
-export const Focused: Story = { play: focusFirst('input') };
+export const Focused: Story = { play: focusFirst('button') };

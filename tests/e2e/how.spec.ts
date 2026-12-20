@@ -1,21 +1,22 @@
 /**
- * The redesign's second question, "How do you like it?" (canvas S2f).
+ * The redesign's second question, "How do you like it?" (D69): five rows, nothing chosen, each
+ * opening only when the visitor wants it.
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
-const row = (page: Page, name: string) => page.getByRole('main').getByRole('group', { name });
-const radios = (page: Page, name: string) => page.getByRole('radiogroup', { name });
-/** The inputs are drawn by their chips, so a pointer presses the chip. */
-const choose = (page: Page, rowName: string, answer: string) =>
-  page
-    .getByRole('main')
-    .getByLabel(rowName, { exact: true })
-    .locator('label')
-    .filter({ hasText: new RegExp(`^${answer}$`) })
-    .click();
+const questions = (page: Page) => page.getByRole('list', { name: 'How you like it' });
+/** A question's row: the button that opens it. */
+const row = (page: Page, name: string) =>
+  questions(page).getByRole('button', { name: new RegExp(`^${name}\\b`) });
+const answers = (page: Page, name: string) => page.getByRole('group', { name });
+/** Opens the question if it's closed, then presses the answer. */
+async function choose(page: Page, name: string, answer: string) {
+  if (!(await answers(page, name).isVisible())) await row(page, name).click();
+  await answers(page, name).getByRole('button', { name: answer, exact: true }).click();
+}
 const soFar = (page: Page) => page.getByRole('region', { name: 'So far' });
 
 async function open(page: Page, query = '?s=how&ev=friends') {
@@ -25,47 +26,105 @@ async function open(page: Page, query = '?s=how&ev=friends') {
 }
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test(`How has no axe violations, untouched and answered (${colorScheme})`, async ({ page }) => {
+  test(`How has no axe violations, untouched, open and answered (${colorScheme})`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await open(page);
     expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
     await choose(page, 'Look', 'Rugged');
-    await choose(page, 'Avoid', 'Reds and pinks');
+    await choose(page, 'Colours to avoid', 'Reds and pinks');
     expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
   });
 }
 
-test('every question starts on its default, so the outfit is one press away', async ({ page }) => {
+test('nothing is chosen and nothing is open, so the outfit is one press away', async ({ page }) => {
   await open(page);
-  for (const [name, answer] of [
-    ['Jacket', 'Either'],
-    ['Weather', 'Any'],
-    ['Look', 'Any'],
-    ['Colour', 'Any'],
-  ] as const) {
-    await expect(radios(page, name).getByRole('radio', { name: answer })).toBeChecked();
+  await expect(questions(page).getByRole('listitem')).toHaveText([
+    /^Jacket\s*With or without/,
+    /^Weather\s*Hot, mild, cold or rainy/,
+    /^Look\s*Classic, rugged, relaxed and more/,
+    /^Colour\s*Neutrals, earthy or a pop of colour/,
+    /^Colours to avoid\s*Browns, greens, reds and more/,
+  ]);
+  for (const name of ['Jacket', 'Weather', 'Look', 'Colour', 'Colours to avoid']) {
+    await expect(row(page, name)).toHaveAttribute('aria-expanded', 'false');
   }
-  await expect(row(page, 'Avoid').getByRole('checkbox', { name: 'None' })).toBeChecked();
+  await expect(page.getByRole('main').getByRole('button', { pressed: true })).toHaveCount(0);
   await expect(soFar(page).getByRole('heading', { level: 2 })).toHaveText('Meeting friends');
   await expect(soFar(page).getByRole('listitem')).toHaveText(['Everything: our call']);
   await expect(page.getByRole('button', { name: 'Suggest an outfit' })).toBeInViewport();
 });
 
-test('each answer shows in So far, and None clears the colours to avoid', async ({ page }) => {
+test('an answer closes its row and shows on it, and Clear lets it go', async ({ page }) => {
+  await open(page);
+  await row(page, 'Weather').click();
+  await expect(row(page, 'Weather')).toHaveAttribute('aria-expanded', 'true');
+  await expect(answers(page, 'Weather').getByRole('button')).toHaveText([
+    'Hot',
+    'Mild',
+    'Cold',
+    'Rainy',
+  ]);
+  await answers(page, 'Weather').getByRole('button', { name: 'Cold' }).click();
+  await expect(answers(page, 'Weather')).toBeHidden();
+  await expect(row(page, 'Weather')).toHaveText(/^Weather\s*Cold$/);
+  await expect(row(page, 'Weather')).toBeFocused();
+  await expect(soFar(page).getByRole('listitem')).toHaveText([
+    'Cold weather',
+    'Everything else: our call',
+  ]);
+
+  // Opened again, the answer is pressed, and pressing it again lets it go.
+  await row(page, 'Weather').click();
+  const cold = answers(page, 'Weather').getByRole('button', { name: 'Cold' });
+  await expect(cold).toHaveAttribute('aria-pressed', 'true');
+  await cold.click();
+  await expect(cold).toHaveAttribute('aria-pressed', 'false');
+  await expect(soFar(page).getByRole('listitem')).toHaveText(['Everything: our call']);
+
+  await choose(page, 'Look', 'Minimal');
+  await page.getByRole('button', { name: 'Clear the look' }).click();
+  await expect(row(page, 'Look')).toHaveText(/^Look\s*Classic, rugged, relaxed and more$/);
+  await expect(soFar(page).getByRole('listitem')).toHaveText(['Everything: our call']);
+});
+
+test('one row is open at a time', async ({ page }) => {
+  await open(page);
+  await row(page, 'Jacket').click();
+  await row(page, 'Look').click();
+  await expect(answers(page, 'Jacket')).toBeHidden();
+  await expect(answers(page, 'Look')).toBeVisible();
+  await row(page, 'Look').click();
+  await expect(answers(page, 'Look')).toBeHidden();
+});
+
+test('colours to avoid take several, Done closes them, and they last a reload', async ({
+  page,
+}) => {
   await open(page);
   await choose(page, 'Look', 'Rugged');
-  await choose(page, 'Avoid', 'Reds and pinks');
-  await choose(page, 'Avoid', 'Browns');
+  await choose(page, 'Colours to avoid', 'Reds and pinks');
+  await choose(page, 'Colours to avoid', 'Browns');
+  await expect(answers(page, 'Colours to avoid')).toBeVisible();
   const items = soFar(page).getByRole('listitem');
   await expect(items).toHaveText([
     'Rugged look',
     'No browns, reds or pinks',
     'Everything else: our call',
   ]);
-  await expect(row(page, 'Avoid').getByRole('checkbox', { name: 'None' })).not.toBeChecked();
-  await choose(page, 'Avoid', 'None');
-  await expect(items).toHaveText(['Rugged look', 'Everything else: our call']);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(answers(page, 'Colours to avoid')).toBeHidden();
+  await expect(row(page, 'Colours to avoid')).toHaveText(
+    /^Colours to avoid\s*Browns, reds and pinks$/,
+  );
   await page.reload();
+  await expect(items).toHaveText([
+    'Rugged look',
+    'No browns, reds or pinks',
+    'Everything else: our call',
+  ]);
+  await page.getByRole('button', { name: 'Clear the colours to avoid' }).click();
   await expect(items).toHaveText(['Rugged look', 'Everything else: our call']);
 });
 
@@ -86,7 +145,7 @@ test('Next opens it, and the answers survive going back to change the event', as
   await page.getByRole('main').locator('label').filter({ hasText: 'Evening party' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(soFar(page).getByRole('heading')).toHaveText('Evening party');
-  await expect(radios(page, 'Weather').getByRole('radio', { name: 'Cold' })).toBeChecked();
+  await expect(row(page, 'Weather')).toHaveText(/Cold$/);
 
   // So do the browser's own Back and Forward.
   await page.goBack();
@@ -132,28 +191,33 @@ test('No particular event goes straight to it', async ({ page }) => {
 
 test('a link straight to it still has a way back to Where', async ({ page }) => {
   await open(page, '?s=how&ev=office&look=minimal');
+  await expect(row(page, 'Look')).toHaveText(/^Look\s*Minimal$/);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(heading(page)).toHaveText('Where are you going?');
   await expect(page.getByRole('radio', { name: 'Everyday office' })).toBeChecked();
 });
 
-test('the keyboard reaches every question, and one Tab leaves each', async ({ page }) => {
+test('the keyboard opens a row, answers it and lands back on the row', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Back', exact: true }).focus();
   await page.keyboard.press('Tab');
-  await expect(radios(page, 'Jacket').getByRole('radio', { name: 'Either' })).toBeFocused();
-  await page.keyboard.press('ArrowRight');
+  await expect(row(page, 'Jacket')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(
+    answers(page, 'Jacket').getByRole('button', { name: 'Jacket', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'Jacket')).toBeFocused();
   await expect(soFar(page).getByRole('listitem').first()).toHaveText('With a jacket');
-  for (const name of ['Weather', 'Look', 'Colour']) {
+  // Clear comes next, then the other rows, then the outfit.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Clear the jacket' })).toBeFocused();
+  for (const name of ['Weather', 'Look', 'Colour', 'Colours to avoid']) {
     await page.keyboard.press('Tab');
-    await expect(radios(page, name).getByRole('radio', { name: 'Any' })).toBeFocused();
+    await expect(row(page, name)).toBeFocused();
   }
-  // Colours to avoid are checkboxes: each is its own stop.
   await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Space');
-  await expect(row(page, 'Avoid').getByRole('checkbox', { name: 'Browns' })).toBeChecked();
-  for (let i = 0; i < 5; i++) await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Suggest an outfit' })).toBeFocused();
 });
 
@@ -162,7 +226,8 @@ test('choosing never changes a chip’s width, so a wrapped row stays as it was'
 }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await open(page);
-  const chips = page.getByRole('main').locator('label');
+  await row(page, 'Colours to avoid').click();
+  const chips = answers(page, 'Colours to avoid').getByRole('button');
   const places = () =>
     chips.evaluateAll((all) =>
       all.map((chip) => {
@@ -172,29 +237,34 @@ test('choosing never changes a chip’s width, so a wrapped row stays as it was'
     );
   const before = await places();
   for (const group of ['Browns', 'Greens', 'Reds and pinks', 'Yellows', 'Purples']) {
-    await choose(page, 'Avoid', group);
+    await choose(page, 'Colours to avoid', group);
   }
   expect(await places()).toEqual(before);
 });
 
-test('at the design’s size no answer moves the questions', async ({ page }) => {
+test('at the design’s size nothing above the rows moves, and nothing scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
-  const top = async () => (await heading(page).boundingBox())?.y;
-  const before = await top();
+  const tops = async () =>
+    Promise.all(
+      [heading(page), questions(page), soFar(page)].map(
+        async (part) => (await part.boundingBox())?.y,
+      ),
+    );
+  const before = await tops();
   for (const [name, answer] of [
     ['Jacket', 'No jacket'],
     ['Weather', 'Rainy'],
     ['Look', 'Smart-casual'],
     ['Colour', 'A pop of colour'],
-    ['Avoid', 'Browns'],
-    ['Avoid', 'Greens'],
-    ['Avoid', 'Reds and pinks'],
-    ['Avoid', 'Yellows'],
-    ['Avoid', 'Purples'],
+    ['Colours to avoid', 'Browns'],
+    ['Colours to avoid', 'Greens'],
+    ['Colours to avoid', 'Reds and pinks'],
+    ['Colours to avoid', 'Yellows'],
+    ['Colours to avoid', 'Purples'],
   ] as const) {
     await choose(page, name, answer);
-    expect(await top(), answer).toBe(before);
+    expect(await tops(), answer).toEqual(before);
   }
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(900);
 });
@@ -211,6 +281,7 @@ for (const [width, height] of [
   test(`How fits across ${String(width)} × ${String(height)}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page, '?s=how&ev=friends&look=rugged&avoid=beige-brown.green.pink-red');
+    await row(page, 'Colours to avoid').click();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
