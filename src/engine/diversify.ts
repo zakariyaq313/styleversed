@@ -1,5 +1,6 @@
 import type { RankedList } from './enumerate';
-import { jacketsShown, tailored, welcomesJackets, welcomesNone } from './events';
+import { tailored, welcomesJackets, welcomesNone } from './events';
+import { jacketsShown } from './looks';
 import type { ResolvedOutfit } from './resolve';
 import type { EvalContext } from './rules';
 import { strategyOf, type StrategyId } from './strategies';

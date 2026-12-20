@@ -108,6 +108,13 @@ Two events can be equally smart and still want different clothes: a job intervie
 
 With "No particular event" none of this applies, and a test checks that its ranking didn't move.
 
+### What the look and colour answers change
+The How screen also asks for a look (Classic, Rugged, Minimal…) and a colour approach (Neutrals, Earthy, A pop of colour). Both lean the ranking, like the event, and never remove an outfit (D60).
+- **A look is a small table** (`data/looks.ts`): the garments it wears, the ones it avoids, its palette, and the colours it avoids. A garment it wears adds 2 points and one it avoids costs 2; a colour in its palette adds 1. A test compares the table with `docs/styling-rules.md`.
+- **A colour approach is one rule about colour.** Neutrals takes points off every piece of clothing that isn't neutral. Earthy rewards browns, olive and cream, shoes too. A pop of colour rewards the one accent an outfit may have.
+- **The event wins.** Ask for a relaxed look at an interview and you still get a navy suit. Where the event expects a tailored jacket, it settles the jacket and trousers, and the look can only choose the shirt, the shoes and the palette (`engine/looks.ts`).
+- **Classic pairs are scoped here too.** A pair counts only if the look wears both garments, and a rugged look has no classic pairs at all. "Grey trousers with brown shoes" would otherwise put grey jeans first, where blue denim belongs.
+
 Every rule carries its evidence tier: **consensus** (most sources agree), **one school** (a respected camp, not everyone) or **heuristic** (the app's own product choice). The check verdict shows this tier.
 
 ### Why the numbers get big
@@ -136,8 +143,8 @@ A differential test proves the fast result equals the slow one-by-one ranking ex
 - **Swaps** (`swaps.ts`): for one piece of the outfit on screen, the ranked alternatives with everything else held. The list leads with the best option in each colour, then the rest (D38), so the first five are five colours, not five cuts of one.
 - **Empty results** (`empty.ts`): when nothing fits, which rule removed the most outfits, the one piece whose release would bring back the most, and the one preference whose release would (the jacket back to Either, or one colour group allowed again).
 - **Check** (`check.ts`): no ranking at all, just the rules run on your outfit. Each fix is a small change (the nearest garment that fits the event, brown instead of black shoes) and is re-checked before it is offered.
-- **Whole outfits** (`whole.ts`): ranking 76 million outfits is too slow, so the app starts from the classic pairings. Each canon pair that can work at the event becomes a "seed" of two pieces, each seed is ranked like a find, and the lists are merged. An event adds seeds of its own, built from the garments that lead there in any colour, because the classic pairs never include a T-shirt with joggers. If the preferences rule out every classic pair, the most usual top that still leaves an outfit seeds the list on its own, so the list is empty only when nothing at all fits.
-- **Preferences** (`prefs.ts`, D51): "Jacket" and "Avoid" from stage 2 only take outfits away. They remove candidates before ranking and never change a score, so the outfits left keep exactly their order. That makes them easy to prove: a test ranks with and without a preference and checks that the second list is the first with some outfits crossed out. Another test checks that the default preferences give exactly the old ranking. A colour you chose is never removed, even if you avoid its group. Colour approach and look will work differently: they lean the ranking, so they need weights and ranking tests of their own.
+- **Whole outfits** (`whole.ts`): ranking 76 million outfits is too slow, so the app starts from the classic pairings. Each canon pair that can work at the event becomes a "seed" of two pieces, each seed is ranked like a find, and the lists are merged. An event adds seeds of its own, built from the garments that lead there in any colour, because the classic pairs never include a T-shirt with joggers. A look adds its own tops in the same way, and a second kind of trousers when no classic pair counts. If the preferences rule out every classic pair, the most usual top that still leaves an outfit seeds the list on its own, so the list is empty only when nothing at all fits.
+- **Preferences** (`prefs.ts`, D51): "Jacket" and "Avoid" from stage 2 only take outfits away. They remove candidates before ranking and never change a score, so the outfits left keep exactly their order. That makes them easy to prove: a test ranks with and without a preference and checks that the second list is the first with some outfits crossed out. Another test checks that the default preferences give exactly the old ranking. A colour you chose is never removed, even if you avoid its group. The look and the colour approach work the other way round: they lean the ranking and take nothing away (see "What the look and colour answers change").
 
 ### The worker
 The engine runs in a **Web Worker**, a background thread, so the page never freezes while it ranks.
@@ -589,10 +596,18 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Found by looking at the picks, too:* a jacket could earn a colour point and going without one couldn't, so a relaxed workplace suddenly led with a jacket. Going without now gets the same point.
 - *Worth knowing:* the screen already asks day or evening, but the answer reaches the engine with the result screen. The engine's side is tested.
 
+**Session 19 (20 Dec): the look and colour answers count.**
+- *Built, test-first for the table; the ranking was tuned by reading the picks, then pinned with tests:* five looks and three colour approaches, each tried at all twelve events.
+- *Found by looking at the picks:* at first Earthy led an interview with a camel blazer, and Smart-casual offered a client outfit that Check called too casual. The fix was one rule, "the event wins", instead of a patch per event.
+- *Found by looking at the picks, too:* grey jeans led the rugged look, because a classic pair meant for grey trousers also accepts jeans. Keeping pairs to the look's palette only swapped the grey jeans for stone chinos in nearly every outfit, so Rugged now has no classic pairs.
+- *Found in review:* without those pairs, a rugged dinner grew from a single seed, so every suggestion had loafers and chinos. It now leads with boots and includes jeans.
+- *Worth knowing:* with Neutrals, many events show the same first outfit as before, because the safest outfits are already neutral. It changes the events that led with a colour: the party loses its green sweater and the family gathering its pink shirt.
+- *Worth knowing:* as with the wedding question, the answers reach the engine with the result screen.
+
 **Still to come:**
-- The rest of the per-event engine work (look and colour approach, weather), then the other new screens, one at a time: the result, Complete, Check, then the rest. Their desktop designs are all approved.
+- The rest of the per-event engine work (weather), then the other new screens, one at a time: the result, Complete, Check, then the rest. Their desktop designs are all approved.
 - Phones, after the desktop build.
-- The engine's preferences, test-first: jacket and colours to avoid are done (13k), and so are the garment and colour leans per event (sessions 17 and 18); colour approach, look and weather are next.
+- The engine's preferences, test-first: jacket and colours to avoid are done (13k), and so are the garment and colour leans per event (sessions 17 and 18), the look and the colour approach (session 19); weather is next.
 - Your wardrobe: every outfit your clothes make, and where to wear each.
 - 14b: "Nothing fits", built to its design (N7, then N2b).
 - 15: theme transitions.

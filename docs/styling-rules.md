@@ -398,6 +398,51 @@ Implemented in `src/data/eventLeans.ts` and `src/data/eventColours.ts` (the tabl
 
 ---
 
+## Looks and colour approach
+Two optional answers on the How screen (D46). They only rank: nothing is removed, and the event wins a conflict, so a relaxed look at a job interview still gets a suit.
+
+**Heuristic throughout.** The looks recur across Stitch Fix, Harry Rosen and Ape to Gentleman; their garments and palettes are the synthesis in `docs/reports/Menswear events weather and looks.md`. No source defines them in solid colours. The colour approaches are techniques that cut across every look (The VOU; Men's Wearhouse; Man of Many).
+
+| Look | What | Garments or colours |
+|---|---|---|
+| classic | wears | suit, sport-coat, dress-shirt, ocbd, crew-knit, wool-trousers, chinos, oxford, derby, penny-loafer |
+| classic | avoids | sweatpants, shorts, canvas-sneaker, running-sneaker, bomber |
+| classic | colours | navy, light-grey, mid-grey, charcoal, optic-white, light-blue, tobacco, chocolate, espresso, dark-wash, indigo-rinse |
+| classic | avoids colours | — |
+| smart-casual | wears | sport-coat, unstructured-blazer, ocbd, crew-knit, jeans, chinos, penny-loafer, suede-loafer, chukka, suede-chelsea, leather-sneaker |
+| smart-casual | avoids | running-sneaker |
+| smart-casual | colours | — |
+| smart-casual | avoids colours | — |
+| rugged | wears | chore-jacket, denim-jacket, crew-tee, sweatshirt, ocbd, jeans, chinos, chukka, chelsea-boot, suede-chelsea |
+| rugged | avoids | suit, dress-shirt, oxford, running-sneaker |
+| rugged | colours | olive, khaki, stone, tan, tobacco, chocolate, espresso, rust, cream, indigo-rinse, dark-wash, mid-wash |
+| rugged | avoids colours | red, coral, salmon, dusty-pink, teal, cornflower, mid-blue |
+| minimal | wears | crew-tee, crew-knit, wool-trousers, chinos, jeans, leather-sneaker, chelsea-boot |
+| minimal | avoids | polo, canvas-sneaker, running-sneaker |
+| minimal | colours | black, washed-black, optic-white, light-grey, mid-grey, charcoal, navy, dark-wash, indigo-rinse |
+| minimal | avoids colours | red, coral, salmon, dusty-pink, teal, cornflower, mid-blue, mustard, ochre, rust, brick, terracotta |
+| relaxed | wears | bomber, denim-jacket, crew-tee, sweatshirt, polo, sweatpants, shorts, jeans, leather-sneaker, canvas-sneaker, running-sneaker |
+| relaxed | avoids | suit, sport-coat, unstructured-blazer, overcoat, wool-trousers, oxford, derby, penny-loafer, chelsea-boot, suede-loafer, suede-chelsea, chukka |
+| relaxed | colours | — |
+| relaxed | avoids colours | — |
+| earthy | colours | cream, ecru, stone, sand, khaki, camel, tan, snuff, taupe, saddle, tobacco, chocolate, espresso, olive, moss |
+
+- **A look's garments count in any slot, its colours on the clothing only.** A suit counts twice, as it does for an event.
+- **The event wins.** Where it expects a tailored jacket (a client, an interview, a wedding, a party), it settles the jacket and trousers and keeps its own classic pairs. There the look only adds its shirt and shoes, where the event leans towards them, and its palette. Earthy and Pop count only on colours the event leans towards.
+- **Elsewhere a classic pair counts only where the look wears both garments,** on top of the event's own condition (D58). A rugged look has none: the pairs are about dress trousers, dress shoes and white sneakers, and their bonus put grey jeans and stone chinos before blue denim.
+- **Smart-casual and Relaxed have no palette:** the first is "a neutral base", the second takes any colour.
+- **Widened by hand:** dark denim counts as navy for Classic and Minimal; khaki and stone count as tan for Rugged.
+- **The overcoat** belongs to Classic and Minimal but waits for the weather question, or it would be worn in summer. Relaxed avoids it.
+- **Neutrals:** every piece of clothing that isn't a neutral (R1) costs points, pastels included.
+- **Earthy:** every piece in an earthy colour earns points, shoes too. *Earthy* is "camel, olive, cream and chocolate" in the report, widened to the colours beside them.
+- **A pop of colour:** the one accent R1 allows earns points on any clothing but a tailored jacket, which would be more than a pop.
+- **Going without a jacket** earns what a jacket in the asked-for colours would, as with events (D59), unless the event expects a tailored jacket.
+- **Tailored jackets among the first six:** where an event only welcomes some (at least 2 or 3), a look that wears none may show none.
+
+Implemented in `src/data/looks.ts` (the tables), `src/engine/looks.ts` and `src/engine/score.ts`.
+
+---
+
 ## Ranking (D12)
 Deterministic. The same input always gives the same order.
 1. **Gates.** Drop anything that fails a gate above or a `VETOES` entry.
@@ -459,6 +504,11 @@ Implemented in `src/engine/score.ts` (`WEIGHTS`). Tuned against the golden fixtu
 | Event: a colour that leads / leans in / leans out on that garment (D59; a suit counts twice) | +3 / +1 / −2 |
 | Event: an accent in the clothing: unwelcome / encouraged / leads (a light or bright one +1) | −2 / +1 / +2 |
 | Event: a white, cream or ecru jacket at a wedding | −4 |
+| Look: a garment it wears / avoids (D60; a suit counts twice) | +2 / −2 |
+| Look: a colour in its palette / one it avoids, on the clothing | +1 / −2 |
+| Neutrals: clothing that isn't a neutral | −4 |
+| Earthy: a piece in an earthy colour, shoes included | +3 |
+| A pop of colour: the accent, unless it is a tailored jacket | +3 |
 
 ---
 

@@ -12,8 +12,9 @@ import { GARMENTS, coveredSlots } from '../data/garments';
 import type { Lean } from '../data/eventLeans';
 import { OCCASIONS, windowAt } from '../data/occasions';
 import { rankAll, slotCandidates, type RankedList, type SlotChoice } from './enumerate';
-import { belongs, leanOf } from './events';
+import { leanOf } from './events';
 import { GATES } from './gates';
+import { approachFit, approachOf, belongs, lookLean, tooBlack } from './looks';
 import { pieceRange, rangeGap, type ContrastBand } from './metrics';
 import { prefsOf, suggestable } from './prefs';
 import { compareRanked } from './rank';
@@ -45,7 +46,7 @@ function fitting(slot: SlotRead, ctx: EvalContext): Piece[] {
   );
 }
 
-/** How far from leading at the event; 0 without one. */
+/** How far from leading at the event and from what the visitor asked for; 0 without either. */
 const LEAN_STEPS: Readonly<Record<Lean, number>> = {
   leads: 0,
   in: 1,
@@ -54,7 +55,11 @@ const LEAN_STEPS: Readonly<Record<Lean, number>> = {
   never: 4,
   outside: 4,
 };
-const leanSteps = (p: Piece, ctx: EvalContext): number => LEAN_STEPS[leanOf(p, ctx) ?? 'leads'];
+const LOOK_STEPS = { wears: 0, neither: 1, avoids: 3 } as const;
+const leanSteps = (p: Piece, ctx: EvalContext): number =>
+  LEAN_STEPS[leanOf(p, ctx) ?? 'leads'] +
+  LOOK_STEPS[lookLean(p, ctx) ?? 'wears'] +
+  (approachOf(ctx) === 'earthy' && approachFit(p, ctx) !== 'answers' ? 1 : 0);
 
 /**
  * How usual a piece is for the event: its formality distance from the target and its lean, then
@@ -127,30 +132,61 @@ function holdsNearTop(list: RankedList, pair: CanonPair, ctx: EvalContext): bool
 }
 
 /**
- * The clothes the event leans towards most, in any colour: one seed per leading top, each with the
+ * The clothes the event (or the visitor's look) leans towards most, in any colour: one seed per leading top, each with the
  * garment that leads each other slot (a suit, where the event leads with one). Every jacket the
  * event allows can join them, so there the shoes come in their usual colour to keep the list small.
  */
-function leadSeeds(cands: Record<SlotRead, Piece[]>, ctx: EvalContext): Seed['chosen'][] {
+function leadSeeds(
+  cands: Record<SlotRead, Piece[]>,
+  ctx: EvalContext,
+  alone: boolean,
+): Seed['chosen'][] {
+  // Black is the usual colour of most leather shoes, but too formal for a casual event (D10), and
+  // not every look's.
+  const { target } = OCCASIONS[ctx.occasion];
+  const casual = target !== null && target <= 3;
+  const dressy = (p: Piece): number =>
+    p.slot === 'footwear' && ((casual && p.color.id === 'black') || tooBlack(p, ctx)) ? 1 : 0;
+  // Between shoes that suit the event equally, the look's own come first.
+  const unlooked = (p: Piece): number =>
+    p.slot === 'footwear' && lookLean(p, ctx) === 'neither' ? 1 : 0;
   const garments = (slot: SlotRead): Piece[] => {
-    const first = new Map(cands[slot].map((p) => [p.garment.id, p] as const).reverse());
+    const first = new Map(
+      [...cands[slot]]
+        .sort((a, b) => {
+          const ka = usual(a, ctx);
+          const kb = usual(b, ctx);
+          return kb[0] - ka[0] || dressy(b) - dressy(a) || kb[1] - ka[1];
+        })
+        .map((p) => [p.garment.id, p] as const),
+    );
     return [...first.values()].sort((a, b) => {
       const ka = usual(a, ctx);
       const kb = usual(b, ctx);
-      return ka[0] - kb[0] || ka[2] - kb[2];
+      return ka[0] - kb[0] || unlooked(a) - unlooked(b) || ka[2] - kb[2];
     });
   };
   const leads = (p: Piece): boolean => leanOf(p, ctx) === 'leads';
   const any = (p: Piece) => ({ garmentId: p.garment.id });
   const suit = garments('layer').find((p) => isSuit(p) && leads(p));
+  // What the look wears, as long as the event doesn't lean away from it.
+  const looked = (slot: SlotRead): Piece[] =>
+    garments(slot).filter((p) => {
+      const lean = leanOf(p, ctx);
+      return lookLean(p, ctx) === 'wears' && lean !== 'out' && lean !== 'never';
+    });
+  const worn = looked('top');
+  const tops = worn.length ? worn : garments('top').filter(leads);
   const [bottom] = garments('bottom');
-  const tops = garments('top').filter(leads);
+  // Without a classic pair to add variety, a look brings trousers of its own too.
+  const second = alone ? looked('bottom').find((p) => p.garment.id !== bottom?.garment.id) : null;
+  const bottoms = [bottom, second].filter((p) => !!p);
   return tops.flatMap((top): Seed['chosen'][] => {
     const shoe = garments('footwear').find((f) => rangeGap(pieceRange(f), pieceRange(top)) === 0);
-    if (!shoe || !bottom) return [];
+    if (!shoe || !bottoms.length) return [];
     if (suit) return [{ layer: any(suit), top: any(top), footwear: any(shoe) }];
     const usualShoe = { ...any(shoe), colorId: shoe.color.id as ColorId };
-    return [{ top: any(top), bottom: any(bottom), footwear: usualShoe }];
+    return bottoms.map((b) => ({ top: any(top), bottom: any(b), footwear: usualShoe }));
   });
 }
 
@@ -166,6 +202,8 @@ function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
     options.shoeSchool,
     String(options.temperatureMatched),
     prefs.jacket,
+    prefs.look,
+    prefs.colour,
     [...prefs.avoid].sort().join(','),
   ].join('|');
   const hit = cache.get(key);
@@ -238,7 +276,7 @@ function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
       }
     }
   }
-  for (const chosen of leadSeeds(cands, ctx)) {
+  for (const chosen of leadSeeds(cands, ctx, !out.length)) {
     const list = rankAll({ chosen, ctx });
     if (list.size > 0) out.push({ seed: { pairIds: [], chosen }, list });
   }

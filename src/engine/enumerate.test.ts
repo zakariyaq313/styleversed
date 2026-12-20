@@ -4,10 +4,12 @@ import { colourLeanAt } from '../data/eventColours.ts';
 import { leanAt } from '../data/eventLeans.ts';
 import { EVENTS } from '../data/occasions.ts';
 import type { ColorId } from '../data/colors.ts';
+import { HOW_OPTIONS } from '../state/how.ts';
 import { rankAll } from './enumerate.ts';
 import type { RankRequest, SlotChoice } from './enumerate.ts';
 import { GATES, failedGates } from './gates.ts';
 import { contrastBand, outfitLevel } from './metrics.ts';
+import { DEFAULT_PREFS } from './prefs.ts';
 import { compareRanked } from './rank.ts';
 import { resolve } from './resolve.ts';
 import type { OutfitIds, PieceIds, ResolvedOutfit } from './resolve.ts';
@@ -127,6 +129,34 @@ const REQUESTS: [string, RankRequest][] = [
       ctx: { occasion: 'business-casual', event: 'party' },
     },
   ],
+  // The look and the colour approach (D60), where the event gives way and where it wins.
+  ...[
+    ...HOW_OPTIONS.look.map(({ value }) => ({ look: value })),
+    ...HOW_OPTIONS.colour.map(({ value }) => ({ colour: value })),
+    { look: 'rugged', colour: 'earthy' } as const,
+  ].flatMap((answer): [string, RankRequest][] => {
+    const prefs = { ...DEFAULT_PREFS, ...answer };
+    const said = Object.values(answer).join(' and ');
+    return [
+      [
+        `a camel sweater and dark jeans among friends, ${said}`,
+        {
+          chosen: { top: pick('crew-knit', 'camel'), bottom: pick('jeans', 'dark-wash') },
+          ctx: { occasion: 'smart-casual', event: 'friends', prefs },
+        },
+      ],
+      [
+        `a green sweater and loafers for a party, ${said}`,
+        {
+          chosen: {
+            top: pick('crew-knit', 'forest'),
+            footwear: pick('penny-loafer', 'espresso'),
+          },
+          ctx: { occasion: 'business-casual', event: 'party', prefs },
+        },
+      ],
+    ];
+  }),
   [
     'a piece that is never right: a formal shirt for a weekend out',
     {

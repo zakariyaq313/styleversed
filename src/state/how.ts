@@ -1,7 +1,7 @@
 /**
  * "How do you like it?": the five optional questions, their answers, and what the visitor has said
- * so far in words. The jacket and the colours to avoid are the engine's preferences already; the
- * weather, the look and the colour approach join them with the per-event engine work.
+ * so far in words. All but the weather are the engine's preferences already; the weather joins them
+ * with the per-event engine work.
  */
 import { AVOIDABLE, DEFAULT_PREFS, type Prefs } from '../engine/prefs';
 import type { TimeOfDay } from './flow';
@@ -56,12 +56,10 @@ export const HOW_OPTIONS = {
   ],
 } as const;
 
-type Answer<K extends 'weather' | 'look' | 'colour'> = (typeof HOW_OPTIONS)[K][number]['value'];
+type Weather = (typeof HOW_OPTIONS)['weather'][number]['value'];
 
 export interface How extends Prefs {
-  weather: Answer<'weather'>;
-  look: Answer<'look'>;
-  colour: Answer<'colour'>;
+  weather: Weather;
   avoid: readonly Avoidable[];
 }
 
@@ -71,8 +69,8 @@ export const ONE_ANSWER = ['jacket', 'weather', 'look', 'colour'] as const;
 export const NO_PREFERENCE: How = {
   jacket: DEFAULT_PREFS.jacket,
   weather: 'any',
-  look: 'any',
-  colour: 'any',
+  look: DEFAULT_PREFS.look,
+  colour: DEFAULT_PREFS.colour,
   avoid: [],
 };
 
