@@ -575,3 +575,6 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 
 **2026-12-20 · D63 On the result, a change we wouldn't suggest still goes on, with Check's points (Claude, session 22; for the owner's review).** "Any shoes, any colour" lets the visitor put on running shoes for a dinner. The outfit goes on, and the name and reason give way to "One thing to look at." and Check's own sentences, without the "Classic." stamp. An outfit the app could have suggested never gets them.
 - *Why:* praising that outfit would contradict Check, and refusing it would break "nothing valid is ever unreachable". The words and layout are KV7's, approved for Check; the result has no board of its own for this.
+
+**2026-12-20 · D64 The new app is online beside the first one (owner, session 23).** `next.html` deploys with the site, so friends can try the redesign before the cutover (D49). The site's own address keeps the first app. A button or link shows only once the screen it opens is built. The page asks search engines not to list it.
+- *Why:* the main path works from end to end on desktop, and the owner wants to share it without waiting for the rest. At the cutover, `next.html` should send visitors on to the site's address with their answers kept, so links shared now still open.

@@ -3,11 +3,11 @@ import { defineConfig } from 'vitest/config';
 
 // GitHub Pages serves a project site from /<repo>/.
 // BENCH=1 also builds bench.html, the phone benchmark; it never ships to the site.
-// NEXT=1 also builds next.html, the redesign in progress (D49): for e2e, not for the site.
+// next.html is the redesign in progress: online at its own address until the cutover (D49, D64).
 const input = {
   main: 'index.html',
+  next: 'next.html',
   ...(process.env.BENCH ? { bench: 'bench.html' } : {}),
-  ...(process.env.NEXT ? { next: 'next.html' } : {}),
 };
 
 export default defineConfig({

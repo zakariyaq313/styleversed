@@ -13,8 +13,6 @@ import { useOutfitTheme } from './ui/useOutfitTheme.ts';
 import { useRanking } from './ui/useRanking.ts';
 import { Where } from './ui/Where/Where.tsx';
 
-const notYet = () => undefined;
-
 const TITLES: Record<Screen, string> = {
   landing: 'StyleVersed',
   where: 'Where are you going? · StyleVersed',
@@ -24,8 +22,8 @@ const TITLES: Record<Screen, string> = {
 
 /**
  * The redesign (D44–D56), built screen by screen beside App until the cutover (D49), when it
- * replaces it. So far: the whole main path, Suggest an outfit. What opens an
- * unbuilt screen does nothing yet.
+ * replaces it. So far: the whole main path, Suggest an outfit. What would
+ * open an unbuilt screen isn't shown yet (D64).
  */
 export function NextApp() {
   const { mode, toggle } = useColorMode();
@@ -59,8 +57,6 @@ export function NextApp() {
         onHome={() => {
           act({ type: 'home' });
         }}
-        onJudged={notYet}
-        onSaved={notYet}
         mode={mode}
         onToggleMode={toggle}
       />
@@ -69,8 +65,6 @@ export function NextApp() {
           onSuggest={() => {
             act({ type: 'suggest' });
           }}
-          onComplete={notYet}
-          onCheck={notYet}
         />
       ) : null}
       {screen === 'where' ? (

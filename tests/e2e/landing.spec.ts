@@ -27,17 +27,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-test('it says what the app does and offers the three ways in', async ({ page }) => {
+test('it says what the app does, and offers only the ways in that are built', async ({ page }) => {
   await openLanding(page);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Say where you’re going. We’ll pick the outfit.' }),
   ).toBeVisible();
   const main = page.getByRole('main');
-  await expect(main.getByRole('button')).toHaveText([
-    /^Suggest an outfit$/,
-    /^Complete my outfit/,
-    /^Check my outfit/,
-  ]);
+  await expect(main.getByRole('button')).toHaveText([/^Suggest an outfit$/]);
+  await expect(page.getByRole('navigation').getByRole('button')).toHaveCount(1);
   await expect(page.getByRole('figure')).toContainText('For the office:');
   await expect(
     page.getByRole('img', { name: /soft blazer, olive; casual shirt, light blue/i }),

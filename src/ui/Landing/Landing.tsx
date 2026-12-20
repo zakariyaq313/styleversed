@@ -8,8 +8,9 @@ import styles from './Landing.module.css';
 
 export interface LandingProps {
   onSuggest: () => void;
-  onComplete: () => void;
-  onCheck: () => void;
+  /** A tool's card shows once the tool is built (D64). */
+  onComplete?: () => void;
+  onCheck?: () => void;
 }
 
 /** The photos' own height: any taller and they blur. */
@@ -34,18 +35,24 @@ export function Landing({ onSuggest, onComplete, onCheck }: LandingProps) {
         <Button iconEnd="arrow-right" onClick={onSuggest}>
           Suggest an outfit
         </Button>
-        <div className={styles.tools}>
-          <Tool
-            name="Complete my outfit"
-            line="Got a piece? We’ll build the rest around it."
-            onOpen={onComplete}
-          />
-          <Tool
-            name="Check my outfit"
-            line="Already dressed? We’ll tell you if it works."
-            onOpen={onCheck}
-          />
-        </div>
+        {onComplete || onCheck ? (
+          <div className={styles.tools}>
+            {onComplete ? (
+              <Tool
+                name="Complete my outfit"
+                line="Got a piece? We’ll build the rest around it."
+                onOpen={onComplete}
+              />
+            ) : null}
+            {onCheck ? (
+              <Tool
+                name="Check my outfit"
+                line="Already dressed? We’ll tell you if it works."
+                onOpen={onCheck}
+              />
+            ) : null}
+          </div>
+        ) : null}
       </div>
       <figure className={styles.stage}>
         <div ref={room} className={styles.room}>
