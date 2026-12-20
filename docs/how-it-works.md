@@ -234,11 +234,11 @@ Every outfit is drawn as real-looking garments: photos of grey clothes, recolour
 
 **The masks.** The garment itself is easy to cut from a white background. Some parts can't be told apart by brightness: a jacket's lining from its outer cloth, a sneaker's white sole from a light upper, a shoe from its own floor shadow, the inside of the trousers' waistband. For these, the owner asked Gemini to paint that part flat magenta on an exact copy of the photo. Magenta never occurs in grey cloth, so the bake script finds it exactly. Every edit was checked to keep the frame pixel-identical.
 
-**Recolouring.** In linear light (light as it adds up physically, not as screens encode it), each pixel becomes `colour × Y / median Y`: its brightness divided by the garment's typical brightness, times the colour you chose. A pixel of typical brightness shows exactly your colour. A fold half as bright shows the same colour half as bright, so the cloth keeps its texture in any colour. Along the cut-out edge, pixels mix in the white background, so they borrow the brightness of the nearest pixel inside instead.
+**Recolouring.** In linear light (light as it adds up physically, not as screens encode it), each pixel becomes the colour you chose times how lit the cloth is there. The photo gives a *tone*: the pixel's brightness over the garment's typical brightness. `toneResponse` turns it into light (D66): the garment's lit cloth, brighter than three quarters of it, shows exactly your colour; folds get darker from there; and highlights level off below white. Plain `colour × tone` was the first version. It put your colour in the half-shade, so the lit half of a cream blazer went past white and lost its weave. Along the cut-out edge, pixels mix in the white background, so they borrow the brightness of the nearest pixel inside instead.
 
 **Baking** (a local Python script, run when a photo changes). It cuts each photo to the figure's box, shrinks it to 332 × 880 (twice the stage's 440 px, for sharp screens), and writes two PNGs per garment to `public/figure/`:
 - the *tone*: the brightness ratio above for the main region (red channel) and a second region such as a lining or a sole (green);
-- the *mask*: how much of each pixel is the garment (red), the second region (green), and a third layer (blue): for clothes, the outline a top must stay inside; for shoes, their floor shadow.
+- the *mask*: how much of each pixel is the garment (red), the second region (green), and a third layer (blue): for clothes, the outline a top must stay inside; for shoes, the photo's own floor shadow, which the app no longer uses.
 
 The ratio can reach 7 (a jacket's lining is far brighter than its dark-grey cloth), so it is stored gamma-coded with a scale chosen per garment and channel, keeping detail where most pixels are. The images have no alpha channel on purpose: browsers premultiply alpha, which would round away detail in the tone. `src/figure/assets.json` holds the sizes, each garment's scale, and per-column lines the rules need (where a top's hem and a jacket's lower edge fall). About 250–300 KB per outfit.
 
@@ -247,14 +247,14 @@ The ratio can reach 7 (a jacket's lining is far brighter than its dark-grey clot
 - *Tops under jackets.* Under a blazer, suit jacket or chore jacket, the T-shirt and polo use shorter photos so they never hang below the jacket.
 - *Below a short jacket* (denim jacket, bomber), the top shows column by column below the jacket's edge, but only across the torso, and at the sides only if it hangs at least 20 photo pixels below on average. A thinner band looks like a stray line.
 
-**Compositing** (`figure/compose.ts`) paints in order: the panel; the shoes' floor shadow, the shoes and a cream sole; a jacket's lining; then either the back of the waistband, the tucked top and the trousers, or the trousers, a soft shadow under the untucked hem, and the top; then the jacket. It works on plain arrays of numbers, about 55 ms for the slowest outfit in Node.
+**Compositing** (`figure/compose.ts`) paints in order, on nothing: the floor shadow, the shoes and a cream sole; a jacket's lining; then either the back of the waistband, the tucked top and the trousers, or the trousers, a soft shadow under the untucked hem, and the top; then the jacket. It works on plain arrays of numbers. The floor shadow is made from the shoes' own outline, laid flat and blurred twice: close and dark under the soles, then wide and faint. The picture is transparent around the outfit, so the page's colour shows behind it and switching between light and dark redraws nothing.
 
 **The figure worker.** A results screen draws seven figures (See all twenty), so 55 ms each would freeze the page for a moment. They are composed in a second Web Worker, separate from the engine's:
 - `figure/service.ts` loads each garment's two PNGs once and keeps them (forgetting a failed load, so it can try again), then composes.
 - `figure/worker.ts` fetches and decodes the PNGs. They are decoded with colour management and premultiplying turned off, because either would change the stored numbers. The finished picture goes back to the page as an `ImageBitmap`, *transferred* rather than copied: the page takes ownership of the memory, so nothing is duplicated.
-- `figure/client.ts`, on the page, keeps the last 32 pictures by what was asked (the pieces, their exact colours and the panel colour), so going back to an outfit is instant. If the worker dies, every waiting request fails, and each figure falls back to the colour blocks.
+- `figure/client.ts`, on the page, keeps the last 32 pictures by what was asked (the pieces and their exact colours), so going back to an outfit is instant. If the worker dies, every waiting request fails, and each figure falls back to the colour blocks.
 
-**Checked against a reference.** A slow Python compositor works on the full-size photos, and its output, shrunk, is the reference for eight outfits that cover every rule. The app's compositor, working from the baked files, must match it: the mean difference is under 0.4 of a level (out of 255), and 99 % of pixels are within 6. Separately, wherever the tone is exactly 1, the output must be the exact colour, for random library colours.
+**Checked against a reference.** A slow Python compositor works on the full-size photos, and its output, shrunk, is the reference for eight outfits that cover every rule. The app's compositor, working from the baked files, must match it: the mean difference is under 0.4 of a level (out of 255), and 99 % of pixels are within 6. That check uses the photos' plain light and leaves out the floor, which the app now draws its own way. Separately, the lit cloth must show the exact colour, for random library colours, and no library colour may reach pure white.
 
 **No outline on dark pieces.** The blocks get an outline when a piece is too close to the panel behind it (WCAG 1.4.11). On a photographed garment an outline looks like a sticker, so the owner chose none. That's acceptable because the figure isn't the only way to know the outfit: every piece is named in text beside it.
 
@@ -681,6 +681,13 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Added to the engine:* a verdict now has points, each about one piece, with its own sentence and its fix if there is one (`Verdict.points`). Before, two pieces that were both too casual shared one sentence that named only the first. Each fix also says whether anything is left to look at after it.
 - *Found in review:* a piece with no small fix was never mentioned, shoes wrong in two ways got an empty note, and pressing a change twice lost what Undo goes back to. A test now walks every top with every bottom at every event and checks that each point is said once, about the right piece.
 - *Decided while building (D65):* a jacket is optional. In Complete, choosing all four pieces now offers "Check it instead".
+
+**Session 26 (20 Dec): the figure's light, shadow and background.**
+- *From the owner's first run through the whole app:* pale jackets glared, the shoe shadows looked cut out, a dark rectangle flashed round the figure when the theme changed, and the compare handle came apart from its line.
+- *The glare:* on a cream blazer, 45 % of the cloth was pure white. The photos are lit from one side, and the colour was pinned to the half-shade. It is now pinned to the lit cloth, and highlights level off (D66).
+- *The shadow:* the photos' own was cut out by brightness, with its noise. The app now draws one from the shoes' outline, so no photo had to be made again.
+- *The rectangle:* each picture used to include the panel's colour, so it stayed in the old colour until it was redrawn. Pictures are now transparent.
+- *The compare handle:* line, handle and labels are one piece that stays inside the panel. It starts about a quarter of the way in, so you can see what it does.
 
 **Still to come,** in order:
 1. Nothing fits, and How outfits are judged.
