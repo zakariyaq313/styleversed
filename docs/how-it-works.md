@@ -157,6 +157,7 @@ A differential test proves the fast result equals the slow one-by-one ranking ex
 ### The worker
 The engine runs in a **Web Worker**, a background thread, so the page never freezes while it ranks.
 - `service.ts` holds the current ranked list and answers messages: results, a page, swaps, a check.
+- `wear` explains any one outfit, for when you change a piece on the result. It also says what Check would object to, which is nothing for an outfit the app could have suggested itself.
 - `client.ts` gives the UI a promise for each request. If you change an answer while results are on their way, the old results are discarded, so a stale list never flashes up.
 
 **Measured speed** on a flagship phone, through the worker: 31–87 ms for a typical request with one piece chosen, and 182 ms for the very first one, which also pays for compiling the engine. The budget is 300 ms. The full table is in `docs/decisions.md`, session 9.
@@ -194,6 +195,12 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `Landing` is the front door (canvas L4): the promise, the main button, the two tools, and an outfit with its reason. That outfit is the engine's real first pick for the everyday office. It ships as data (`state/landing.ts`), so the page doesn't wait for a ranking, and a test asks the engine the same question: if the engine ever changes its mind, the test fails.
 - `Where` is the first question (canvas S1f and S1d). The events are radio buttons in three groups, drawn as tiles; beside them is what the chosen one means. Those texts live in `data/eventGuide.ts`, each condensed from the events report. A wedding also asks for the time of day, through the shared `Segmented` control.
 - `How` is the second question (canvas S2f): jacket, weather, look, colour, and colours to avoid. Every row starts on the answer that changes nothing, so the outfit is one press away. The card beside it repeats in words what was asked for and leaves the rest to the app. The answers, their labels and those words live in `state/how.ts`, tested without a browser.
+- `Result` is the answer (canvas R3, R5–R9). The stage on the left holds the figure, with previous, next and a dot for each of the six outfits. On the right are the outfit's name, its reason, "Why this works" and its pieces.
+  - **Changing a piece** opens its options in place of the list: our five best, then all of them, then any garment in any colour. A choice goes on at once and only that piece changes. The rows keep their order and the card keeps its place, so the next choice is always where you left it.
+  - **Your changes are kept** while you flip through the six, and in the address, so a reload or a shared link opens the same outfit. A new answer on How starts again from the best one.
+  - **An outfit we wouldn't suggest** still goes on. The name gives way to "One thing to look at." and what Check has to say (D63).
+- `state/suggestion.ts` holds the result's words and what changing a piece does, as pure functions. A suit counts as one piece: taking it off leaves trousers in its colour.
+- `useRanking` asks the engine as soon as there is an event and again as How is answered, so the outfit is usually ready before the result opens. If it isn't, the stage says what it's doing.
 - `state/flow.ts` holds which screen is open and what was answered, as a pure reducer, and writes it to the address (`?s=where&ev=wedding&t=evening`). `useFlow` connects that to the browser: a new screen adds a history entry, so Back works, and an answer updates the current one, so a reload keeps it. On a new screen, focus moves to its heading.
 - **Back keeps your answers.** An address is only as new as the visit to it, so going back from How to change the event would lose what was said on How. `goTo` settles it: between the questions, Back and Forward change the screen and the latest answers stay. Each history entry also remembers two things. One is when its answers were given, so after a jump through the history menu the newest answers win, wherever they are. The other is the screen it was opened from, so the Back button on the page goes back in the history instead of adding to it. A link straight to How has nothing to go back to, so there it opens Where.
 - `useOutfitTheme` colours the page from an outfit. `applyTheme` writes the theme's tokens on `<html>` as custom properties, before the browser paints, and the CSS picks them up. No component re-renders for a colour. Its undo removes them, which brings back the neutral first-load values.
@@ -640,17 +647,24 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Why:* `CLAUDE.md` still defined v1 as the first app (three steps, See all, the editor), behind a note saying it would change. The definition of done, the screens, the fonts and the roadmap now describe the redesign, and what only the first app does is marked as such (D62).
 - *The roadmap* is one ordered list of what's left, instead of 25 numbered sessions with later ones squeezed between them. What became of the first plan is in section 9.
 
+**Session 22 (20 Dec): the result, so the main path works from end to end.**
+- *Built:* the result screen, with every How answer and the wedding's time reaching the engine.
+- *Asked before it's needed:* the engine ranks while you are still answering How. Only the last question counts, so an answer that arrives late is dropped.
+- *Found by looking at the screen:* the words above the options change length with every choice, which moved the options under the pointer. They now keep a fixed height while a piece is open.
+- *Found by looking at the screen, too:* opening a link put a focus box round the outfit's name. The name now takes the focus only when the waiting message had it, which is what a screen reader needs.
+- *Found in review:* if the engine crashed, "Try again" kept asking the crashed one. It now starts a new engine and opens the outfit you had. Four smaller cases were fixed too, such as "Show all" doing nothing on a list of six.
+- *Not shown yet:* Save, Share, "Build an outfit around these" and "Where these rules come from". Each appears with the screen it opens.
+
 **Still to come,** in order:
-1. The result.
-2. Complete my outfit.
-3. Check my outfit.
-4. Nothing fits, and How outfits are judged.
-5. Saved.
-6. Share, with the outfit card's drawing.
-7. Shortcuts, and the theme's colour transitions.
-8. The cutover: the new app goes live and the first one is deleted.
-9. The accessibility audit and Storybook polish.
-10. Phones: design, then build.
-11. Launch polish and the README case study.
+1. Complete my outfit.
+2. Check my outfit.
+3. Nothing fits, and How outfits are judged.
+4. Saved.
+5. Share, with the outfit card's drawing.
+6. Shortcuts, and the theme's colour transitions.
+7. The cutover: the new app goes live and the first one is deleted.
+8. The accessibility audit and Storybook polish.
+9. Phones: design, then build.
+10. Launch polish and the README case study.
 
 Later: your wardrobe (every outfit your clothes make, and where to wear each), going without shoes at home, a leather jacket and a roll-neck.
