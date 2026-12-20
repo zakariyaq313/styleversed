@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { flowReducer, readFlow, writeFlow, type Flow, type FlowAction } from '../state/flow.ts';
+import { dropWaitingAddress, writeAddress } from './address.ts';
 
 /**
  * The flow, kept in the address. A new screen adds a history entry, so the browser's Back returns
@@ -10,6 +11,7 @@ export function useFlow(): [Flow, (action: FlowAction) => void] {
 
   useEffect(() => {
     const read = () => {
+      dropWaitingAddress();
       setFlow(readFlow(window.location.search));
     };
     window.addEventListener('popstate', read);
@@ -23,13 +25,7 @@ export function useFlow(): [Flow, (action: FlowAction) => void] {
       const next = flowReducer(flow, action);
       const url = window.location.pathname + writeFlow(next);
       setFlow(next);
-      try {
-        if (next.screen === flow.screen) window.history.replaceState(null, '', url);
-        else window.history.pushState(null, '', url);
-      } catch {
-        // Safari refuses after about 100 writes in a short time (a held arrow key). The answer
-        // stands; the address catches up with the next one.
-      }
+      writeAddress(url, next.screen !== flow.screen);
     },
     [flow],
   );

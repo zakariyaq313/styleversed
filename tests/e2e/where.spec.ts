@@ -116,6 +116,36 @@ test('the answers still work when the browser refuses to write the address', asy
   await expect(heading(page)).toHaveText(/^Say where you’re going/);
 });
 
+test('a screen whose address was refused gets its history entry once the browser allows it', async ({
+  page,
+}) => {
+  await page.goto('./next.html');
+  await page.evaluate(() => {
+    const push = window.history.pushState.bind(window.history);
+    window.history.pushState = () => {
+      window.history.pushState = push;
+      throw new DOMException('Too many calls', 'SecurityError');
+    };
+  });
+  await page.getByRole('button', { name: 'Suggest an outfit' }).click();
+  await choose(page, 'Dinner out');
+  await expect(page).toHaveURL(/\?s=where&ev=dinner$/);
+  await page.goBack();
+  await expect(heading(page)).toHaveText(/^Say where you’re going/);
+  await page.goForward();
+  await expect(page.getByRole('radio', { name: 'Dinner out' })).toBeChecked();
+  // With no later answer to carry it, the address still catches up by itself.
+  await page.evaluate(() => {
+    const push = window.history.pushState.bind(window.history);
+    window.history.pushState = () => {
+      window.history.pushState = push;
+      throw new DOMException('Too many calls', 'SecurityError');
+    };
+  });
+  await page.getByRole('button', { name: 'StyleVersed, home' }).click();
+  await expect(page).toHaveURL(/next\.html$/);
+});
+
 test('the arrow keys move through the events, then Tab reaches Next', async ({ page }) => {
   await open(page);
   await page.getByRole('radio', { name: 'Everyday office' }).focus();
