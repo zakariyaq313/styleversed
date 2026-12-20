@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FIGURE_H, FIGURE_W } from './assets';
-import { composeFigure } from './compose';
+import { composeFigure, floorShadow, photoResponse } from './compose';
 import { figurePlan } from './plan';
 import { linear, loadFromDisk } from './figure.test-helpers';
 import { readPng } from './png.test-helpers';
@@ -38,22 +38,35 @@ describe('the photo figure matches the reference compositor', () => {
       footwear: c.footwear.garment,
     });
     const layer = c.layer ? linear(c.layer.rgb) : null;
+    const garments = loadFromDisk(plan);
     const out = composeFigure(
       plan,
-      loadFromDisk(plan),
+      garments,
       {
         layer,
         top: linear(c.top.rgb),
         bottom: c.bottom ? linear(c.bottom.rgb) : (layer ?? [0, 0, 0]),
         footwear: linear(c.footwear.rgb),
       },
-      c.panel,
+      // The reference paints the photo's light as it is; the app's response to it has its own tests.
+      photoResponse,
     );
+    // It also keeps the photo's floor shadow, which the app draws for itself.
+    const shoe = garments.get(plan.footwear);
+    if (!shoe) throw new Error('No shoes.');
+    const shadow = floorShadow(shoe);
+    const onFloor = (i: number) =>
+      ((shoe.extra[i] ?? 0) > 0 || (shadow[i] ?? 0) > 0) &&
+      (shoe.alphaMain[i] ?? 0) + (shoe.alphaSub[i] ?? 0) < 0.99;
     const ref = readPng(`${GOLDEN}${c.name}.png`).rgba;
     const diffs: number[] = [];
     for (let i = 0; i < FIGURE_W * FIGURE_H; i++) {
-      for (let k = 0; k < 3; k++)
-        diffs.push(Math.abs((out[i * 4 + k] ?? 0) - (ref[i * 4 + k] ?? 0)));
+      if (onFloor(i)) continue;
+      const a = (out[i * 4 + 3] ?? 0) / 255;
+      for (let k = 0; k < 3; k++) {
+        const seen = (out[i * 4 + k] ?? 0) * a + (c.panel[k] ?? 0) * (1 - a);
+        diffs.push(Math.abs(seen - (ref[i * 4 + k] ?? 0)));
+      }
     }
     diffs.sort((a, b) => a - b);
     const mean = diffs.reduce((s, d) => s + d, 0) / diffs.length;

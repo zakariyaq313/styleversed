@@ -12,8 +12,8 @@ export interface CompareStageProps {
   /** The figure in words. */
   label: string;
   stamp?: { text: string; warn: boolean } | null;
-  /** The change to compare with: its name ("tobacco") and the two colours. */
-  compare?: { outfit: OutfitIds; name: string; color: string; yours: string } | null;
+  /** The change to compare with, and its name: "tobacco". */
+  compare?: { outfit: OutfitIds; name: string } | null;
 }
 
 /** The photos' own height: any taller and they blur. */
@@ -29,28 +29,35 @@ const STEP: Record<string, number> = {
   End: 100,
 };
 
+/** Where on the stage 0 and 100 are, in percent: beside the figure, so the handle never leaves the panel. */
+const FROM = 10;
+const TO = 90;
+/** Open a little on arrival, at the figure's edge, so it's plain what the handle does. */
+const START = 21;
+const clamp = (n: number): number => Math.round(Math.min(100, Math.max(0, n)));
+
 /**
- * The visitor's outfit, and a handle at its left edge that draws the suggested change across it
- * (canvas KV7, KV7b). The handle is a slider, so the arrow keys move it too.
+ * The visitor's outfit, with the suggested change drawn over it up to a line that can be moved
+ * (canvas KV7b). The line's handle is a slider, so the arrow keys move it too.
  */
 export function CompareStage({ outfit, label, stamp = null, compare = null }: CompareStageProps) {
   const [room, height] = useBoxHeight<HTMLDivElement>();
   const panel = useRef<HTMLElement>(null);
-  const [shown, setShown] = useState(0);
+  const [at, setAt] = useState(START);
   const tall = Math.min(height, TALLEST);
-  const at = compare ? shown : 0;
+  const line = FROM + (at * (TO - FROM)) / 100;
 
   const follow = (event: PointerEvent) => {
     const box = panel.current?.getBoundingClientRect();
     if (!box || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
     const percent = ((event.clientX - box.left) / box.width) * 100;
-    setShown(Math.round(Math.min(100, Math.max(0, percent))));
+    setAt(clamp(((percent - FROM) / (TO - FROM)) * 100));
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const step = STEP[event.key];
     if (!step) return;
     event.preventDefault();
-    setShown((now) => Math.min(100, Math.max(0, now + step)));
+    setAt((now) => clamp(now + step));
   };
 
   return (
@@ -61,7 +68,7 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
         ) : null}
       </div>
       {compare ? (
-        <div className={styles.over} style={{ clipPath: `inset(0 ${String(100 - at)}% 0 0)` }}>
+        <div className={styles.over} style={{ clipPath: `inset(0 ${String(100 - line)}% 0 0)` }}>
           <div className={stage.room}>
             {height > 0 ? (
               <OutfitView
@@ -74,53 +81,44 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
           </div>
         </div>
       ) : null}
-      {stamp && at === 0 ? (
+      {compare ? (
+        <>
+          <div className={styles.side} style={{ left: 0, right: `${String(100 - line)}%` }}>
+            <span className={styles.tag}>Suggested</span>
+          </div>
+          <div className={styles.side} data-yours style={{ left: `${String(line)}%`, right: 0 }}>
+            <span className={styles.tag}>Yours</span>
+          </div>
+          <div className={styles.line} style={{ left: `${String(line)}%` }}>
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label={`Compare with ${compare.name}`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={at}
+              aria-valuetext={
+                at === 0 ? 'All yours' : at === 100 ? 'All suggested' : `${String(at)}% suggested`
+              }
+              className={styles.handle}
+              onKeyDown={onKeyDown}
+              onPointerDown={(event) => {
+                event.currentTarget.setPointerCapture(event.pointerId);
+              }}
+              onPointerMove={follow}
+            >
+              <Icon name="chevron-right" size={14} weight={2.8} className={styles.back} />
+              <Icon name="chevron-right" size={14} weight={2.8} />
+            </div>
+          </div>
+        </>
+      ) : null}
+      {stamp ? (
         <span className={stage.stamp}>
           <Stamp size="small" tone={stamp.warn ? 'warn' : 'plain'}>
             {stamp.text}
           </Stamp>
         </span>
-      ) : null}
-      {compare ? (
-        <>
-          {at > 0 ? (
-            <>
-              <span className={styles.line} style={{ left: `${String(at)}%` }} />
-              <span className={styles.tag} data-side="left">
-                <span className={styles.dot} style={{ background: compare.color }} />
-                Changed
-              </span>
-              <span className={styles.tag} data-side="right">
-                <span className={styles.dot} style={{ background: compare.yours }} />
-                Yours
-              </span>
-            </>
-          ) : null}
-          <div
-            role="slider"
-            tabIndex={0}
-            aria-label={`Compare with ${compare.name}`}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={at}
-            aria-valuetext={at === 0 ? 'Yours' : at === 100 ? 'Changed' : `${String(at)}% changed`}
-            className={styles.handle}
-            style={{ left: `clamp(50px, ${String(at)}%, 100% - 50px)` }}
-            onKeyDown={onKeyDown}
-            onPointerDown={(event) => {
-              event.currentTarget.setPointerCapture(event.pointerId);
-            }}
-            onPointerMove={follow}
-          >
-            {at > 0 ? (
-              <Icon name="chevron-right" size={14} weight={2.8} className={styles.back} />
-            ) : null}
-            {at === 0 ? (
-              <span className={styles.dot} style={{ background: compare.color }} />
-            ) : null}
-            {at < 100 ? <Icon name="chevron-right" size={14} weight={2.8} /> : null}
-          </div>
-        </>
       ) : null}
     </section>
   );

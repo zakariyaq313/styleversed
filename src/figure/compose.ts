@@ -1,9 +1,9 @@
 /**
- * The photo figure's compositor: garments recoloured in linear light and layered on the figure panel.
+ * The photo figure's compositor: garments recoloured in linear light and layered, on nothing.
  *
- * A pixel's colour is the piece's colour, in linear light, times the photo's tone there: tone 1 is the
- * garment's median brightness, so the cloth's middle shows exactly the chosen colour and every fold
- * keeps its shading. The layers go down in the order a body wears them; each is blended by its mask.
+ * A pixel's colour is the piece's colour, in linear light, times the cloth's response to the photo's
+ * light there (toneResponse): the lit cloth shows exactly the chosen colour and every fold keeps its
+ * shading. The layers go down in the order a body wears them; each is blended by its mask.
  * Pure and synchronous: the browser runs it on decoded planes, the tests on the same planes from disk.
  */
 import {
@@ -20,8 +20,6 @@ import { showsBelow, type FigurePlan } from './plan';
 
 /** Linear-light sRGB, 0 to 1. */
 export type LinearRgb = readonly [r: number, g: number, b: number];
-/** Display sRGB, 0 to 255. */
-export type Srgb255 = readonly [r: number, g: number, b: number];
 
 /** A piece's colour as the figure paints it: gamut-mapped to sRGB (as everywhere in the app), in linear light. */
 export const pieceLinear = (color: Oklch): LinearRgb =>
@@ -39,8 +37,7 @@ const SOLE: LinearRgb = srgbToLinear([238 / 255, 234 / 255, 224 / 255]);
 /** The inside of a jacket and the back of a waistband sit in shade. */
 const INSIDE_SHADE = 0.8;
 const HOLLOW_SHADE = 0.75;
-/** The floor shadow under the shoes, and an untucked hem's shadow on the trousers. */
-const FLOOR_SHADOW = 0.6;
+/** An untucked hem's shadow on the trousers. */
 const HEM_SHADOW = 0.4;
 /** The hem shadow falls this far below the hem and is this soft (photo pixels). */
 const HEM_DROP = 10;
@@ -64,7 +61,31 @@ export function encodeSrgb(linear: number): number {
   return a + ((ENCODE[i + 1] ?? 255) - a) * (x - i);
 }
 
-type Canvas = Float32Array; // width × height × 3, display sRGB 0–255
+/** The brightest the figure gets, in linear light: white cloth stays a shade under a white page. */
+const CEILING = 0.93;
+/** How far above its own colour a lit fold of dark cloth may go. */
+const SHEEN = 0.5;
+/** The photos' light is stronger than the app wants: below 1, shadows and lit cloth come closer. */
+const CONTRAST = 0.82;
+
+/**
+ * The cloth's response to light. `lit` is the photo's tone on the garment's lit cloth, where the
+ * chosen colour shows exactly; folds fall away from it and highlights roll off towards a ceiling
+ * instead of clipping, so a cream jacket is cream in the light, not white.
+ */
+export function toneResponse([r, g, b]: LinearRgb, lit: number): (tone: number) => number {
+  const room = Math.min(SHEEN, Math.max(0.02, CEILING / Math.max(r, g, b, 1e-3) - 1));
+  return (tone) => {
+    const t = Math.pow(tone / lit, CONTRAST);
+    return t <= 1 ? t : 1 + room * (1 - Math.exp((1 - t) / room));
+  };
+}
+
+/** The photo's light as it is: what the reference compositor paints (golden.test.ts). */
+export const photoResponse = (): ((tone: number) => number) => (tone) => tone;
+
+/** Display sRGB 0–255 times its opacity, four to a pixel: nothing is drawn yet where opacity is 0. */
+type Canvas = Float32Array;
 
 /** Recolour one region of a garment and blend it in: alpha × (optional clip). */
 function paint(
@@ -72,6 +93,7 @@ function paint(
   tone: Float32Array,
   alpha: Float32Array,
   color: LinearRgb,
+  response: (tone: number) => number,
   shade = 1,
   clip?: (i: number) => number,
 ): void {
@@ -81,25 +103,68 @@ function paint(
     if (a <= 0) continue;
     if (clip) a *= clip(i);
     if (a <= 0) continue;
-    const t = (tone[i] ?? 0) * shade;
-    const p = i * 3;
+    const t = response(tone[i] ?? 0) * shade;
+    const p = i * 4;
     cv[p] = (cv[p] ?? 0) * (1 - a) + encodeSrgb(r * t) * a;
     cv[p + 1] = (cv[p + 1] ?? 0) * (1 - a) + encodeSrgb(g * t) * a;
     cv[p + 2] = (cv[p + 2] ?? 0) * (1 - a) + encodeSrgb(b * t) * a;
+    cv[p + 3] = (cv[p + 3] ?? 0) * (1 - a) + a;
   }
 }
 
-/** Darken the canvas by amount × weight at each pixel. */
+/** Darken what is drawn by amount × weight at each pixel. */
 function darken(cv: Canvas, weight: Float32Array, amount: number): void {
   for (let i = 0; i < weight.length; i++) {
     const w = weight[i] ?? 0;
     if (w <= 0) continue;
     const k = 1 - amount * w;
-    const p = i * 3;
+    const p = i * 4;
     cv[p] = (cv[p] ?? 0) * k;
     cv[p + 1] = (cv[p + 1] ?? 0) * k;
     cv[p + 2] = (cv[p + 2] ?? 0) * k;
   }
+}
+
+/** The floor's shadow, drawn from the shoes' own outline: close and dark under the soles, then wide and faint. */
+const CONTACT = { amount: 0.5, squash: 0.16, drop: 2, across: 4, down: 1.6 };
+const AMBIENT = { amount: 0.3, squash: 0.3, drop: 3, across: 15, down: 4.5 };
+/** Only the shoes' last rows reach the floor. */
+const FLOOR_ROWS = 150;
+
+/** How dark the floor is at each pixel (0 to 1), for the pair of shoes standing on it. */
+export function floorShadow(shoe: GarmentPlanes): Float32Array {
+  const first = FIGURE_H - FLOOR_ROWS;
+  const outline = (x: number, y: number): number => {
+    if (y < 0 || y >= FIGURE_H) return 0;
+    const i = y * FIGURE_W + x;
+    return Math.min(1, (shoe.alphaMain[i] ?? 0) + (shoe.alphaSub[i] ?? 0));
+  };
+  // Where each column of the shoe meets the floor: the heels stand further back than the toes.
+  const foot = Array.from({ length: FIGURE_W }, (_, x) => {
+    let y = FIGURE_H - 1;
+    while (y >= first && outline(x, y) < 0.5) y--;
+    return y < first ? -1 : y;
+  });
+  const shadow = new Float32Array(FIGURE_W * FIGURE_H);
+  for (const { amount, squash, drop, across, down } of [CONTACT, AMBIENT]) {
+    const flat = new Float32Array(FIGURE_W * FLOOR_ROWS);
+    for (let x = 0; x < FIGURE_W; x++) {
+      const base = foot[x] ?? -1;
+      if (base < 0) continue;
+      for (let row = 0; row < FLOOR_ROWS; row++) {
+        // The outline laid down on the floor: its height shrinks towards the line it stands on.
+        const above = base + drop - (first + row);
+        if (above < 0) continue;
+        flat[row * FIGURE_W + x] = outline(x, Math.round(base - above / squash));
+      }
+    }
+    const soft = gaussianBlur(flat, FIGURE_W, across, down);
+    for (let i = 0; i < soft.length; i++) {
+      const p = first * FIGURE_W + i;
+      shadow[p] = 1 - (1 - (shadow[p] ?? 0)) * (1 - amount * (soft[i] ?? 0));
+    }
+  }
+  return shadow;
 }
 
 /** Where a top may show under a jacket: inside the jacket's outline, plus below a short jacket. */
@@ -123,14 +188,14 @@ function topKeep(layer: GarmentPlanes, top: GarmentPlanes, short: boolean): Floa
 }
 
 /**
- * Compose the figure. `garments` holds the plan's assets, decoded; `panel` is the figure panel's colour.
- * Returns RGBA bytes, width × height, ready for a canvas.
+ * Compose the figure. `garments` holds the plan's assets, decoded. Returns RGBA bytes, width × height,
+ * transparent where nothing is drawn, so the page's own colour shows behind it.
  */
 export function composeFigure(
   plan: FigurePlan,
   garments: ReadonlyMap<string, GarmentPlanes>,
   colors: FigureColors,
-  panel: Srgb255,
+  response: typeof toneResponse = toneResponse,
 ): Uint8ClampedArray {
   const get = (id: string): GarmentPlanes => {
     const g = garments.get(id);
@@ -138,20 +203,23 @@ export function composeFigure(
     return g;
   };
   const n = FIGURE_W * FIGURE_H;
-  const cv: Canvas = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) cv.set(panel, i * 3);
+  const cv: Canvas = new Float32Array(n * 4);
+  const lightOn = (g: GarmentPlanes, color: LinearRgb) => response(color, g.lit);
 
-  // Shoes stand on the floor: their shadow darkens the panel, then the shoe (and a sneaker's sole).
+  // Shoes stand on the floor: their shadow, then the shoe (and a sneaker's sole).
   const shoe = get(plan.footwear);
-  darken(cv, shoe.extra, FLOOR_SHADOW);
-  paint(cv, shoe.toneMain, shoe.alphaMain, colors.footwear);
-  if (shoe.entry.sole) paint(cv, shoe.toneSub, shoe.alphaSub, SOLE);
+  floorShadow(shoe).forEach((w, i) => (cv[i * 4 + 3] = w));
+  paint(cv, shoe.toneMain, shoe.alphaMain, colors.footwear, lightOn(shoe, colors.footwear));
+  if (shoe.entry.sole) {
+    paint(cv, shoe.toneSub, shoe.alphaSub, SOLE, response(SOLE, 1));
+  }
 
   // A jacket's inside goes behind everything else it holds.
   const layer = plan.layer ? get(plan.layer) : null;
   const layerColor = colors.layer;
   if (layer && !layerColor) throw new Error('A jacket needs its colour.');
-  if (layer && layerColor) paint(cv, layer.toneSub, layer.alphaSub, layerColor, INSIDE_SHADE);
+  if (layer && layerColor)
+    paint(cv, layer.toneSub, layer.alphaSub, layerColor, response(layerColor, 1), INSIDE_SHADE);
 
   const top = get(plan.top);
   const bottom = get(plan.bottom);
@@ -161,19 +229,28 @@ export function composeFigure(
   if (plan.tucked) {
     // The back of the waistband first, then the shirt, then the trousers' front over the shirt's tail.
     const hollow = bottom.entry.hollow;
-    if (hollow) paint(cv, bottom.toneSub, bottom.alphaSub, colors.bottom, HOLLOW_SHADE);
-    paint(cv, top.toneMain, top.alphaMain, colors.top, 1, topClip);
+    if (hollow)
+      paint(
+        cv,
+        bottom.toneSub,
+        bottom.alphaSub,
+        colors.bottom,
+        response(colors.bottom, 1),
+        HOLLOW_SHADE,
+      );
+    paint(cv, top.toneMain, top.alphaMain, colors.top, lightOn(top, colors.top), 1, topClip);
     paint(
       cv,
       bottom.toneMain,
       bottom.alphaMain,
       colors.bottom,
+      lightOn(bottom, colors.bottom),
       1,
       hollow ? (i) => 1 - (bottom.alphaSub[i] ?? 0) : undefined,
     );
   } else {
     // Trousers first; the untucked hem casts a soft shadow on them; then the top over the waist.
-    paint(cv, bottom.toneMain, bottom.alphaMain, colors.bottom);
+    paint(cv, bottom.toneMain, bottom.alphaMain, colors.bottom, lightOn(bottom, colors.bottom));
     const drawn = new Float32Array(n);
     for (let i = 0; i < n; i++) drawn[i] = (top.alphaMain[i] ?? 0) * (keep ? (keep[i] ?? 0) : 1);
     const cast = gaussianBlur(
@@ -184,20 +261,30 @@ export function composeFigure(
     for (let i = 0; i < n; i++)
       cast[i] = (cast[i] ?? 0) * (bottom.alphaMain[i] ?? 0) * (1 - (drawn[i] ?? 0));
     darken(cv, cast, HEM_SHADOW);
-    paint(cv, top.toneMain, top.alphaMain, colors.top, 1, topClip);
+    paint(cv, top.toneMain, top.alphaMain, colors.top, lightOn(top, colors.top), 1, topClip);
   }
 
   // The jacket's outside last, sharing one edge with its inside.
   if (layer && layerColor) {
-    paint(cv, layer.toneMain, layer.alphaMain, layerColor, 1, (i) => 1 - (layer.alphaSub[i] ?? 0));
+    paint(
+      cv,
+      layer.toneMain,
+      layer.alphaMain,
+      layerColor,
+      lightOn(layer, layerColor),
+      1,
+      (i) => 1 - (layer.alphaSub[i] ?? 0),
+    );
   }
 
   const out = new Uint8ClampedArray(n * 4);
   for (let i = 0, p = 0; i < n; i++, p += 4) {
-    out[p] = cv[i * 3] ?? 0;
-    out[p + 1] = cv[i * 3 + 1] ?? 0;
-    out[p + 2] = cv[i * 3 + 2] ?? 0;
-    out[p + 3] = 255;
+    const a = cv[p + 3] ?? 0;
+    if (a <= 0) continue;
+    out[p] = (cv[p] ?? 0) / a;
+    out[p + 1] = (cv[p + 1] ?? 0) / a;
+    out[p + 2] = (cv[p + 2] ?? 0) / a;
+    out[p + 3] = a * 255;
   }
   return out;
 }

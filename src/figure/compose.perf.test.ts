@@ -15,17 +15,12 @@ it('composes the slowest figure within a generous bound', () => {
     footwear: [0.2, 0.1, 0.05] as const,
   };
   const run = () =>
-    composeFigure(
-      plan,
-      garments,
-      {
-        layer: [...colors.layer],
-        top: [...colors.top],
-        bottom: [...colors.bottom],
-        footwear: [...colors.footwear],
-      },
-      [33.6, 34.8, 36.8],
-    );
+    composeFigure(plan, garments, {
+      layer: [...colors.layer],
+      top: [...colors.top],
+      bottom: [...colors.bottom],
+      footwear: [...colors.footwear],
+    });
   run();
   const times: number[] = [];
   for (let i = 0; i < 5; i++) {

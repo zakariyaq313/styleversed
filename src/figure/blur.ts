@@ -25,10 +25,16 @@ function reflect(i: number, n: number): number {
 }
 
 /** A separable gaussian blur of a width × (length / width) plane. */
-export function gaussianBlur(plane: Float32Array, width: number, sigma: number): Float32Array {
+export function gaussianBlur(
+  plane: Float32Array,
+  width: number,
+  sigma: number,
+  /** Up and down, when it differs: a shadow on the floor is wider than it is deep. */
+  sigmaY = sigma,
+): Float32Array {
   const height = plane.length / width;
-  const k = kernel(sigma);
-  const r = (k.length - 1) / 2;
+  let k = kernel(sigma);
+  let r = (k.length - 1) / 2;
   const across = new Float32Array(plane.length);
   for (let y = 0; y < height; y++) {
     const row = y * width;
@@ -39,6 +45,8 @@ export function gaussianBlur(plane: Float32Array, width: number, sigma: number):
       across[row + x] = s;
     }
   }
+  k = kernel(sigmaY);
+  r = (k.length - 1) / 2;
   const out = new Float32Array(plane.length);
   for (let x = 0; x < width; x++) {
     for (let y = 0; y < height; y++) {
