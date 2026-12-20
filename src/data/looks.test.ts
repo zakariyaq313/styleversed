@@ -27,6 +27,8 @@ describe('the looks', () => {
     for (const [look, def] of Object.entries(LOOKS)) {
       expect(def.wears, look).toEqual(cell(look, 'wears'));
       expect(def.avoids, look).toEqual(cell(look, 'avoids'));
+      const cold = rows.find((r) => r[0] === look && r[1] === 'wears when cold');
+      expect(def.wearsInCold?.join(', '), look).toBe(cold?.[2]);
       expect(def.colours, look).toEqual(cell(look, 'colours'));
       expect(def.avoidsColours, look).toEqual(cell(look, 'avoids colours'));
     }

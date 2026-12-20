@@ -14,13 +14,14 @@ import { OCCASIONS, windowAt } from '../data/occasions';
 import { rankAll, slotCandidates, type RankedList, type SlotChoice } from './enumerate';
 import { leanOf } from './events';
 import { GATES } from './gates';
-import { approachFit, approachOf, belongs, lookLean, tooBlack } from './looks';
+import { lookOf, approachFit, approachOf, belongs, lookLean, tooBlack } from './looks';
 import { pieceRange, rangeGap, type ContrastBand } from './metrics';
 import { prefsOf, suggestable } from './prefs';
 import { compareRanked } from './rank';
 import type { Piece, ResolvedOutfit } from './resolve';
 import { ALL_SLOTS, matches, optionsOf, type EvalContext, type SlotRead } from './rules';
 import { CANON, type CanonPair, type Scored } from './score';
+import { weatherLean, weatherOf } from './weather';
 
 export interface Seed {
   /** The canon pairs it seeds (two pairs can pick the same pieces); none for an event's or the
@@ -55,10 +56,12 @@ const LEAN_STEPS: Readonly<Record<Lean, number>> = {
   never: 4,
   outside: 4,
 };
+const WEATHER_STEPS = { suits: 0, fine: 1, soft: 2, strong: 3, never: 4 } as const;
 const LOOK_STEPS = { wears: 0, neither: 1, avoids: 3 } as const;
 const leanSteps = (p: Piece, ctx: EvalContext): number =>
   LEAN_STEPS[leanOf(p, ctx) ?? 'leads'] +
   LOOK_STEPS[lookLean(p, ctx) ?? 'wears'] +
+  WEATHER_STEPS[weatherLean(p, ctx) ?? 'suits'] +
   (approachOf(ctx) === 'earthy' && approachFit(p, ctx) !== 'answers' ? 1 : 0);
 
 /**
@@ -148,6 +151,7 @@ function leadSeeds(
   const dressy = (p: Piece): number =>
     p.slot === 'footwear' && ((casual && p.color.id === 'black') || tooBlack(p, ctx)) ? 1 : 0;
   // Between shoes that suit the event equally, the look's own come first.
+  const weathered = (p: Piece): number => WEATHER_STEPS[weatherLean(p, ctx) ?? 'suits'];
   const unlooked = (p: Piece): number =>
     p.slot === 'footwear' && lookLean(p, ctx) === 'neither' ? 1 : 0;
   const garments = (slot: SlotRead): Piece[] => {
@@ -163,7 +167,9 @@ function leadSeeds(
     return [...first.values()].sort((a, b) => {
       const ka = usual(a, ctx);
       const kb = usual(b, ctx);
-      return ka[0] - kb[0] || unlooked(a) - unlooked(b) || ka[2] - kb[2];
+      return (
+        ka[0] - kb[0] || unlooked(a) - unlooked(b) || weathered(a) - weathered(b) || ka[2] - kb[2]
+      );
     });
   };
   const leads = (p: Piece): boolean => leanOf(p, ctx) === 'leads';
@@ -176,10 +182,17 @@ function leadSeeds(
       return lookLean(p, ctx) === 'wears' && lean !== 'out' && lean !== 'never';
     });
   const worn = looked('top');
-  const tops = worn.length ? worn : garments('top').filter(leads);
+  const usualTops = worn.length ? worn : garments('top').filter(leads);
+  // The weather adds the tops made for it (a sweater in the cold), within the look.
+  const tops = garments('top').filter((p) => {
+    const lean = leanOf(p, ctx);
+    const suits = weatherLean(p, ctx) === 'suits' && (lookLean(p, ctx) ?? 'wears') === 'wears';
+    return usualTops.includes(p) || (suits && lean !== 'out' && lean !== 'never');
+  });
   const [bottom] = garments('bottom');
-  // Without a classic pair to add variety, a look brings trousers of its own too.
-  const second = alone ? looked('bottom').find((p) => p.garment.id !== bottom?.garment.id) : null;
+  // Without a classic pair to add variety, a look or the weather brings a second kind of trousers.
+  const others = lookOf(ctx) === 'any' ? garments('bottom') : looked('bottom');
+  const second = alone ? others.find((p) => p.garment.id !== bottom?.garment.id) : null;
   const bottoms = [bottom, second].filter((p) => !!p);
   return tops.flatMap((top): Seed['chosen'][] => {
     const shoe = garments('footwear').find((f) => rangeGap(pieceRange(f), pieceRange(top)) === 0);
@@ -204,6 +217,7 @@ function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
     prefs.jacket,
     prefs.look,
     prefs.colour,
+    prefs.weather,
     [...prefs.avoid].sort().join(','),
   ].join('|');
   const hit = cache.get(key);
@@ -276,7 +290,11 @@ function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
       }
     }
   }
-  for (const chosen of leadSeeds(cands, ctx, !out.length)) {
+  for (const chosen of leadSeeds(
+    cands,
+    ctx,
+    !out.length && (lookOf(ctx) !== 'any' || weatherOf(ctx) !== 'any'),
+  )) {
     const list = rankAll({ chosen, ctx });
     if (list.size > 0) out.push({ seed: { pairIds: [], chosen }, list });
   }

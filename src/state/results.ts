@@ -603,6 +603,11 @@ const ISSUE_TITLE: Record<string, (o: ResolvedOutfit) => string> = {
   'suit-at-business-casual': () => 'A full suit for business casual',
   'event-out-of-place': () => 'Out of place at this event',
   'event-no-jacket': () => 'No jacket',
+  'weather-garment': () => 'Not made for this weather',
+  'weather-suede': () => 'Suede in the rain',
+  'weather-soles': () => 'Leather soles in the rain',
+  'weather-out-of-season': () => 'Wrong for this weather',
+  'weather-no-jacket': () => 'No jacket for this weather',
   'event-white-jacket': (o) =>
     `A ${o.layer ? lowerName(o.layer.garment) : 'jacket'} in white or cream`,
 };

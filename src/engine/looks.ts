@@ -7,6 +7,7 @@ import { EARTHY, LOOKS, type ColourApproach, type Look } from '../data/looks';
 import { colourLeanOf, expectsJacket, jacketRange, leanOf } from './events';
 import type { Piece } from './resolve';
 import { hasRole, hasTag, type EvalContext } from './rules';
+import { noPairInWeather, weatherOf } from './weather';
 
 export const lookOf = (ctx: EvalContext): Look => ctx.prefs?.look ?? 'any';
 export const approachOf = (ctx: EvalContext): ColourApproach => ctx.prefs?.colour ?? 'any';
@@ -25,7 +26,8 @@ const toward = (lean: string | null): boolean => lean === null || lean === 'lead
 export function lookLean(p: Piece, ctx: EvalContext): 'wears' | 'avoids' | 'neither' | null {
   const def = defOf(ctx);
   if (!def) return null;
-  const wears = def.wears.includes(p.garment.id);
+  const cold = weatherOf(ctx) === 'cold' ? (def.wearsInCold ?? []) : [];
+  const wears = [...def.wears, ...cold].includes(p.garment.id);
   if (expectsJacket(ctx)) {
     const free = p.slot === 'top' || p.slot === 'footwear';
     return wears && free && toward(leanOf(p, ctx)) ? 'wears' : 'neither';
@@ -71,12 +73,14 @@ export const hasPalette = (ctx: EvalContext): boolean => !!defOf(ctx)?.colours.l
  * Does the event lean towards it, and the look wear it? A classic pair counts only when that holds
  * for each of its garments (D58, D60). Neutral isn't enough, or a soft blazer, neutral among
  * friends, would still bring the navy-blazer pairs and their bonus to the top. Where the event
- * expects a tailored jacket, its own pairs stand whatever the look. Elsewhere a rugged look has
+ * expects a tailored jacket, its own pairs stand whatever the look. Elsewhere a pair also drops out
+ * when the weather leans away from one of its garments (D61), and a rugged look has
  * none: they pair dress trousers, dress shoes and white sneakers, and would beat denim and boots.
  */
 export function belongs(p: Piece | null, ctx: EvalContext): boolean {
   if (!toward(leanOf(p, ctx))) return false;
   if (!p || expectsJacket(ctx)) return true;
+  if (noPairInWeather(p, ctx)) return false;
   return lookOf(ctx) !== 'rugged' && (lookLean(p, ctx) ?? 'wears') === 'wears';
 }
 
@@ -84,11 +88,13 @@ const TAILORING = ['suit', 'sport-coat', 'unstructured-blazer'];
 
 /**
  * How many of the six outfits shown first carry a tailored jacket; null without an event. Where the
- * event only welcomes some, a look that wears none may show none.
+ * event only welcomes some, a look that wears none may show none, and so may a hot day.
  */
 export function jacketsShown(ctx: EvalContext): readonly [least: number, most: number] | null {
   const shown = jacketRange(ctx);
   const def = defOf(ctx);
-  if (!shown || !def || expectsJacket(ctx)) return shown;
+  if (!shown || expectsJacket(ctx)) return shown;
+  if (weatherOf(ctx) === 'hot') return [0, shown[1]];
+  if (!def) return shown;
   return TAILORING.some((id) => def.wears.includes(id)) ? shown : [0, shown[1]];
 }

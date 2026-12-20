@@ -12,6 +12,8 @@ interface LookDef {
   /** The garments that make the look, and the ones it stays away from. */
   wears: readonly string[];
   avoids: readonly string[];
+  /** Worn only when it's cold (D61). */
+  wearsInCold?: readonly string[];
   /** Its palette, for the clothing. Empty: any colours do. */
   colours: readonly ColorId[];
   avoidsColours: readonly ColorId[];
@@ -22,6 +24,7 @@ export const LOOKS: Readonly<Record<Exclude<Look, 'any'>, LookDef>> = {
   classic: {
     wears: ['suit', 'sport-coat', 'dress-shirt', 'ocbd', 'crew-knit', 'wool-trousers', 'chinos', 'oxford', 'derby', 'penny-loafer'],
     avoids: ['sweatpants', 'shorts', 'canvas-sneaker', 'running-sneaker', 'bomber'],
+    wearsInCold: ['overcoat'],
     colours: ['navy', 'light-grey', 'mid-grey', 'charcoal', 'optic-white', 'light-blue', 'tobacco', 'chocolate', 'espresso', 'dark-wash', 'indigo-rinse'],
     avoidsColours: [],
   },
@@ -40,6 +43,7 @@ export const LOOKS: Readonly<Record<Exclude<Look, 'any'>, LookDef>> = {
   minimal: {
     wears: ['crew-tee', 'crew-knit', 'wool-trousers', 'chinos', 'jeans', 'leather-sneaker', 'chelsea-boot'],
     avoids: ['polo', 'canvas-sneaker', 'running-sneaker'],
+    wearsInCold: ['overcoat'],
     colours: ['black', 'washed-black', 'optic-white', 'light-grey', 'mid-grey', 'charcoal', 'navy', 'dark-wash', 'indigo-rinse'],
     avoidsColours: ['red', 'coral', 'salmon', 'dusty-pink', 'teal', 'cornflower', 'mid-blue', 'mustard', 'ochre', 'rust', 'brick', 'terracotta'],
   },

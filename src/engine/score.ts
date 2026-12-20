@@ -10,7 +10,8 @@ import { EVENT_BY_ID, OCCASIONS } from '../data/occasions';
 import { isPluralName, lowerName } from '../data/wording';
 import type { Lean } from '../data/eventLeans';
 import { accentsAt, coloursLayers } from '../data/eventColours';
-import { colourLeanOf, expectsJacket, leanOf } from './events';
+import { colourLeanOf, expectsJacket, leanOf, seasonOf } from './events';
+import { seasonColour, weatherLean, weatherOf } from './weather';
 import { BROWN_SHOES } from './gates';
 import { belongs, approachFit, approachOf, hasPalette, lookColour, lookLean } from './looks';
 import {
@@ -104,6 +105,12 @@ export const WEIGHTS = {
   notNeutral: -4,
   earthy: 3,
   pop: 3,
+  // The weather (D61); a suit counts twice.
+  suitsWeather: 2,
+  weatherSoft: -1,
+  weatherStrong: -4,
+  seasonStrong: 1,
+  seasonModerate: 0.5,
 } as const;
 
 /**
@@ -479,6 +486,31 @@ function approachScore(p: Piece, ctx: EvalContext): number {
   if (fit === 'breaks') return W.notNeutral;
   return approachOf(ctx) === 'pop' ? W.pop : W.earthy;
 }
+const WEATHER_REF = 'Weather';
+const SUEDE = '#suede';
+const LEATHER_SOLES = ['oxford', 'derby', 'penny-loafer'];
+/** What the weather costs the piece, by the reason given for it: suede, leather soles, or the rest. */
+function weatherCost(p: Piece, ctx: EvalContext, why: 'suede' | 'soles' | 'garment'): number {
+  const lean = weatherLean(p, ctx);
+  if (lean !== 'soft' && lean !== 'strong') return 0;
+  const rainy = weatherOf(ctx) === 'rainy';
+  const reason =
+    rainy && matches(SUEDE, [p])
+      ? 'suede'
+      : rainy && LEATHER_SOLES.includes(p.garment.id)
+        ? 'soles'
+        : 'garment';
+  if (reason !== why) return 0;
+  return (lean === 'soft' ? W.weatherSoft : W.weatherStrong) * coveredSlots(p.garment).length;
+}
+/** "Jeans are warm for hot weather." */
+function weatherNote(labels: readonly string[], ctx: EvalContext): string {
+  const weather = weatherOf(ctx);
+  const what = `${capital(list(labels))} are`;
+  if (weather === 'rainy') return `${what} not at their best in the rain.`;
+  const warm = weather === 'hot' || labels.includes('overcoats');
+  return `${what} ${warm ? 'warm' : 'light'} for ${weather} weather.`;
+}
 const phraseOf = (ctx: EvalContext): string => EVENT_BY_ID.get(ctx.event ?? '')?.phrase ?? '';
 
 const canonScore = (held: number): number => Math.min(W.canonCap, held * W.canonPair);
@@ -523,6 +555,54 @@ const TERMS: readonly Term[] = [
     approachScore(p, ctx),
     name(p),
   ]),
+  // The weather (D61). What suits it only ranks; what it leans away from says why, in one line.
+  pieceTerm('weather-suits', 'heuristic', WEATHER_REF, (p, ctx) => [
+    weatherLean(p, ctx) === 'suits' ? W.suitsWeather : 0,
+    name(p),
+  ]),
+  pieceTerm('weather-colour', 'heuristic', WEATHER_REF, (p, ctx) => {
+    const season = seasonColour(p, ctx);
+    if (!season) return null;
+    const score = season.strength === 'strong' ? W.seasonStrong : W.seasonModerate;
+    return [(season.inSeason ? score : -score) * coveredSlots(p.garment).length, name(p)];
+  }),
+  pieceTerm(
+    'weather-garment',
+    'heuristic',
+    WEATHER_REF,
+    (p, ctx) => [weatherCost(p, ctx, 'garment'), p.garment.plural],
+    weatherNote,
+  ),
+  pieceTerm(
+    'weather-suede',
+    'one-school',
+    WEATHER_REF,
+    (p, ctx) => [weatherCost(p, ctx, 'suede'), name(p)],
+    () =>
+      'Sources disagree on suede in the rain: some makers treat it to shed water, others warn that stains can stay.',
+  ),
+  pieceTerm(
+    'weather-soles',
+    'consensus',
+    WEATHER_REF,
+    (p, ctx) => [weatherCost(p, ctx, 'soles'), name(p)],
+    () => 'Leather soles do poorly in the rain; rubber ones cope better.',
+  ),
+  pieceTerm(
+    'weather-out-of-season',
+    'heuristic',
+    WEATHER_REF,
+    (p, ctx) => (weatherLean(p, ctx) === 'never' ? [W.neverThere, p.garment.plural] : null),
+    (labels, ctx) =>
+      `${capital(list(labels))} are too ${weatherOf(ctx) === 'hot' ? 'warm' : 'light'} for ${weatherOf(ctx)} weather.`,
+  ),
+  term('weather-no-jacket', 'heuristic', WEATHER_REF, ['layer'], (o, { ctx }) => {
+    const lean = o.layer ? null : weatherLean(null, ctx);
+    if (lean === 'suits') return [W.suitsWeather];
+    return lean === 'soft'
+      ? [W.weatherSoft, () => `A jacket or coat helps in ${weatherOf(ctx)} weather.`]
+      : null;
+  }),
   // No jacket earns what one in the asked-for colours would (as event-no-jacket does), unless
   // the event expects one.
   term('look-no-jacket', 'heuristic', LOOKS_REF, ['layer'], (o, { ctx }) =>
@@ -536,7 +616,7 @@ const TERMS: readonly Term[] = [
     if (!lean) return null;
     return lean === 'never'
       ? [W.neverThere, () => `Going without a jacket looks out of place ${phraseOf(ctx)}.`]
-      : [LEAN_SCORE[lean] + (coloursLayers(ctx.event) ? W.leansIn : 0)];
+      : [LEAN_SCORE[lean] + (coloursLayers(ctx.event, seasonOf(ctx)) ? W.leansIn : 0)];
   }),
   // Never suggested at the event (prefs.ts), so only a piece the visitor owns gets here.
   pieceTerm(

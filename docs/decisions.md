@@ -558,3 +558,14 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 - **Widened by hand:** dark denim counts as navy for Classic and Minimal, khaki and stone as tan for Rugged.
 - **"No preference" is unchanged,** and the tests compare the two rankings.
 - **Not built yet:** the overcoat as part of Classic and Minimal, which follows the weather question.
+
+**2026-12-20 · D61 How the weather leans the ranking (session 20).** D42's weather rules in D46's four answers, in the engine. These are the choices they left open.
+- **Cold takes the colder mark** where the report's Cool and Cold differ, except chinos, which are fine down to 8 °C.
+- **Hot stands for summer and Cold for winter,** for colours. The report also gave Mild summer's colours; here Mild stands for no season, because 16 °C is as often an autumn day. So Mild changes little: it holds back shorts and the overcoat.
+- **The family gathering gets its two palettes** (left open in D59), and a wedding takes its daytime colours on a hot day and its evening ones on a cold one, unless the visitor says when it is.
+- **The event wins.** Where it expects a tailored jacket, the weather reaches only the shirt and shoes. A journey keeps its layer in any heat. At home there is no rain, and only the top and trousers count.
+- **A classic pair counts only in clothes that suit the weather,** and on a hot day never through a jacket. Otherwise a blazer led the office and dinner in the heat. Once the weather is given, grey jeans don't stand in for grey trousers: they led nearly every casual outfit in the cold.
+- **The three removals work like a garment that is never right at an event (D58):** never suggested, kept when the visitor wears it, and named in Check with a swap. "Nothing fits" doesn't mention the weather: in about 75,000 combinations of event, pieces and colours to avoid, it never emptied a list on its own.
+- **What the weather leans away from carries its reason** (D42), unlike a mild event lean. Suede's says the sources disagree; leather soles have their own.
+- **The overcoat joins the Classic and Minimal looks when it's cold** (left open in D60).
+- **"Any" is unchanged,** and so is every look and colour approach without a weather answer.

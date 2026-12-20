@@ -13,6 +13,7 @@ import { resolve, type OutfitIds, type Piece, type PieceIds } from './resolve';
 import type { EvalContext, School, SlotRead } from './rules';
 import { SCORE_TERMS, scoreOutfit } from './score';
 import { sourceLine } from './sources';
+import { weatherLean } from './weather';
 
 /** A penalty this large or larger is worth a line in the verdict; smaller ones only rank. */
 export const LARGE_PENALTY = -1;
@@ -68,10 +69,11 @@ const outside = (p: Piece, ctx: EvalContext): boolean =>
 const R10 = 'R10-black-with-country';
 const WHITE_JACKET = 'event-white-jacket';
 
-/** The rule that says the garment is wrong for the event, if any: its formality, or the garment. */
+/** The rule that says the garment is wrong here, if any: its formality, the event or the weather. */
 const wrongHere = (p: Piece, ctx: EvalContext): string | null => {
   if (outside(p, ctx)) return 'outside-event';
-  return leanOf(p, ctx) === 'never' ? 'event-out-of-place' : null;
+  if (leanOf(p, ctx) === 'never') return 'event-out-of-place';
+  return weatherLean(p, ctx) === 'never' ? 'weather-out-of-season' : null;
 };
 
 const withPiece = (ids: OutfitIds, slot: SlotRead, piece: PieceIds): OutfitIds => ({
