@@ -24,6 +24,8 @@ export interface OutfitViewProps {
   height: number;
   /** Inside a control already named by its pieces: hidden from assistive technology. */
   decorative?: boolean;
+  /** The accessible name, when it isn't simply the outfit's pieces. */
+  label?: string | undefined;
   /**
    * The colour the figure is composed on: the inverted `panel` of the current screens, or the redesign's
    * `stage` (D54), which replaces it at the cutover.
@@ -42,6 +44,7 @@ export function OutfitView({
   own = {},
   height,
   decorative = false,
+  label,
   ground = 'panel',
 }: OutfitViewProps) {
   const panel = parseOklch(useToken(ground));
@@ -79,7 +82,7 @@ export function OutfitView({
 
   const name = decorative
     ? { 'aria-hidden': true as const }
-    : { role: 'img', 'aria-label': figureLabel(outfit, own) };
+    : { role: 'img', 'aria-label': label ?? figureLabel(outfit, own) };
   if (failed !== null && failed === key) {
     return <BlockFigure outfit={outfit} own={own} height={height} panel={panel} name={name} />;
   }

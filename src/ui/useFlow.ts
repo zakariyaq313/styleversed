@@ -43,7 +43,10 @@ export function useFlow(): [Flow, (action: FlowAction) => void] {
   const act = useCallback(
     (action: FlowAction) => {
       const next = flowReducer(flow, action);
-      if (action.type === 'back' && openEntry().from === next.screen) {
+      const { from } = openEntry();
+      // The pieces can also have been opened from a result ("Build an outfit around these").
+      const fromResult = flow.screen === 'pieces' && from === 'result';
+      if (action.type === 'back' && (from === next.screen || fromResult)) {
         window.history.back();
         return;
       }

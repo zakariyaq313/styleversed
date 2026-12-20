@@ -9,6 +9,8 @@ import styles from './Stage.module.css';
 export interface StageProps {
   /** null: nothing to show yet. */
   outfit: ResolvedOutfit | null;
+  /** The figure in words, when some of it stands in for pieces not picked yet. */
+  label?: string;
   /** "Ranking for the office…", once the wait is worth mentioning (canvas ST1). */
   pending?: string | null;
   stamp?: string | null;
@@ -24,6 +26,7 @@ const TALLEST = 880;
 /** The figure's panel on the result: previous and next, and a dot for each outfit. */
 export function Stage({
   outfit,
+  label,
   pending = null,
   stamp = null,
   at = 0,
@@ -35,7 +38,12 @@ export function Stage({
     <section className={styles.stage} aria-label="The outfit on the figure">
       <div ref={room} className={styles.room} data-dimmed={pending ? true : undefined}>
         {outfit && height > 0 ? (
-          <OutfitView outfit={outfit} height={Math.min(height, TALLEST)} ground="stage" />
+          <OutfitView
+            outfit={outfit}
+            label={label}
+            height={Math.min(height, TALLEST)}
+            ground="stage"
+          />
         ) : null}
       </div>
       {stamp && !pending ? (

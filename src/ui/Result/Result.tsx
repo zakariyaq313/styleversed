@@ -12,6 +12,7 @@ import type { EngineClient } from '../../engine/client.ts';
 import { resolve, type OutfitIds } from '../../engine/resolve.ts';
 import type { EvalContext, SlotRead } from '../../engine/rules.ts';
 import type { Flow } from '../../state/flow.ts';
+import { isMine, whyNothing } from '../../state/pieces.ts';
 import {
   nearestPick,
   objectionTitle,
@@ -54,6 +55,8 @@ export interface ResultProps extends ResultActions {
   onOutfit: (outfit: OutfitIds | null) => void;
   /** Change: back to How. */
   onChange: () => void;
+  /** Back to the visitor's own pieces, when nothing goes with them. */
+  onPieces?: () => void;
 }
 
 /** Shorter waits than this never show, so a quick answer doesn't flicker. */
@@ -63,7 +66,7 @@ const PENDING_MS = 150;
  * The result (canvas R3, R5–R9): the outfit on the stage, what it is and why it works, and its
  * pieces, any of which can be changed in place.
  */
-export function Result({ client, ranking, flow, onChange, ...rest }: ResultProps) {
+export function Result({ client, ranking, flow, onChange, onPieces, ...rest }: ResultProps) {
   const { latest, busy, failed, retry } = ranking;
   const slow = useSlow(busy);
   const waiting = slow ? rankingText(flow.event) : null;
@@ -84,10 +87,18 @@ export function Result({ client, ranking, flow, onChange, ...rest }: ResultProps
         <p role={failed ? 'alert' : undefined} className={styles.reason}>
           {failed
             ? 'The outfits couldn’t be ranked.'
-            : 'Try another look, or fewer colours to avoid.'}
+            : flow.tool === 'complete'
+              ? whyNothing(flow.pieces, flow.event, latest?.reply.empty ?? null)
+              : 'Try another look, or fewer colours to avoid.'}
         </p>
-        <Button onClick={failed ? again : onChange}>
-          {failed ? 'Try again' : 'Change your answers'}
+        <Button
+          onClick={failed ? again : flow.tool === 'complete' && onPieces ? onPieces : onChange}
+        >
+          {failed
+            ? 'Try again'
+            : flow.tool === 'complete'
+              ? 'Change your pieces'
+              : 'Change your answers'}
         </Button>
       </main>
     );
@@ -153,7 +164,7 @@ function useSlow(busy: boolean): boolean {
   return busy && slow;
 }
 
-interface SuggestedProps extends Omit<ResultProps, 'ranking'> {
+interface SuggestedProps extends Omit<ResultProps, 'ranking' | 'onPieces'> {
   reply: Results;
   ctx: EvalContext;
   busy: boolean;
@@ -333,7 +344,7 @@ function Suggested({
               <PieceListItem key={row.slot}>
                 <div data-slot={row.slot}>
                   <PieceRow
-                    slot={row.label}
+                    slot={isMine(flow.pieces, row.slot, ids) ? `${row.label} · yours` : row.label}
                     piece={{ name: row.name, color: row.color && cssColor(row.color) }}
                     onOpen={() => {
                       show({ slot: row.slot, any: false });

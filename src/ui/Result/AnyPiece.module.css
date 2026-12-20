@@ -5,35 +5,6 @@
 }
 
 .colours {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
-}
-
-.group {
-  display: grid;
-  grid-template-columns: 96px 1fr;
-  gap: 12px;
-  align-items: start;
-}
-
-.label {
-  padding-top: 12px;
-  color: var(--ink-muted);
-  font: var(--type-meta);
-}
-
-.tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 4px; /* seven to a row */
-}
-
-@media (max-width: 767px) {
-  .group {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
 }
