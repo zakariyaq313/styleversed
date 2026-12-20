@@ -80,7 +80,7 @@ src/
                  compose.ts (the compositor), blur.ts; golden/ (reference renders)              ← pure, golden-tested
                  service.ts (loads each garment once, composes), worker.ts (fetch and decode), client.ts (page side, LRU of 32)
   state/         answers.ts, results.ts (what the results screen says), flow.ts (the redesign's screens and answers, and their address), landing.ts (the landing's outfit, pinned to the
-                 engine by its test), suggestion.ts (what the redesign's result says, and changing a piece), url.ts, store.ts, persistence.ts
+                 engine by its test), suggestion.ts (what the redesign's result says, and changing a piece), pieces.ts (the visitor's own pieces, in Complete), url.ts, store.ts, persistence.ts
   bench/         main.ts: the phone benchmark behind bench.html (built only with BENCH=1)
   next.tsx       the redesign's entry (next.html, NextApp.tsx), built screen by screen beside App until the cutover (D49).
                  It deploys beside App, at /styleversed/next.html, without the buttons of unbuilt screens (D64)
@@ -291,7 +291,7 @@ The repo's design documentation is Storybook, not the design export.
   - `tm=1`: Temperature-matched is on.
   - A suit is written once, on the layer: `layer:suit.navy`.
   - `layer:none` is valid.
-- The redesign's questions (`next.html`, until the cutover joins them to the links above): `s=where`, `s=how` or `s=result`, `ev` and, for a wedding, `t=day` or `t=evening` (`state/flow.ts`). How's answers follow under their own names when they aren't the default: `jacket`, `weather`, `look`, `colour`, and `avoid` as families joined by dots (`state/how.ts`). On the result, `o` (as above) is the outfit on the stage, once it isn't the first suggestion; a new answer drops it. A new screen adds a history entry, so the browser's Back works; an answer updates the entry. Going back or forward between the questions changes the screen and keeps the latest answers (each entry's `history.state` says when its answers were given).
+- The redesign's questions (`next.html`, until the cutover joins them to the links above): `s=pieces`, `s=where`, `s=how` or `s=result`, `ev` and, for a wedding, `t=day` or `t=evening` (`state/flow.ts`). How's answers follow under their own names when they aren't the default: `jacket`, `weather`, `look`, `colour`, and `avoid` as families joined by dots (`state/how.ts`). On the result, `o` (as above) is the outfit on the stage, once it isn't the first suggestion; a new answer drops it. Complete my outfit adds `pa=f` and the visitor's pieces in `c` (as above, each with its colour). A new screen adds a history entry, so the browser's Back works; an answer updates the entry. Going back or forward between the questions changes the screen and keeps the latest answers (each entry's `history.state` says when its answers were given).
 - Decode with Zod. Colour ids go through `resolveColorName`, so retired ids still open. On any failure, fall back to the default input and show a toast. Never crash.
 - **LocalStorage** (not built yet): `lookbook.v1` (array of `{id, name, url, savedAt}`) and `prefs.v1` (theme, shortcuts on/off, style options). Wrap in try/catch and keep the schema versioned.
 
@@ -328,19 +328,18 @@ One short-lived branch and PR per item, at about 2 hours a day. The first plan's
 - **Engine:** gates, scoring, exact enumeration to budget, diversity, swaps, explanations, links, check and fixes, `deriveTheme`. Since the redesign: events, looks, colour approach, weather, jacket and colours to avoid (D51, D58–D61).
 - **The photo figure** (D35–D37) and the outfit card's layout (D50).
 - **The redesign:** research, every desktop screen approved, foundations and dark mode (D54), the shared parts.
-- **New screens:** Landing, Where, How, and the result (its Save, Share, "Build an outfit around these" and "Where these rules come from" appear as the screens they open are built).
+- **New screens:** Landing, Where, How, the result (its Save, Share and "Where these rules come from" appear as the screens they open are built), and Complete my outfit.
 
 **Left for v1, in order**
-1. **Complete my outfit** (CP4, P1, MC1).
-2. **Check my outfit** (KP, KV7).
-3. **Nothing fits** (N7, N2b) and **How outfits are judged** (J2), with the two style options.
-4. **Saved** (SV1, SV0, ST2) and what the device remembers (§10).
-5. **Share** (SH1): the links, the card's renderer and the download.
-6. **Shortcuts** (ST3) and the theme's colour transitions.
-7. **Cutover** (D49): the new app replaces the first; the first app's code, tests, fonts and notes here are deleted.
-8. **Accessibility audit** (with a manual screen-reader pass) and **Storybook polish**.
-9. **Phones:** design, then build, then the native share sheet.
-10. **Launch:** first-load polish, README case study, the domain, final deploy.
+1. **Check my outfit** (KP, KV7).
+2. **Nothing fits** (N7, N2b) and **How outfits are judged** (J2), with the two style options.
+3. **Saved** (SV1, SV0, ST2) and what the device remembers (§10).
+4. **Share** (SH1): the links, the card's renderer and the download.
+5. **Shortcuts** (ST3) and the theme's colour transitions.
+6. **Cutover** (D49): the new app replaces the first; the first app's code, tests, fonts and notes here are deleted.
+7. **Accessibility audit** (with a manual screen-reader pass) and **Storybook polish**.
+8. **Phones:** design, then build, then the native share sheet.
+9. **Launch:** first-load polish, README case study, the domain, final deploy.
 
 **Later, not blocking v1:** no shoes at home; the leather jacket and the roll-neck (research, photos, bake); your wardrobe (D45).
 
