@@ -17,15 +17,29 @@
   color: var(--on-stage-accent);
 }
 
+.round[data-tone='quiet'] {
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  background: var(--chip);
+  box-shadow: none;
+}
+
 .round:hover {
   box-shadow: 0 10px 24px rgb(20 20 10 / 18%);
+}
+
+.round[data-tone='quiet']:hover {
+  background: var(--surface-raised);
+  box-shadow: none;
 }
 
 .round:active {
   transform: translateY(1px);
 }
 
-.round:focus-visible {
+.round:focus-visible,
+.round[data-tone='quiet']:focus-visible {
   box-shadow: var(--focus-ring);
 }
 
