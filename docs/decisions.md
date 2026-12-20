@@ -587,3 +587,8 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 
 **2026-12-20 · D67 The figure stands on a coloured backdrop; the page is plain (owner, session 27).** The stage takes the hue opposite the outfit's, like a photographer's paper backdrop: L 0.86, C 0.05 in light mode, L 0.80, C 0.055 in dark. Its colour fades as the outfit's hues cancel out, to a plain grey for a grey outfit. The page and its cards lose their tint and no longer change lightness. Everything on the stage uses the light mode's ink in both modes. This replaces D54's stage and DK1's dark stage; the outfit card keeps its tint (D50).
 - *Why:* the owner found dark mode much weaker than light, because dark clothes stood on a dark panel and the tint was hardly visible. They chose this over a pale neutral stage and a spotlight.
+
+**2026-12-21 · D68 How the app moves (owner asked for it across the board; Claude, session 27).** Every screen, panel and row opens and closes smoothly, and so do states, texts, stamps, toasts, the figure and the light and dark switch.
+- **One movement at a time, in about a quarter of a second.** Screens and parts use the browser's View Transitions through one helper, `move()`. A new movement cuts the last one short, and a click made during one is handed on, so moving never costs the visitor a press. React's own `<ViewTransition>` was left out because it makes the next change wait for the last animation.
+- **No `@property` colours.** §8.2 planned to fade every colour token. Only the backdrop and its accent change with the outfit now (D67), so those fade where they're used, and light to dark fades as one picture of the page.
+- **Reduced motion** turns all of it off, and a browser without View Transitions makes the change at once.
