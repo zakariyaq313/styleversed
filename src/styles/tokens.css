@@ -16,7 +16,7 @@
   color-scheme: light;
 
   /* Grounds */
-  --surface: oklch(0.95 0 260); /* page ground: L 0.95, C = min(0.015, 0.15 × mean chroma) */
+  --surface: oklch(0.95 0 260); /* page ground: a plain grey (D67) */
   --surface-raised: oklch(0.985 0 260); /* cards, the input strip: surface L + 0.035 */
   --panel: oklch(0.255 0.004 260); /* the figure's stage, inverted against the page */
   --divider: oklch(0.87 0 260); /* row rules only, never the sole edge of a control */
@@ -38,11 +38,13 @@
   --focus-outer: oklch(0.16 0.01 260);
 
   /* The redesign (D54), beside the roles above until the cutover (D49) */
-  --stage: oklch(0.905 0 260); /* the figure's stage: the outfit card's tint */
-  --ink: oklch(0.209 0.004 264.5); /* fixed #17181A: 15:1 or more on every page tint */
+  --stage: oklch(0.86 0 80); /* the figure's backdrop: the hue opposite the outfit's (D67) */
+  --on-stage: oklch(0.209 0.004 264.5); /* fixed #17181A, in both modes */
+  --on-stage-muted: oklch(0.39 0.012 119.9); /* fixed #44463F, in both modes */
+  --ink: oklch(0.209 0.004 264.5); /* fixed #17181A: 15:1 or more on the page */
   --ink-muted: oklch(0.452 0.013 118.3); /* fixed #55574F */
-  --stage-accent: oklch(0.589 0 0); /* the outfit's most chromatic colour, 3.1:1 on the stage */
-  --on-stage-accent: oklch(0.15 0.01 260);
+  --stage-accent: oklch(0.555 0 0); /* the outfit's most chromatic colour, 3.1:1 on the stage */
+  --on-stage-accent: oklch(0.99 0.005 258.4);
 
   /* The redesign's fixed colours (D54, FD2) */
   --line: #eceae3; /* between rows */
@@ -77,11 +79,13 @@
   --focus-inner: oklch(0.16 0.01 260);
   --focus-outer: oklch(0.99 0.005 258.4);
 
-  --stage: oklch(0.255 0 260); /* a step above the page */
+  --stage: oklch(0.8 0 80); /* pale here too, so dark clothes stand out */
+  --on-stage: oklch(0.209 0.004 264.5);
+  --on-stage-muted: oklch(0.39 0.012 119.9);
   --ink: oklch(0.973 0.007 97.4); /* fixed #F7F6F1 */
   --ink-muted: oklch(0.716 0.011 112.5); /* fixed #A3A49C */
-  --stage-accent: oklch(0.62 0 0);
-  --on-stage-accent: oklch(0.15 0.01 260);
+  --stage-accent: oklch(0.508 0 0);
+  --on-stage-accent: oklch(0.99 0.005 258.4);
 
   --line: rgb(255 255 255 / 9%);
   --chip: rgb(255 255 255 / 8%);
@@ -92,6 +96,21 @@
   --warn-stamp: #f6e2d8;
   --on-warn-stamp: #8c2f14;
   --veil: rgb(0 0 0 / 55%);
+}
+
+/* On the stage, which is pale in both modes, everything takes the light mode's look (D67). */
+[data-on-stage] {
+  --ink: var(--on-stage);
+  --ink-muted: var(--on-stage-muted);
+  --surface-raised: #fcfcfb;
+  --chip: rgb(255 255 255 / 70%);
+  --focus-inner: oklch(0.99 0.005 258.4);
+  --focus-outer: oklch(0.16 0.01 260);
+
+  /* Written again because a custom property takes its colours where it's declared. */
+  --focus-ring: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer);
+
+  color: var(--ink);
 }
 
 :root {

@@ -15,18 +15,17 @@ export const ROLES: readonly Role[] = [
     token: 'surface',
     use: 'Page ground.',
     derivation:
-      'L 0.95 light, 0.20 dark; C = min(0.015, 0.15 × mean chroma) at the outfit hue. Nudged within 0.92–0.97 or 0.17–0.24 when two or more garment blocks fall under 3:1.',
+      'A plain grey, so the outfit and its backdrop are the only colour: L 0.95 light, 0.20 dark (D67).',
   },
   {
     token: 'surface-raised',
     use: 'Cards, the input strip.',
-    derivation: 'Surface L + 0.035 light, + 0.05 dark; same C and H.',
+    derivation: 'Surface L + 0.035 light, + 0.05 dark; no chroma.',
   },
   {
     token: 'panel',
     use: 'The figure’s stage.',
-    derivation:
-      'Inverted against the page: L 0.255 on light, 0.915 on dark; C = min(0.012, 1.2 × surface C + 0.004).',
+    derivation: 'Inverted against the page: L 0.255 on light, 0.915 on dark; C 0.004.',
   },
   {
     token: 'on-panel',
@@ -86,22 +85,34 @@ export const ROLES: readonly Role[] = [
   // The redesign's roles (D54); the old ones above go at the cutover (D49).
   {
     token: 'stage',
-    use: 'The figure’s stage in the redesign.',
+    use: 'The figure’s stage in the redesign: a coloured backdrop.',
     derivation:
-      'L 0.905 light (the outfit card’s tint), 0.255 dark (a step above the page); C = min(0.012, 4 × surface C) at the outfit hue.',
+      'The hue opposite the outfit’s: L 0.86, C 0.05 light; L 0.80, C 0.055 dark. The chroma fades to nothing as the outfit’s hues cancel out or turn grey (D67).',
+  },
+  {
+    token: 'on-stage',
+    use: 'Text and buttons on the stage, where `--ink` takes its value.',
+    derivation: 'Fixed, #17181A in both modes: the stage is pale in both.',
+    against: { tokens: ['stage'], target: 7.1, floor: 4.5 },
+  },
+  {
+    token: 'on-stage-muted',
+    use: 'The quiet dots on the stage, where `--ink-muted` takes its value.',
+    derivation: 'Fixed, #44463F in both modes.',
+    against: { tokens: ['stage'], target: 4.7, floor: 4.5 },
   },
   {
     token: 'ink',
     use: 'Text, main buttons, toasts in the redesign.',
     derivation:
       'Fixed: #17181A light, #F7F6F1 dark. Not solved: it clears its floor on every ground.',
-    against: { tokens: ['surface', 'surface-raised', 'stage'], target: 7.1, floor: 4.5 },
+    against: { tokens: ['surface', 'surface-raised'], target: 7.1, floor: 4.5 },
   },
   {
     token: 'ink-muted',
     use: 'Meta lines and labels in the redesign.',
     derivation: 'Fixed: #55574F light, #A3A49C dark.',
-    against: { tokens: ['surface', 'surface-raised', 'stage'], target: 4.7, floor: 4.5 },
+    against: { tokens: ['surface', 'surface-raised'], target: 4.7, floor: 4.5 },
   },
   {
     token: 'stage-accent',

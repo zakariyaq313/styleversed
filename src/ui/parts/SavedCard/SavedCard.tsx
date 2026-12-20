@@ -20,7 +20,7 @@ export interface SavedCardProps {
 export function SavedCard({ figure, name, colors, meta, onOpen }: SavedCardProps) {
   return (
     <button type="button" className={styles.card} onClick={onOpen}>
-      <span className={styles.stage} aria-hidden="true">
+      <span className={styles.stage} data-on-stage aria-hidden="true">
         {figure}
       </span>
       <span className={styles.line}>

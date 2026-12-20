@@ -78,8 +78,9 @@ test('the page takes its theme from the outfit on it', async ({ page }) => {
       .map(Number),
   );
   expect(chroma).toBeGreaterThan(0);
-  expect(hue).toBeGreaterThan(90);
-  expect(hue).toBeLessThan(150);
+  // Opposite the olive jacket's hue, about 120 (D67).
+  expect(hue).toBeGreaterThan(280);
+  expect(hue).toBeLessThan(330);
 });
 
 for (const [width, height] of [

@@ -61,13 +61,3 @@
     transition: none;
   }
 }
-
-/* In dark mode the plain button is a translucent light circle without a lift (canvas DK1). */
-:global([data-mode='dark']) .round[data-tone='plain'] {
-  background: var(--chip);
-  box-shadow: none;
-}
-
-:global([data-mode='dark']) .round[data-tone='plain']:focus-visible {
-  box-shadow: var(--focus-ring);
-}

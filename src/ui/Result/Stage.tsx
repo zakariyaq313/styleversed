@@ -35,7 +35,7 @@ export function Stage({
 }: StageProps) {
   const [room, height] = useBoxHeight<HTMLDivElement>();
   return (
-    <section className={styles.stage} aria-label="The outfit on the figure">
+    <section className={styles.stage} data-on-stage aria-label="The outfit on the figure">
       <div ref={room} className={styles.room} data-dimmed={pending ? true : undefined}>
         {outfit && height > 0 ? (
           <OutfitView

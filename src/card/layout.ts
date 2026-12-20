@@ -75,8 +75,8 @@ export interface CardInput {
   /** The outfit's formality level (explain's tags). */
   level: number;
   classic: boolean;
-  /** The outfit's light theme: its hue and surface tint the card. */
-  theme: Pick<Theme, 'hue' | 'tokens'>;
+  /** The outfit's theme, whose tint is the card's ground. */
+  theme: Pick<Theme, 'tint'>;
 }
 
 export interface CardLayout {
@@ -98,11 +98,6 @@ const BLACK: Oklch = [0, 0, 0];
 const WHITE: Oklch = [1, 0, 0];
 const STAMP_FILL = oklchOf('#f2e7cc');
 const STAMP_INK = oklchOf('#5e430f');
-
-/** The tint: light, and as chromatic as the outfit's page surface allows, up to 0.012. */
-const TINT_L = 0.905;
-const TINT_C_MAX = 0.012;
-const TINT_C_PER_SURFACE_C = 4;
 
 /** The left column, the right column of colour blocks, and the figure. */
 const LEFT = { x: 56, right: 24, width: CARD.width - 320 } as const;
@@ -211,12 +206,7 @@ const levelName = (level: number): string =>
 export function layoutCard(input: CardInput, m: Measure): CardLayout {
   const { theme } = input;
   const draws: Draw[] = [];
-  const tint: Oklch = [
-    TINT_L,
-    Math.min(TINT_C_MAX, TINT_C_PER_SURFACE_C * theme.tokens.surface[1]),
-    theme.hue,
-  ];
-  draws.push({ kind: 'rect', x: 0, y: 0, w: CARD.width, h: CARD.height, fill: tint });
+  draws.push({ kind: 'rect', x: 0, y: 0, w: CARD.width, h: CARD.height, fill: theme.tint });
 
   // The left column: the brand and link, the name, the event and level.
   const number = cardNumber(input.outfit.key);
