@@ -1,4 +1,5 @@
 import type { RankedList } from './enumerate';
+import { jacketsShown, tailored, welcomesJackets, welcomesNone } from './events';
 import type { ResolvedOutfit } from './resolve';
 import type { EvalContext } from './rules';
 import { strategyOf, type StrategyId } from './strategies';
@@ -57,18 +58,40 @@ const apart = (
   bStrategy: StrategyId,
 ): boolean => aStrategy !== bStrategy || slotsApart(a, b) >= 2;
 
-/** No jacket colour more than twice among the six (D40). */
-const JACKET_REPEATS = 2;
-/** Where a list has outfits with and without a jacket, at least this many of each (D40). */
+/** No jacket colour, or without a jacket no trouser colour, more than twice among the six (D40). */
+const REPEATS = 2;
+/** The big piece the eye goes to: the jacket, else the trousers. */
+const bigColour = (o: ResolvedOutfit): string => (o.layer ?? o.bottom).color.id;
+/** At least this many outfits with a jacket and this many without, where both are welcome (D40). */
 const MIX = 2;
 /**
- * How far to look for outfits without a jacket, as a multiple of the scan. Several score terms
- * reward a jacket, so at casual events the first one ranks around 1,200–2,900, past the main scan
- * (D40).
+ * How far to look for the kind of outfit the scan has too few of, as a multiple of it. Several
+ * score terms reward a jacket, so the first outfit without one can rank past the main scan (D40).
  */
-const BARE_SCAN = 5;
-/** Enough jacketless outfits to find two that differ. */
-const BARE_WANTED = 24;
+const DEEP_SCAN = 5;
+/** Enough of them to find a few that differ. */
+const DEEP_WANTED = 24;
+
+/** A kind of outfit, and how many of it the first screen shows. */
+interface Mix {
+  kind: (o: ResolvedOutfit) => boolean;
+  least: number;
+  most: number;
+}
+
+/**
+ * Two with a jacket and two without, where the event welcomes both (D40); and the event's own share
+ * of tailored jackets (D41).
+ */
+function mixesFor(ctx: EvalContext, want: number): Mix[] {
+  const layered: Mix = {
+    kind: (o) => !!o.layer,
+    least: welcomesJackets(ctx) ? MIX : 0,
+    most: welcomesNone(ctx) ? want - MIX : want,
+  };
+  const shown = jacketsShown(ctx);
+  return shown ? [layered, { kind: tailored, least: shown[0], most: shown[1] }] : [layered];
+}
 
 interface Seen {
   rank: number;
@@ -78,18 +101,18 @@ interface Seen {
 
 /**
  * The ranks for the first screen, ascending (D40): rank 0, then in rank order the outfits that
- * differ from every one taken in what you see, with no jacket colour more than twice and, where
- * the list holds both, at least two outfits with a jacket and two without. A list that can't give
- * that much (your own jacket is fixed, say) relaxes it step by step: first the mix, then the
- * jacket repeats, then the older test (two colours apart or another strategy, D38), and last the
- * lowest ranks not yet taken. Outfits without a jacket may come from further down the list
- * (BARE_SCAN), since the scoring favours a jacket; `bare: false` skips that search when every
- * outfit has one (your own jacket is fixed).
+ * differ from every one taken in what you see, with no jacket colour (or, without a jacket, trouser
+ * colour) more than twice and, where the list holds both kinds, the mix of jackets the event asks
+ * for (mixesFor). A list that can't give that much (your own jacket is fixed, say) relaxes it step
+ * by step: first the mix, then the repeats, then the older test (two colours apart or another
+ * strategy, D38), and last the lowest ranks not yet taken. The kind the scan has too few of may come from further down the list
+ * (DEEP_SCAN); `deep: false` skips that search when every outfit is of one kind (your own jacket is
+ * fixed).
  */
 export function diversify(
   list: Pick<RankedList, 'size' | 'outfit'>,
   ctx: EvalContext,
-  { count = FIRST_SCREEN, scan = DIVERSITY_SCAN, bare = true } = {},
+  { count = FIRST_SCREEN, scan = DIVERSITY_SCAN, deep = true } = {},
 ): number[] {
   const want = Math.min(count, list.size);
   if (want === 0) return [];
@@ -98,48 +121,56 @@ export function diversify(
     const o = list.outfit(r);
     seen.push({ rank: r, o, s: strategyOf(o, ctx).id });
   }
-  // Outfits without a jacket from further down, when the scan found jackets but too few without.
-  if (bare && seen.some((x) => x.o.layer) && seen.filter((x) => !x.o.layer).length < MIX) {
+  const mixes = mixesFor(ctx, want);
+  const scanned = seen.length;
+  for (const mix of deep ? mixes : []) {
+    const kinds = seen.filter((x) => mix.kind(x.o)).length;
+    const fewOfKind = kinds < mix.least;
+    if (!fewOfKind && seen.length - kinds >= want - mix.most) continue;
     let found = 0;
-    for (
-      let r = seen.length;
-      r < Math.min(scan * BARE_SCAN, list.size) && found < BARE_WANTED;
-      r++
-    ) {
+    for (let r = scanned; r < Math.min(scan * DEEP_SCAN, list.size) && found < DEEP_WANTED; r++) {
       const o = list.outfit(r);
-      if (o.layer) continue;
+      if (mix.kind(o) !== fewOfKind || seen.some((x) => x.rank === r)) continue;
       seen.push({ rank: r, o, s: strategyOf(o, ctx).id });
       found++;
     }
   }
   const first = seen[0];
   const taken: Seen[] = first ? [first] : [];
-  const bothKinds = seen.some((x) => x.o.layer) && seen.some((x) => !x.o.layer);
+  // A list of one kind only (your own jacket is fixed, say) has nothing to mix.
+  const holds = mixes.filter(
+    ({ kind }) => seen.some((x) => kind(x.o)) && seen.some((x) => !kind(x.o)),
+  );
 
   const fits = (
     x: Seen,
-    { mix, repeats, seenOnly }: { mix: boolean; repeats: boolean; seenOnly: boolean },
+    { mixed, repeats, seenOnly }: { mixed: boolean; repeats: boolean; seenOnly: boolean },
   ) => {
     if (taken.some((t) => t.rank === x.rank)) return false;
     const differs = seenOnly
       ? taken.every((t) => seenApart(x.o, t.o))
       : taken.every((t) => apart(x.o, x.s, t.o, t.s));
     if (!differs) return false;
-    if (repeats && x.o.layer) {
-      const same = taken.filter((t) => t.o.layer?.color.id === x.o.layer?.color.id).length;
-      if (same >= JACKET_REPEATS) return false;
+    if (repeats) {
+      const same = taken.filter(
+        (t) => !t.o.layer === !x.o.layer && bigColour(t.o) === bigColour(x.o),
+      ).length;
+      if (same >= REPEATS) return false;
     }
-    if (mix && bothKinds) {
-      const kind = taken.filter((t) => !t.o.layer === !x.o.layer).length;
-      if (kind >= want - MIX) return false;
-    }
-    return true;
+    return (
+      !mixed ||
+      holds.every(({ kind, least, most }) => {
+        const is = kind(x.o);
+        const same = taken.filter((t) => kind(t.o) === is).length;
+        return same < (is ? most : want - least);
+      })
+    );
   };
   const passes = [
-    { mix: true, repeats: true, seenOnly: true },
-    { mix: false, repeats: true, seenOnly: true },
-    { mix: false, repeats: false, seenOnly: true },
-    { mix: false, repeats: false, seenOnly: false },
+    { mixed: true, repeats: true, seenOnly: true },
+    { mixed: false, repeats: true, seenOnly: true },
+    { mixed: false, repeats: false, seenOnly: true },
+    { mixed: false, repeats: false, seenOnly: false },
   ];
   for (const pass of passes) {
     for (const x of seen) {

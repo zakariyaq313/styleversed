@@ -5,6 +5,7 @@
  */
 import type { ShopperFamily } from '../data/colors';
 import type { SlotChoice } from './enumerate';
+import { leanOf } from './events';
 import type { Piece } from './resolve';
 import type { EvalContext, SlotRead } from './rules';
 
@@ -34,19 +35,25 @@ export const prefsOf = (ctx: EvalContext): Prefs => ctx.prefs ?? DEFAULT_PREFS;
 
 /**
  * May a slot hold this candidate, given what the visitor chose for it? A colour they chose is a
- * piece they wear, always kept. An open layer follows the jacket preference; a colour the engine
- * picks (in an open slot, or for a garment chosen without its colour) must not be avoided.
+ * piece they wear, always kept. An open slot never gets what is out of place at the event
+ * (events.ts), though a jacket preference wins over that for going without one. An open layer
+ * follows the jacket preference; a colour the engine picks (in an open slot, or for a garment
+ * chosen without its colour) must not be avoided.
  */
 export function suggestable(
   slot: SlotRead,
   choice: SlotChoice | undefined,
   piece: Piece | null,
-  prefs: Prefs,
+  ctx: EvalContext,
 ): boolean {
+  const prefs = prefsOf(ctx);
   if (choice === 'none' || choice?.colorId) return true;
   if (slot === 'layer' && !choice) {
     if (prefs.jacket === 'jacket' && !piece) return false;
     if (prefs.jacket === 'none' && piece) return false;
+  }
+  if (!choice && leanOf(piece, ctx) === 'never' && (piece || prefs.jacket === 'either')) {
+    return false;
   }
   return !piece || !prefs.avoid.includes(piece.color.shopperFamily);
 }

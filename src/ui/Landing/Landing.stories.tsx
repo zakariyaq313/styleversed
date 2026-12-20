@@ -26,7 +26,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The promise, the three ways in, and what the engine really suggests for meeting friends. */
+/** The promise, the three ways in, and what the engine really suggests for the office. */
 export const Default: Story = {};
 
 /** Phones: one column, the words before the outfit. A phone design comes after the desktop build. */

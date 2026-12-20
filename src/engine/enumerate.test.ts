@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GARMENTS, coveredSlots, suggestedColors } from '../data/garments.ts';
+import { leanAt } from '../data/eventLeans.ts';
+import { EVENTS } from '../data/occasions.ts';
 import type { ColorId } from '../data/colors.ts';
 import { rankAll } from './enumerate.ts';
 import type { RankRequest, SlotChoice } from './enumerate.ts';
@@ -21,19 +23,28 @@ const isSuit = (garmentId: string): boolean => {
 };
 
 /** The pieces a slot may hold for a request, built independently of the enumerator. */
-function naiveCandidates(slot: Slot, choice: SlotChoice | undefined): (PieceIds | null)[] {
+function naiveCandidates(
+  slot: Slot,
+  choice: SlotChoice | undefined,
+  event?: string,
+): (PieceIds | null)[] {
   if (choice === 'none') return [null];
   if (choice?.colorId) return [[choice.garmentId, choice.colorId]];
   const garments = GARMENTS.filter((g) =>
-    choice ? g.id === choice.garmentId : g.slot === slot && !(slot === 'bottom' && isSuit(g.id)),
+    choice
+      ? g.id === choice.garmentId
+      : g.slot === slot && !(slot === 'bottom' && isSuit(g.id)) && leanAt(g.id, event) !== 'never',
   );
   const pieces = garments.flatMap((g) => suggestedColors(g).map((c): PieceIds => [g.id, c]));
-  return slot === 'layer' && !choice ? [null, ...pieces] : pieces;
+  const none = slot === 'layer' && !choice && leanAt('none', event) !== 'never';
+  return none ? [null, ...pieces] : pieces;
 }
 
 /** The reference: every combination, resolved, gated and scored one by one, then sorted. */
 function naiveRanking({ chosen, ctx }: RankRequest): Scored[] {
-  const [layers, tops, bottoms, shoes] = SLOT_IDS.map((s) => naiveCandidates(s, chosen[s]));
+  const [layers, tops, bottoms, shoes] = SLOT_IDS.map((s) =>
+    naiveCandidates(s, chosen[s], ctx.event),
+  );
   const out: Scored[] = [];
   for (const layer of layers ?? []) {
     const suit = !!layer && isSuit(layer[0]);
@@ -69,6 +80,31 @@ const OCCASIONS = [
 ] as const;
 
 const REQUESTS: [string, RankRequest][] = [
+  // Every event's leans, what it never suggests, and where its classic pairs count (D41).
+  ...EVENTS.map(({ id, occasion }): [string, RankRequest] => [
+    `two pieces for ${id}`,
+    {
+      chosen:
+        id === 'home'
+          ? { top: pick('crew-tee', 'ecru'), bottom: pick('sweatpants') }
+          : { top: pick('ocbd', 'light-blue'), footwear: pick('suede-loafer', 'chocolate') },
+      ctx: { occasion, event: id },
+    },
+  ]),
+  [
+    'a suit for an interview',
+    {
+      chosen: { layer: pick('suit'), top: pick('dress-shirt', 'light-blue') },
+      ctx: { occasion: 'business-formal', event: 'interview' },
+    },
+  ],
+  [
+    'a piece that is never right: a formal shirt for a weekend out',
+    {
+      chosen: { top: pick('dress-shirt', 'optic-white'), bottom: pick('jeans', 'indigo-rinse') },
+      ctx: { occasion: 'casual', event: 'weekend' },
+    },
+  ],
   ...OCCASIONS.map((o): [string, RankRequest] => [
     `white OCBD + chocolate Derbies at ${o}`,
     {

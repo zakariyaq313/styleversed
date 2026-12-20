@@ -186,7 +186,7 @@ describe('diversify', () => {
     const list = rankAll(req);
     let reads = 0;
     const counted = { size: list.size, outfit: (r: number) => (reads++, list.outfit(r)) };
-    diversify(counted, req.ctx, { scan: 100, bare: false });
+    diversify(counted, req.ctx, { scan: 100, deep: false });
     expect(reads).toBeLessThanOrEqual(100);
   });
 

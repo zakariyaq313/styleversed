@@ -28,6 +28,7 @@ import { COLORS } from '../data/colors';
 import type { ColorId } from '../data/colors';
 import { GARMENTS, coveredSlots, suggestedColors } from '../data/garments';
 import type { GarmentDef } from '../data/garments';
+import { belongs } from './events';
 import { GATES } from './gates';
 import {
   contrastBand,
@@ -43,7 +44,7 @@ import { resolve } from './resolve';
 import type { OutfitIds, OutfitLevels, Piece, ResolvedOutfit } from './resolve';
 import { ALL_SLOTS, matches } from './rules';
 import type { ClothingPair, EvalContext, PairFold, Read, Scope, SlotRead } from './rules';
-import { prefsOf, suggestable } from './prefs';
+import { suggestable } from './prefs';
 import { SCORE_TERMS, scoreOutfit } from './score';
 import type { Scored } from './score';
 
@@ -430,10 +431,9 @@ export function rankAll(request: RankRequest): RankedList {
     slotCandidates('footwear', chosen.footwear).map((piece) => ({ piece, suitBottom: false })),
   ];
 
-  // Preferences narrow what is suggested (prefs.ts); they never touch a score.
-  const prefs = prefsOf(ctx);
+  // The event and the preferences narrow what is suggested (prefs.ts), without touching a score.
   ALL_SLOTS.forEach((slot, s) => {
-    cands[s] = (cands[s] ?? []).filter((c) => suggestable(slot, chosen[slot], c.piece, prefs));
+    cands[s] = (cands[s] ?? []).filter((c) => suggestable(slot, chosen[slot], c.piece, ctx));
   });
 
   // Per-piece gates drop candidates; per-piece score terms become a score per candidate.
@@ -480,10 +480,13 @@ export function rankAll(request: RankRequest): RankedList {
   // Vetoes and canon parts use separate masks, so the canon's stays small enough to index.
   const refLists = (lists: readonly (readonly string[])[], next: () => number) =>
     lists.map((list) => list.map((ref) => ({ ref, bit: next() })));
-  const maskFor = (refs: readonly { ref: string; bit: number }[]) =>
+  const maskFor = (
+    refs: readonly { ref: string; bit: number }[],
+    counts: (p: Piece) => boolean = () => true,
+  ) =>
     cands.map((list, s) =>
       Int32Array.from(list, (c) =>
-        c.piece && inScope('garments', s, c)
+        c.piece && inScope('garments', s, c) && counts(c.piece)
           ? refs.reduce((m, r) => (c.piece && matches(r.ref, [c.piece]) ? m | r.bit : m), 0)
           : 0,
       ),
@@ -508,12 +511,12 @@ export function rankAll(request: RankRequest): RankedList {
     p.everyPiece ? [{ every: p.everyPiece, bits: [0, 1, 2, 3].map(nextCanonBit) }] : [],
   );
   if (canonBits > 16) throw new Error('Too many canon conditions for one table.');
-  const canonMask = maskFor(canonLists.flat(2)).map((masks, s) =>
+  const canonMask = maskFor(canonLists.flat(2), (p) => belongs(p, ctx)).map((masks, s) =>
     masks.map((m, i) => {
       const piece = cands[s]?.[i]?.piece ?? null;
       const slot = ALL_SLOTS[s] ?? 'layer';
       return everyParts.reduce(
-        (acc, e) => (e.every.pieces[slot](piece) ? acc | (e.bits[s] ?? 0) : acc),
+        (acc, e) => (e.every.pieces[slot](piece, ctx) ? acc | (e.bits[s] ?? 0) : acc),
         m,
       );
     }),

@@ -22,6 +22,8 @@ export const DEFAULT_STYLE_OPTIONS: StyleOptions = {
 
 export interface EvalContext {
   occasion: Occasion;
+  /** The event's id, for its leans (events.ts). Omitted, or 'none', means none apply. */
+  event?: string;
   /** Omitted means DEFAULT_STYLE_OPTIONS. */
   options?: StyleOptions;
   /** The visitor's preferences (prefs.ts). Omitted means DEFAULT_PREFS. */
@@ -106,7 +108,7 @@ export interface Rule {
   counts?: {
     parts: readonly {
       reads: readonly Read[];
-      /** As Rule.allOf: the part holds exactly when every ref of some list is present. */
+      /** As Rule.allOf, over the garments that belong at the event (events.ts). */
       allOf?: readonly (readonly string[])[];
       /** As Rule.pairFold: the part holds exactly when the fold's value is 1. */
       pairFold?: PairFold;
@@ -127,12 +129,16 @@ export interface Rule {
  */
 export interface EveryPiece {
   level: number;
-  pieces: Record<SlotRead, (p: Piece | null) => boolean>;
+  pieces: Record<SlotRead, (p: Piece | null, ctx: EvalContext) => boolean>;
 }
 
 /** Whether an outfit at `level` meets an EveryPiece part. */
-export const meetsEveryPiece = (e: EveryPiece, o: ResolvedOutfit, level: number): boolean =>
-  level === e.level && ALL_SLOTS.every((s) => e.pieces[s](o[s]));
+export const meetsEveryPiece = (
+  e: EveryPiece,
+  o: ResolvedOutfit,
+  level: number,
+  ctx: EvalContext,
+): boolean => level === e.level && ALL_SLOTS.every((s) => e.pieces[s](o[s], ctx));
 
 export const optionsOf = (ctx: EvalContext): StyleOptions => ctx.options ?? DEFAULT_STYLE_OPTIONS;
 
