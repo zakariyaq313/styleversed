@@ -44,7 +44,7 @@ const two = (n: number): string => String(n).padStart(2, '0');
 /** "412,345". */
 export const countText = (n: number): string => n.toLocaleString('en-GB');
 
-/** The engine's context for the answers: the event's occasion, and style options if changed. */
+/** The engine's context for the answers: the event and its occasion, and style options if changed. */
 export function contextOf(a: Answers): EvalContext | null {
   const event = a.event ? EVENT_BY_ID.get(a.event) : undefined;
   if (!event) return null;
@@ -52,7 +52,7 @@ export function contextOf(a: Answers): EvalContext | null {
   const usual =
     style.shoeSchool === DEFAULT_STYLE_OPTIONS.shoeSchool &&
     style.temperatureMatched === DEFAULT_STYLE_OPTIONS.temperatureMatched;
-  return { occasion: event.occasion, ...(usual ? {} : { options: style }) };
+  return { occasion: event.occasion, event: event.id, ...(usual ? {} : { options: style }) };
 }
 
 /** The ranking request for the answers, or null when there is nothing to rank (yet). */

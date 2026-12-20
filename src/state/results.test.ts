@@ -63,7 +63,7 @@ describe('askOf', () => {
     expect(askOf(find(whiteOxford))).toEqual({
       path: 'find',
       chosen: { top: { garmentId: 'ocbd', colorId: 'optic-white' } },
-      ctx: { occasion: 'smart-casual' },
+      ctx: { occasion: 'smart-casual', event: 'dinner' },
     });
   });
 
@@ -90,14 +90,15 @@ describe('askOf', () => {
     const english = { shoeSchool: 'english', temperatureMatched: false } as const;
     expect(askOf({ ...find(whiteOxford), style: english })?.ctx).toEqual({
       occasion: 'smart-casual',
+      event: 'dinner',
       options: english,
     });
   });
 
-  it('asks for whole outfits by occasion alone', () => {
+  it('asks for whole outfits by the event alone', () => {
     expect(askOf({ ...find({}, 'client'), path: 'whole' })).toEqual({
       path: 'whole',
-      ctx: { occasion: 'business-formal' },
+      ctx: { occasion: 'business-formal', event: 'client' },
     });
   });
 

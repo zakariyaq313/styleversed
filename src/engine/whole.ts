@@ -3,12 +3,16 @@
  * outfits, so the list is seeded. Each canon pair that can hold at the event gives one seed: its
  * two pieces, pinned, as the most usual pieces for the event (closest formality, then the most
  * common colour, then catalogue order). Each seed is ranked, and the lists are merged by score
- * and the fixed tie-break. An outfit outside the seeds is still reachable by swapping any piece.
+ * and the fixed tie-break. An event adds the clothes it leans towards most, in any colour (D58):
+ * the classic pairs alone never include a T-shirt with joggers. An outfit outside the seeds is
+ * still reachable by swapping any piece.
  */
 import { COLORS, type ColorId } from '../data/colors';
 import { GARMENTS, coveredSlots } from '../data/garments';
+import type { Lean } from '../data/eventLeans';
 import { OCCASIONS } from '../data/occasions';
 import { rankAll, slotCandidates, type RankedList, type SlotChoice } from './enumerate';
+import { belongs, leanOf } from './events';
 import { GATES } from './gates';
 import { pieceRange, rangeGap, type ContrastBand } from './metrics';
 import { prefsOf, suggestable } from './prefs';
@@ -18,7 +22,8 @@ import { ALL_SLOTS, matches, optionsOf, type EvalContext, type SlotRead } from '
 import { CANON, type CanonPair, type Scored } from './score';
 
 export interface Seed {
-  /** The canon pairs it seeds (two pairs can pick the same pieces); none for the fallback seed. */
+  /** The canon pairs it seeds (two pairs can pick the same pieces); none for an event's or the
+   * fallback seed. */
   pairIds: string[];
   chosen: Partial<Record<SlotRead, SlotChoice>>;
 }
@@ -33,22 +38,36 @@ const isSuit = (p: Piece | null): boolean => !!p && coveredSlots(p.garment).incl
  * A seed's pieces are pinned, so they must be suggestable here: pinned, rankAll keeps them.
  */
 function fitting(slot: SlotRead, ctx: EvalContext): Piece[] {
-  const prefs = prefsOf(ctx);
   return slotCandidates(slot, undefined).filter(
     (p) =>
       (!OUTSIDE?.perPiece || OUTSIDE.perPiece.value(p, ctx) === 0) &&
-      suggestable(slot, undefined, p, prefs),
+      suggestable(slot, undefined, p, ctx),
   );
 }
 
-/** How usual a piece is for the event: formality distance from the target, then commonness. */
-function usual(p: Piece, target: number | null): [number, number, number] {
+/** How far from leading at the event; 0 without one. */
+const LEAN_STEPS: Readonly<Record<Lean, number>> = {
+  leads: 0,
+  in: 1,
+  neutral: 2,
+  out: 3,
+  never: 4,
+  outside: 4,
+};
+const leanSteps = (p: Piece, ctx: EvalContext): number => LEAN_STEPS[leanOf(p, ctx) ?? 'leads'];
+
+/**
+ * How usual a piece is for the event: its formality distance from the target and its lean, then
+ * commonness.
+ */
+function usual(p: Piece, ctx: EvalContext): [number, number, number] {
+  const { target } = OCCASIONS[ctx.occasion];
   const r = pieceRange(p);
   const gap = target === null ? 0 : Math.max(0, r.min - target, target - r.max);
   const common = p.garment.colors.indexOf(p.color.id as ColorId);
   const rank = common < 0 ? p.garment.colors.length + 1 : common;
   return [
-    gap,
+    gap + leanSteps(p, ctx),
     rank,
     (GARMENT_ORDER.get(p.garment.id) ?? 0) * 100 + (COLOR_ORDER.get(p.color.id) ?? 0),
   ];
@@ -107,6 +126,34 @@ function holdsNearTop(list: RankedList, pair: CanonPair, ctx: EvalContext): bool
   return false;
 }
 
+/**
+ * The clothes the event leans towards most, in any colour: one seed per leading top, each with the
+ * garment that leads each other slot (a suit, where the event leads with one). Every jacket the
+ * event allows can join them, so there the shoes come in their usual colour to keep the list small.
+ */
+function leadSeeds(cands: Record<SlotRead, Piece[]>, ctx: EvalContext): Seed['chosen'][] {
+  const garments = (slot: SlotRead): Piece[] => {
+    const first = new Map(cands[slot].map((p) => [p.garment.id, p] as const).reverse());
+    return [...first.values()].sort((a, b) => {
+      const ka = usual(a, ctx);
+      const kb = usual(b, ctx);
+      return ka[0] - kb[0] || ka[2] - kb[2];
+    });
+  };
+  const leads = (p: Piece): boolean => leanOf(p, ctx) === 'leads';
+  const any = (p: Piece) => ({ garmentId: p.garment.id });
+  const suit = garments('layer').find((p) => isSuit(p) && leads(p));
+  const [bottom] = garments('bottom');
+  const tops = garments('top').filter(leads);
+  return tops.flatMap((top): Seed['chosen'][] => {
+    const shoe = garments('footwear').find((f) => rangeGap(pieceRange(f), pieceRange(top)) === 0);
+    if (!shoe || !bottom) return [];
+    if (suit) return [{ layer: any(suit), top: any(top), footwear: any(shoe) }];
+    const usualShoe = { ...any(shoe), colorId: shoe.color.id as ColorId };
+    return [{ top: any(top), bottom: any(bottom), footwear: usualShoe }];
+  });
+}
+
 const cache = new Map<string, { seed: Seed; list: RankedList }[]>();
 
 function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
@@ -114,6 +161,7 @@ function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
   const prefs = prefsOf(ctx);
   const key = [
     ctx.occasion,
+    ctx.event ?? 'none',
     options.shoeSchool,
     String(options.temperatureMatched),
     prefs.jacket,
@@ -121,7 +169,6 @@ function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
   ].join('|');
   const hit = cache.get(key);
   if (hit) return hit;
-  const target = OCCASIONS[ctx.occasion].target;
   const cands = Object.fromEntries(ALL_SLOTS.map((s) => [s, fitting(s, ctx)])) as Record<
     SlotRead,
     Piece[]
@@ -135,10 +182,13 @@ function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
     // A pair defined piece by piece holds only at its level, and only with pieces that meet it.
     const every = pair.everyPiece;
     if (every && (every.level < lo || every.level > hi)) continue;
-    // One defined by named garments (the high-low whitelist) holds only with those garments.
+    // One defined by named garments (the high-low whitelist) holds only with those garments. And a
+    // pair counts only with pieces that belong at the event, which spares most of the search.
     const refs = pair.allOf?.flat();
     const meets = (slot: SlotRead, p: Piece): boolean =>
-      (!every || every.pieces[slot](p)) && (!refs || refs.some((ref) => matches(ref, [p])));
+      (!pair.reads.includes(slot) || belongs(p, ctx)) &&
+      (!every || every.pieces[slot](p, ctx)) &&
+      (!refs || refs.some((ref) => matches(ref, [p])));
     const pieces = Object.fromEntries(
       ALL_SLOTS.map((slot) => [slot, cands[slot].filter((p) => meets(slot, p))]),
     ) as Record<SlotRead, Piece[]>;
@@ -150,12 +200,12 @@ function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
       .flatMap((pa) =>
         pieces[b].map((pb) => {
           // The pieces should suit each other too (R7): their own formality gap counts.
-          const ka = usual(pa, target);
+          const ka = usual(pa, ctx);
           ka[0] += rangeGap(pieceRange(pa), pieceRange(pb));
-          return { pa, pb, ka, kb: usual(pb, target) };
+          return { pa, pb, ka, kb: usual(pb, ctx) };
         }),
       )
-      .filter(({ pa, pb }) => !(b === 'bottom' && isSuit(pa)) || pb === cands.bottom[0])
+      .filter(({ pa, pb }) => !(b === 'bottom' && isSuit(pa)) || pb === pieces.bottom[0])
       .sort((x, y) => {
         for (let i = 0; i < 3; i++) {
           const d = (x.ka[i] ?? 0) + (x.kb[i] ?? 0) - (y.ka[i] ?? 0) - (y.kb[i] ?? 0);
@@ -187,13 +237,17 @@ function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
       }
     }
   }
+  for (const chosen of leadSeeds(cands, ctx)) {
+    const list = rankAll({ chosen, ctx });
+    if (list.size > 0) out.push({ seed: { pairIds: [], chosen }, list });
+  }
   // Strong preferences can rule out every canon pair (no neutrals, no jacket) while outfits still
   // fit. Then the most usual top that leaves any outfit seeds the list alone, so the list is
   // empty only when nothing fits.
   if (!out.length) {
     const tops = [...cands.top].sort((x, y) => {
-      const kx = usual(x, target);
-      const ky = usual(y, target);
+      const kx = usual(x, ctx);
+      const ky = usual(y, ctx);
       return kx[0] - ky[0] || kx[1] - ky[1] || kx[2] - ky[2];
     });
     for (const top of tops) {
@@ -214,14 +268,23 @@ function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
 /** The seeds for an event: at most one per canon pair, and no two with the same pieces. */
 export const seedsFor = (ctx: EvalContext): Seed[] => seedLists(ctx).map((s) => s.seed);
 
+/** One choice that meets both, or null: a garment in any colour meets the same garment in one. */
+function bothOf(a: SlotChoice | undefined, b: SlotChoice): SlotChoice | null {
+  if (!a) return b;
+  if (a === 'none' || b === 'none') return a === b ? a : null;
+  if (a.garmentId !== b.garmentId) return null;
+  if (a.colorId && b.colorId && a.colorId !== b.colorId) return null;
+  return a.colorId ? a : b;
+}
+
 /** Pins for every slot, or null when two seeds pin a slot differently (or a suit meets a bottom). */
 function unionOf(seeds: readonly Seed[]): Seed['chosen'] | null {
   const chosen: Seed['chosen'] = {};
   for (const seed of seeds) {
     for (const [slot, choice] of Object.entries(seed.chosen) as [SlotRead, SlotChoice][]) {
-      const had = chosen[slot];
-      if (had && JSON.stringify(had) !== JSON.stringify(choice)) return null;
-      chosen[slot] = choice;
+      const both = bothOf(chosen[slot], choice);
+      if (!both) return null;
+      chosen[slot] = both;
     }
   }
   const layer = chosen.layer;
@@ -233,7 +296,12 @@ function unionOf(seeds: readonly Seed[]): Seed['chosen'] | null {
 const carries = (o: ResolvedOutfit, seed: Seed): boolean =>
   (Object.entries(seed.chosen) as [SlotRead, SlotChoice][]).every(([slot, c]) => {
     const p = o[slot];
-    return c !== 'none' && !!p && p.garment.id === c.garmentId && p.color.id === c.colorId;
+    return (
+      c !== 'none' &&
+      !!p &&
+      p.garment.id === c.garmentId &&
+      (!c.colorId || p.color.id === c.colorId)
+    );
   });
 
 /**

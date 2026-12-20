@@ -34,6 +34,9 @@ export const SOURCES: Readonly<Record<string, readonly string[]>> = {
   'brown-with-black-tailoring': [GG, 'Ape to Gentleman'],
   'light-shoe-dark-tailoring': ['Permanent Style', 'MR PORTER', 'Derek Guy', 'Flusser'],
   // Score terms
+  'event-lean': [],
+  'event-no-jacket': [],
+  'event-out-of-place': [],
   'rare-colour': [],
   'pick-only-colour': [],
   restraint: R1,

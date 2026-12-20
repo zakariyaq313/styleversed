@@ -45,8 +45,13 @@ function tonalName(o: ResolvedOutfit): string {
  * order, then the top against the bottom (R2), with soft tonal outfits named by family (R4).
  */
 export function strategyOf(o: ResolvedOutfit, ctx: EvalContext): Strategy {
-  if (BUSINESS_FORMAL.holds(o, ctx)) return { id: 'business-classic', name: 'Business Classic' };
-  if (HIGH_LOW.holds(o, ctx)) return { id: 'high-low', name: 'Smart Casual High-Low' };
+  // A name says what the outfit is, wherever it's worn, so the event doesn't come into it.
+  const anywhere: EvalContext = { occasion: ctx.occasion };
+  if (ctx.options) anywhere.options = ctx.options;
+  if (BUSINESS_FORMAL.holds(o, anywhere)) {
+    return { id: 'business-classic', name: 'Business Classic' };
+  }
+  if (HIGH_LOW.holds(o, anywhere)) return { id: 'high-low', name: 'Smart Casual High-Low' };
   if (hasRole(o.bottom, 'denim') && hasRole(o.top, 'neutral'))
     return { id: 'denim-anchor', name: 'Denim Anchor' };
   const pieces = clothing(o);

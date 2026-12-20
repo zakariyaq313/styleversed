@@ -266,6 +266,78 @@ Each event the user picks maps to an occasion, and each occasion to a formality 
 
 ---
 
+## Events
+Two events at the same formality can want different clothes: an interview and a wedding, or dinner and a weekend out. So each event leans towards some garments and away from others (D41). The occasion's levels stay as gates; the leans only rank, apart from ✗.
+
+**Heuristic throughout.** The table is the synthesis in `docs/reports/Menswear events weather and looks.md`, whose sources are named per event below. Surveys fix the two ends: 3% of US workers wear a suit to work (Gallup 2023) and 8% of British men do (YouGov 2023), while 87% of Americans take their shoes off at home (YouGov 2018). The rest is advice, so ranking tests hold the effect in place, not the numbers.
+
+| Garment | office | client | interview | creative | wedding | party | dinner | friends | family | weekend | travel | home |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| none (no jacket) | + | − | − | ++ | ✗ | ○ | ++ | ++ | + | ++ | − | ++ |
+| suit | − | ++ | ++ | ✗ | ++ | ○ | − | ✗ | ✗w | ✗w | ✗w | ✗w |
+| sport-coat | + | ++ | + | − | ○ | ++ | ○ | − | − | − | − | ✗w |
+| unstructured-blazer | + | ++ | ○ | ○ | ○ | ++ | ++ | ○ | ○ | − | ○ | ✗w |
+| chore-jacket | ○ | ✗w | ✗w | ++ | ✗w | − | ○ | + | + | + | + | − |
+| denim-jacket | ✗w | ✗w | ✗w | + | ✗w | ✗w | ○ | + | ○ | + | + | ✗ |
+| bomber | ✗w | ✗w | ✗w | ○ | ✗w | ✗w | ○ | + | ○ | + | ++ | ✗ |
+| overcoat | W | W | W | W | W | W | W | W | W | W | W | ✗w |
+| crew-tee | ✗w | ✗w | ✗w | ++ | ✗w | ✗w | − | ++ | ○ | ++ | ++ | ++ |
+| sweatshirt | ✗w | ✗w | ✗w | ○ | ✗w | ✗w | − | ○ | − | ++ | + | ++ |
+| polo | + | ✗w | ✗w | + | ✗w | − | ○ | + | + | + | + | ○ |
+| ocbd | ++ | + | ○ | + | − | + | ++ | + | ++ | ○ | ○ | ○ |
+| dress-shirt | + | ++ | ++ | − | ++ | ○ | ○ | − | − | ✗ | − | ✗w |
+| crew-knit | ++ | + | − | ++ | − | ++ | ++ | + | ++ | ○ | + | ○ |
+| sweatpants | ✗w | ✗w | ✗w | ✗w | ✗w | ✗w | ✗w | ✗w | − | ○ | ○ | ++ |
+| shorts | ✗w | ✗w | ✗w | − | ✗w | ✗w | − | ○ | ○ | + | − | + |
+| jeans | ○ | ✗w | ✗w | ++ | ✗w | − | + | ++ | ○ | ++ | + | ○ |
+| chinos | ++ | + | ○ | ++ | ○ | + | ++ | + | ++ | + | + | ○ |
+| linen-trousers | ○ | ✗w | ✗w | ○ | ✗w | − | ○ | ○ | ○ | ○ | − | − |
+| wool-trousers | ++ | ++ | ++ | − | ○ | ++ | ○ | − | ○ | − | − | ✗w |
+| oxford | ○ | ++ | ++ | ✗ | ++ | + | − | − | ✗w | ✗w | ✗w | ✗w |
+| derby | + | ++ | + | ○ | + | + | + | ○ | ○ | − | − | ✗w |
+| penny-loafer | + | + | ○ | ○ | + | ++ | ++ | ○ | + | ○ | + | ✗w |
+| chelsea-boot | + | ○ | − | + | − | ++ | + | ++ | + | ○ | + | ✗w |
+| suede-loafer | + | ○ | − | + | ○ | ++ | ++ | ○ | + | + | + | ○ |
+| suede-chelsea | ○ | ○ | − | + | − | ○ | + | ++ | + | + | + | ✗ |
+| chukka | + | ○ | − | + | − | ○ | + | + | + | + | ○ | ✗ |
+| leather-sneaker | + | ✗w | ✗w | ++ | ✗w | − | ○ | ++ | + | ++ | ++ | ○ |
+| canvas-sneaker | ✗w | ✗w | ✗w | ++ | ✗w | ✗w | − | + | − | + | ○ | ○ |
+| running-sneaker | ✗w | ✗w | ✗w | − | ✗w | ✗w | ✗ | ✗ | − | + | + | ○ |
+
+- **++** leads, **+** leans in, **○** neutral, **−** leans out. **✗** is never suggested there; one the visitor owns is scored and Check mentions it. **✗w** is already outside the event's formality window. **W** waits for the weather question (neutral until then).
+- **A suit counts twice,** since it fills the jacket and the trousers; otherwise separates would always collect one lean more.
+- **A classic pair counts only where its garments belong:** the event leans towards each of them (+ or ++). Neutral isn't enough (D58): a soft blazer is neutral among friends, and would still bring the navy-blazer pairs to the top. The same goes for the jacket in N4 and N5.
+- **A mild lean only ranks.** It is never the evidence for a pick, and Check never holds it against an outfit; only ✗ is mentioned.
+- **No jacket** is never suggested at a wedding, unless the visitor asks for it.
+- "No particular event" has no leans.
+
+**Tailored jackets among the first six** (replaces D40's "two with, two without" where an event is chosen; a suit, a structured or a soft blazer counts):
+
+| Event | At least | At most |
+|---|---|---|
+| office | 2 | 3 |
+| client | 4 | 6 |
+| interview | 5 | 6 |
+| creative | 0 | 1 |
+| wedding | 5 | 6 |
+| party | 4 | 5 |
+| dinner | 2 | 3 |
+| friends | 0 | 1 |
+| family | 0 | 1 |
+| weekend | 0 | 1 |
+| travel | 0 | 1 |
+| home | 0 | 0 |
+
+**What each event rests on:**
+- *Office, client, interview, relaxed workplace:* Gallup, YouGov, TARGETjobs, Robert Half, Derek Guy, Men's Wearhouse, Mizzen+Main.
+- *Wedding, evening party:* Gentleman's Gazette, Suitsupply, Proper Cloth, Ape to Gentleman.
+- *Dinner, meeting friends, family:* Men's Wearhouse, The Essential Man, VinePair, Effortless Gent.
+- *Weekend, travel, home:* Harry Rosen, Ape to Gentleman, SmarterTravel, Drake's, Circana, YouGov.
+
+Implemented in `src/data/eventLeans.ts` (the tables) and `src/engine/events.ts`.
+
+---
+
 ## Ranking (D12)
 Deterministic. The same input always gives the same order.
 1. **Gates.** Drop anything that fails a gate above or a `VETOES` entry.
@@ -293,7 +365,7 @@ Sources say "navy and grey are the kings of colour", "navy blazer and grey trous
 
 "Shoe" in a canon pair means a dress shoe (leather or suede, not a sneaker); "loafer" means a slip-on. "Trousers" excludes shorts and joggers (owner decision 2026-12-13). Implemented in `src/engine/score.ts` (`CANON`).
 
-### Weights (tuned 2026-12-09)
+### Weights (tuned 2026-12-09; events 2026-12-20)
 Implemented in `src/engine/score.ts` (`WEIGHTS`). Tuned against the golden fixtures and ranking tests below; change one only together with those tests. A good fixture must score above **−1.5**, a score-based bad one below it. That threshold sits in the gap between the weakest good fixture (G7, +0.17) and the strongest bad one (B3, −3.5).
 
 | Term | Weight |
@@ -322,6 +394,8 @@ Implemented in `src/engine/score.ts` (`WEIGHTS`). Tuned against the golden fixtu
 | N7 Continental: black with navy at level 5 | −0.5 |
 | Contested pairing (D10) | −2 (black shoes at smart casual −1) |
 | Suit at level 4 | −1 |
+| Event: a garment that leads / leans in / leans out (D41; a suit counts twice, going without a jacket once) | +3 / +1 / −2 |
+| Event: a garment, or going without a jacket, that is never right there | −4 |
 
 ---
 
@@ -389,6 +463,24 @@ Inference assembled from sourced pieces. Default options (Continental, Temperatu
 | 11 | Burgundy formal shirt + light-grey wool trousers, level 4, choose shoes | espresso ≈ chocolate Oxford > black Oxford (D18) |
 
 "≈" means within 0.5 points; the test asserts that both rank above the next item. Pieces the table leaves open are fixed to the plainest choice (a white shirt, espresso Derbies); see `src/engine/rank.test.ts`.
+
+**Per event.** From the events report (its E numbers). Whole outfits, nothing chosen, default preferences; see `src/engine/events.test.ts`.
+
+| # | Event | What must hold |
+|---|---|---|
+| E1 | Meeting friends | the top pick has no tailored jacket |
+| E2 | Weekend out | the top pick has no tailored jacket and no formal shirt |
+| E3 | Relaxed workplace | the top pick has no tailored jacket; no suit among the six |
+| E4 | Job interview | the top pick is a navy or charcoal suit, a white or light-blue formal shirt, and Oxfords or Derbies in black or dark brown |
+| E5 | Client meeting | the top pick has a tailored jacket |
+| E7 | Wedding guest | no white, cream or ecru jacket among the six |
+| E8 | Travel day | the top pick has a layer |
+| E9 | At home | the top pick is joggers or shorts, without a jacket |
+| E10 | Dinner out | the top pick's top is a casual shirt or a sweater |
+| E11 | Family gathering | the top pick has a collar or a sweater, and leather or suede shoes |
+| E12 | Everyday office | the six hold a navy blazer and an outfit without a jacket |
+
+E6 and the light trousers in E8 need the colours to lean too, which isn't built yet.
 
 *Corrected 2026-12-09:* test 1 used to put stone above olive, and test 8 had charcoal ≈ stone. Neither had a sourced basis. N10 (consensus) prefers olive's intensity next to coral. The canon and N5 put grey trousers clearly above stone under a navy jacket.
 

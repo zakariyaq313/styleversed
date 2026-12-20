@@ -53,7 +53,8 @@ function issuesOf(ids: OutfitIds, ctx: EvalContext): Issue[] {
     .filter((r) => !r.pass)
     .map((r) => issueOf(r.ruleId, 'gate', r.note ?? ''));
   const penalties = scoreOutfit(o, ctx)
-    .terms.filter((t) => t.score <= LARGE_PENALTY)
+    // A term without a note only ranks (the event's leans): nothing to tell the visitor.
+    .terms.filter((t) => t.score <= LARGE_PENALTY && t.note)
     .sort((a, b) => a.score - b.score)
     .map((t) => issueOf(t.ruleId, 'penalty', t.note ?? ''));
   return [...gates, ...penalties];
