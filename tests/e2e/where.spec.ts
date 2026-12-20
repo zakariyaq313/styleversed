@@ -100,6 +100,22 @@ test('only a wedding asks for the time of day, and a reload keeps the answers', 
   await expect(time.getByRole('radio', { name: 'Evening' })).toBeChecked();
 });
 
+test('the answers still work when the browser refuses to write the address', async ({ page }) => {
+  // Safari throws once a page writes about 100 history entries in a short time (a held arrow key).
+  await page.addInitScript(() => {
+    const refuse = () => {
+      throw new DOMException('Too many calls', 'SecurityError');
+    };
+    window.history.replaceState = refuse;
+    window.history.pushState = refuse;
+  });
+  await open(page);
+  await choose(page, 'Dinner out');
+  await expect(page.getByRole('heading', { level: 2, name: 'Dinner out' })).toBeVisible();
+  await page.getByRole('button', { name: 'StyleVersed, home' }).click();
+  await expect(heading(page)).toHaveText(/^Say where you’re going/);
+});
+
 test('the arrow keys move through the events, then Tab reaches Next', async ({ page }) => {
   await open(page);
   await page.getByRole('radio', { name: 'Everyday office' }).focus();

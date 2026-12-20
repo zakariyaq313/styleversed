@@ -22,9 +22,14 @@ export function useFlow(): [Flow, (action: FlowAction) => void] {
     (action: FlowAction) => {
       const next = flowReducer(flow, action);
       const url = window.location.pathname + writeFlow(next);
-      if (next.screen === flow.screen) window.history.replaceState(null, '', url);
-      else window.history.pushState(null, '', url);
       setFlow(next);
+      try {
+        if (next.screen === flow.screen) window.history.replaceState(null, '', url);
+        else window.history.pushState(null, '', url);
+      } catch {
+        // Safari refuses after about 100 writes in a short time (a held arrow key). The answer
+        // stands; the address catches up with the next one.
+      }
     },
     [flow],
   );
