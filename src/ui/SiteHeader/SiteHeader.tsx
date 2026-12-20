@@ -5,8 +5,9 @@ import styles from './SiteHeader.module.css';
 export interface SiteHeaderProps {
   /** The wordmark goes back to the landing. */
   onHome: () => void;
-  onJudged: () => void;
-  onSaved: () => void;
+  /** A link shows once the screen it opens is built (D64). */
+  onJudged?: () => void;
+  onSaved?: () => void;
   mode: ColorMode;
   onToggleMode: () => void;
 }
@@ -28,12 +29,16 @@ export function SiteHeader({ onHome, onJudged, onSaved, mode, onToggleMode }: Si
         StyleVersed
       </button>
       <nav aria-label="Site" className={styles.nav}>
-        <button type="button" className={styles.link} onClick={onJudged}>
-          How outfits are judged
-        </button>
-        <button type="button" className={styles.link} onClick={onSaved}>
-          Saved
-        </button>
+        {onJudged ? (
+          <button type="button" className={styles.link} onClick={onJudged}>
+            How outfits are judged
+          </button>
+        ) : null}
+        {onSaved ? (
+          <button type="button" className={styles.link} onClick={onSaved}>
+            Saved
+          </button>
+        ) : null}
         <button
           type="button"
           className={styles.mode}
