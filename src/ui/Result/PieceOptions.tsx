@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { cssColor } from '../../color/css.ts';
 import { Superseded, type EngineClient } from '../../engine/client.ts';
 import type { OutfitIds } from '../../engine/resolve.ts';
@@ -6,6 +6,7 @@ import type { SlotRead } from '../../engine/rules.ts';
 import type { Worn } from '../../engine/service.ts';
 import { optionsOf, SLOT_NAME } from '../../state/suggestion.ts';
 import { Icon } from '../icons/Icon.tsx';
+import { move } from '../motion.ts';
 import { LinkButton } from '../parts/LinkButton/LinkButton.tsx';
 import { Panel } from './Panel.tsx';
 import styles from './PieceOptions.module.css';
@@ -50,12 +51,26 @@ export function PieceOptions({
   const [list, setList] = useState<{ size: number; rows: Worn[] } | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [failed, setFailed] = useState(false);
+  const here = useRef(false);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
 
   const load = useCallback(
     (limit?: number) =>
       client.swaps(listId, opened, slot, limit).then(
         ({ size, rows }) => {
-          setList({ size, rows });
+          // Closed in the meantime: nothing here is left to unfold.
+          if (!here.current) return;
+          const next = () => {
+            setList({ size, rows });
+          };
+          // The whole list unfolds below the first five.
+          if (limit) next();
+          else move('panel', next, { way: 'open' });
         },
         (error: unknown) => {
           if (!(error instanceof Superseded)) setFailed(true);
@@ -69,6 +84,8 @@ export function PieceOptions({
   }, [load]);
 
   const options = optionsOf(opened, list?.rows ?? [], slot, outfit);
+  /** On when the list opened, so it's there from the start while the others arrive. */
+  const first = optionsOf(opened, [], slot, opened)[0]?.key;
   const all = !!list && list.rows.length >= list.size;
   const shown = showAll && all ? options : options.slice(0, FIRST);
   const more = list ? Math.max(list.size, options.length) - shown.length : 0;
@@ -82,7 +99,7 @@ export function PieceOptions({
         aria-label={`Options for the ${label.toLowerCase()}`}
       >
         {shown.map((option) => (
-          <li key={option.key} data-enter>
+          <li key={option.key} data-enter={option.key === first ? undefined : 'fade'}>
             <button
               type="button"
               className={styles.option}

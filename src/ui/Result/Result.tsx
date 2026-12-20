@@ -257,9 +257,13 @@ function Suggested({
       () => {
         setOpen(next);
       },
-      () => {
-        const target = next ? '[data-panel-title]' : `[data-slot='${String(from)}'] button`;
-        words.current?.querySelector<HTMLElement>(target)?.focus();
+      {
+        // "Any shoes, any colour" lies beyond our options for the shoes, which lie beyond the list.
+        way: depth(next) > depth(open) ? 'in' : 'out',
+        then: () => {
+          const target = next ? '[data-panel-title]' : `[data-slot='${String(from)}'] button`;
+          words.current?.querySelector<HTMLElement>(target)?.focus();
+        },
       },
     );
   };
@@ -391,6 +395,9 @@ function Suggested({
     </main>
   );
 }
+
+/** How far in from the list of pieces. */
+const depth = (open: { any: boolean } | null): number => (open ? (open.any ? 2 : 1) : 0);
 
 function WearFailed({ onRetry }: { onRetry: () => void }) {
   return (

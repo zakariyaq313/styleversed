@@ -7,6 +7,12 @@ import { flushSync } from 'react-dom';
  */
 export type Move = 'screen' | 'panel' | 'mode';
 
+/**
+ * Which way it moves. Going further in comes from the right and going back from the left, as the
+ * arrows on the buttons point; what opens in place unfolds downwards and folds back up.
+ */
+export type Way = 'in' | 'out' | 'open' | 'close';
+
 /** The visitor asked their device for less motion. */
 export const still = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -40,14 +46,18 @@ function passClicksOn(transition: ViewTransition): void {
 
 /**
  * Makes a change to the page as one smooth movement: the browser pictures the page before and after
- * `update`, and glides and fades between the two (the View Transitions API). `then` runs once the
- * new page is in place, for moving the focus.
+ * `update`, and moves from one to the other (the View Transitions API). `then` runs once the new
+ * page is in place, for moving the focus.
  *
  * A new movement cuts the last one short, so quick taps never queue up behind an animation. (That is
  * why this isn't React's own `<ViewTransition>`, which waits for the running one to end.) Where the
  * browser can't, or the visitor wants less motion, the change is made at once.
  */
-export function move(kind: Move, update: () => void, then?: () => void): void {
+export function move(
+  kind: Move,
+  update: () => void,
+  { way, then }: { way?: Way; then?: () => void } = {},
+): void {
   const change = () => {
     flushSync(update);
     then?.();
@@ -59,13 +69,29 @@ export function move(kind: Move, update: () => void, then?: () => void): void {
   const id = ++latest;
   const root = document.documentElement;
   root.dataset['moving'] = kind;
+  if (way) root.dataset['way'] = way;
+  else delete root.dataset['way'];
   const transition = document.startViewTransition(change);
   // Rejects when it's cut short or the page is hidden. The change itself is made either way.
   transition.ready.catch(() => undefined);
   if (kind !== 'screen') passClicksOn(transition);
   void transition.finished.finally(() => {
-    if (id === latest) delete root.dataset['moving'];
+    if (id !== latest) return;
+    delete root.dataset['moving'];
+    delete root.dataset['way'];
   });
+}
+
+/**
+ * Whether `value` has changed since the component appeared, so that what is merely shown again
+ * doesn't move as if it were new. Going from nothing to something doesn't count.
+ */
+export function useChanged(value: string | null | undefined): boolean {
+  const [last, setLast] = useState({ value, changed: false });
+  if (last.value === value) return last.changed;
+  const changed = last.value != null;
+  setLast({ value, changed });
+  return changed;
 }
 
 /** How long something takes to leave: `--quick` in tokens.css. */

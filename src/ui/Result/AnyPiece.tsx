@@ -1,6 +1,7 @@
 import type { OutfitIds } from '../../engine/resolve.ts';
 import type { SlotRead } from '../../engine/rules.ts';
 import { garmentsFor, inColour, SLOT_NAME, withPiece } from '../../state/suggestion.ts';
+import { useChanged } from '../motion.ts';
 import { Chip } from '../parts/Chip/Chip.tsx';
 import { ColourGroups } from '../parts/ColourGroups/ColourGroups.tsx';
 import { Tell } from '../parts/Tell/Tell.tsx';
@@ -22,6 +23,7 @@ export function AnyPiece({ slot, outfit, onPutOn, onBack }: AnyPieceProps) {
   const garments = garmentsFor(slot);
   const now = outfit[slot] ?? null;
   const garment = garments.find((g) => g.id === now?.[0]);
+  const changed = useChanged(garment?.id);
   const groups = garment
     ? [
         { name: 'Usual', ids: garment.colors },
@@ -55,12 +57,16 @@ export function AnyPiece({ slot, outfit, onPutOn, onBack }: AnyPieceProps) {
         ) : null}
       </div>
       {garment?.tell ? (
-        <div key={garment.id} data-enter>
+        <div key={garment.id} data-enter={changed ? '' : undefined}>
           <Tell name={garment.name} term={garment.term} tell={garment.tell} />
         </div>
       ) : null}
       {garment ? (
-        <div key={`${garment.id}.colours`} className={styles.colours} data-enter="fade">
+        <div
+          key={`${garment.id}.colours`}
+          className={styles.colours}
+          data-enter={changed ? 'fade' : undefined}
+        >
           <ColourGroups
             groups={groups}
             value={now?.[1] ?? null}

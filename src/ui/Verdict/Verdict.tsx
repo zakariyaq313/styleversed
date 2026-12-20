@@ -162,51 +162,49 @@ export function Verdict({
             {rows.map((row) => {
               const yours = isMine(given, row.slot, ids);
               return (
-                <PieceListItem key={row.slot}>
-                  <div data-move="part">
-                    <PieceRow
-                      slot={row.color && yours ? `${row.label} · yours` : row.label}
-                      piece={{ name: row.name, color: row.color && cssColor(row.color) }}
-                    />
-                    {row.notes.length > 0 ? (
-                      <div className={styles.flag}>
-                        {row.notes.map((note) => (
-                          <p key={note} className={styles.note}>
-                            <Icon name="warning" size={16} weight={2.6} />
-                            {note}
-                          </p>
-                        ))}
-                        <div className={styles.ways}>
-                          {row.offers.map(({ fix, label, color }) => (
-                            <Button
-                              key={label}
-                              onClick={() => {
-                                putOn(fix);
-                              }}
-                            >
-                              {color ? (
-                                <span
-                                  className={styles.dot}
-                                  style={{ background: cssColor(color) }}
-                                />
-                              ) : null}
-                              {label}
-                            </Button>
-                          ))}
+                <PieceListItem key={row.slot} move="part">
+                  <PieceRow
+                    slot={row.color && yours ? `${row.label} · yours` : row.label}
+                    piece={{ name: row.name, color: row.color && cssColor(row.color) }}
+                  />
+                  {row.notes.length > 0 ? (
+                    <div className={styles.flag}>
+                      {row.notes.map((note) => (
+                        <p key={note} className={styles.note}>
+                          <Icon name="warning" size={16} weight={2.6} />
+                          {note}
+                        </p>
+                      ))}
+                      <div className={styles.ways}>
+                        {row.offers.map(({ fix, label, color }) => (
                           <Button
-                            variant="quiet"
+                            key={label}
                             onClick={() => {
-                              onPiece(row.slot);
+                              putOn(fix);
                             }}
                           >
-                            {row.slot === 'footwear' || now[row.slot]?.garment.name.endsWith('s')
-                              ? 'Change them'
-                              : 'Change it'}
+                            {color ? (
+                              <span
+                                className={styles.dot}
+                                style={{ background: cssColor(color) }}
+                              />
+                            ) : null}
+                            {label}
                           </Button>
-                        </div>
+                        ))}
+                        <Button
+                          variant="quiet"
+                          onClick={() => {
+                            onPiece(row.slot);
+                          }}
+                        >
+                          {row.slot === 'footwear' || now[row.slot]?.garment.name.endsWith('s')
+                            ? 'Change them'
+                            : 'Change it'}
+                        </Button>
                       </div>
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : null}
                 </PieceListItem>
               );
             })}

@@ -2,8 +2,9 @@
  * Motion (D68). Three kinds, all off under prefers-reduced-motion:
  *
  * 1. Movements: a screen, a panel or a row opening and closing, and light to dark. `move()` in
- *    ui/motion.ts starts them and sets data-moving on <html>; the rules below say which parts of the
- *    page glide on their own. Everything else fades.
+ *    ui/motion.ts starts them and sets data-moving on <html>, and data-way for the direction: in
+ *    from the right, out from the left, open downwards, close upwards. The rules below say which
+ *    parts of the page move on their own. Everything else fades.
  * 2. Arrivals and departures: data-enter and data-leave on an element.
  * 3. States (hover, chosen, pressed) are plain transitions in each component's own file.
  */
@@ -23,6 +24,12 @@
 :root[data-moving='panel'] :is([data-moves] > *, [data-move='part']) {
   view-transition-name: match-element;
   view-transition-class: part;
+}
+
+/* The row that opens or closes. */
+:root[data-moving='panel'] [data-move='fold'] {
+  view-transition-name: match-element;
+  view-transition-class: part fold;
 }
 
 /* Words that are replaced, not moved. */
@@ -72,13 +79,11 @@
   background: var(--surface-raised);
 }
 
-/* Where the contents are replaced, the old go before the new come, so the two never overlap. */
-::view-transition-old(card),
+/* Where words are replaced, the old go before the new come, so the two never overlap. */
 ::view-transition-old(*.swap) {
   animation: motion-leave 0.1s linear both;
 }
 
-::view-transition-new(card),
 ::view-transition-new(*.swap) {
   animation: motion-fade 0.2s linear 0.08s both;
 }
@@ -89,17 +94,104 @@
   inset-block: auto 0;
 }
 
+/* In and out: the card's old contents push over and the new follow them in, side by side. */
+:root[data-moving='panel']:is([data-way='in'], [data-way='out'])::view-transition-group(*),
+:root[data-moving='panel']:is([data-way='in'], [data-way='out'])::view-transition-old(card),
+:root[data-moving='panel']:is([data-way='in'], [data-way='out'])::view-transition-new(card) {
+  animation-duration: var(--slide);
+}
+
+:root[data-moving='panel'][data-way='in']::view-transition-old(card) {
+  animation-name: motion-to-left;
+}
+
+:root[data-moving='panel'][data-way='in']::view-transition-new(card) {
+  animation-name: motion-from-right;
+}
+
+:root[data-moving='panel'][data-way='out']::view-transition-old(card) {
+  animation-name: motion-to-right;
+}
+
+:root[data-moving='panel'][data-way='out']::view-transition-new(card) {
+  animation-name: motion-from-left;
+}
+
+/* Open and close: the row uncovers its contents as it grows and covers them as it shrinks. The text
+ * on its first line changes at the start of an opening and at the end of a closing. */
+:root:is([data-way='open'], [data-way='close'])::view-transition-old(*.part),
+:root:is([data-way='open'], [data-way='close'])::view-transition-new(*.part) {
+  animation-duration: 0.12s;
+}
+
+:root[data-way='close']::view-transition-old(*.fold),
+:root[data-way='close']::view-transition-new(*.fold) {
+  animation-delay: calc(var(--smooth) - 0.12s);
+  animation-fill-mode: both;
+}
+
 /* One screen leaves before the next arrives, so their words never overlap. */
 ::view-transition-group(screen) {
   animation: none;
 }
 
+/* The questions follow one another from the right, and going back comes from the left. */
 ::view-transition-old(screen) {
-  animation: motion-leave var(--quick) ease-in both;
+  --shift: -40px;
+
+  animation: motion-off 0.1s ease-out both;
 }
 
 ::view-transition-new(screen) {
-  animation: motion-rise var(--smooth) var(--ease) 0.1s both;
+  --shift: 40px;
+
+  animation: motion-on var(--smooth) var(--ease) 0.1s both;
+}
+
+:root[data-way='out']::view-transition-old(screen) {
+  --shift: 40px;
+}
+
+:root[data-way='out']::view-transition-new(screen) {
+  --shift: -40px;
+}
+
+@keyframes motion-to-left {
+  to {
+    translate: -100% 0;
+  }
+}
+
+@keyframes motion-to-right {
+  to {
+    translate: 100% 0;
+  }
+}
+
+@keyframes motion-from-left {
+  from {
+    translate: -100% 0;
+  }
+}
+
+@keyframes motion-from-right {
+  from {
+    translate: 100% 0;
+  }
+}
+
+@keyframes motion-off {
+  to {
+    opacity: 0;
+    translate: var(--shift) 0;
+  }
+}
+
+@keyframes motion-on {
+  from {
+    opacity: 0;
+    translate: var(--shift) 0;
+  }
 }
 
 @keyframes motion-rise {

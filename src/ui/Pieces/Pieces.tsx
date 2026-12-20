@@ -13,6 +13,7 @@ import {
 } from '../../state/pieces.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { Button } from '../parts/Button/Button.tsx';
+import { ChangingText } from '../parts/ChangingText/ChangingText.tsx';
 import { LinkButton } from '../parts/LinkButton/LinkButton.tsx';
 import { PieceList, PieceListItem, PieceRow } from '../parts/PieceRow/PieceRow.tsx';
 import { RoundButton } from '../parts/RoundButton/RoundButton.tsx';
@@ -61,6 +62,8 @@ export function Pieces({
   onCheck,
 }: PiecesProps) {
   const [open, setOpen] = useState<SlotRead | null>(start);
+  /** The row that last opened or closed: the one that unfolds. */
+  const [folding, setFolding] = useState<SlotRead | null>(start);
   const check = tool === 'check';
   const card = useRef<HTMLDivElement>(null);
   const outfit = standIn(pieces);
@@ -76,9 +79,13 @@ export function Pieces({
       () => {
         also?.();
         setOpen(next ? slot : null);
+        setFolding(slot);
       },
-      () => {
-        card.current?.querySelector<HTMLElement>(`[data-slot='${slot}'] button`)?.focus();
+      {
+        way: next ? 'open' : 'close',
+        then: () => {
+          card.current?.querySelector<HTMLElement>(`[data-slot='${slot}'] button`)?.focus();
+        },
       },
     );
   };
@@ -102,8 +109,8 @@ export function Pieces({
         >
           <PieceList label="Your pieces">
             {mineRows(pieces).map(({ slot, label, piece }) => (
-              <PieceListItem key={slot}>
-                <div data-slot={slot} data-move="part">
+              <PieceListItem key={slot} move={slot === folding ? 'fold' : 'part'}>
+                <div data-slot={slot}>
                   {open === slot ? (
                     <div className={styles.open}>
                       <div className={styles.head}>
@@ -127,9 +134,10 @@ export function Pieces({
                           )}
                           <span className={styles.text}>
                             <span className={styles.sub}>{piece ? named(label) : label}</span>
-                            <span key={piece?.name} className={styles.main} data-enter="text">
-                              {piece ? piece.name : 'Which one is yours?'}
-                            </span>
+                            <ChangingText
+                              className={styles.main}
+                              text={piece ? piece.name : 'Which one is yours?'}
+                            />
                           </span>
                         </button>
                         {piece ? (
@@ -158,9 +166,13 @@ export function Pieces({
                           // The first garment brings its colours, and the row grows to hold them.
                           if (piece) onPiece(slot, next);
                           else {
-                            move('panel', () => {
-                              onPiece(slot, next);
-                            });
+                            move(
+                              'panel',
+                              () => {
+                                onPiece(slot, next);
+                              },
+                              { way: 'open' },
+                            );
                           }
                         }}
                       />

@@ -6,9 +6,15 @@ import {
   writeFlow,
   type Flow,
   type FlowAction,
+  type Screen,
 } from '../state/flow.ts';
 import { dropWaitingAddress, openEntry, writeAddress } from './address.ts';
-import { move } from './motion.ts';
+import { move, type Way } from './motion.ts';
+
+/** The screens from first to last, which is what makes a change of screen a step on or back. */
+const ORDER: readonly Screen[] = ['landing', 'pieces', 'where', 'how', 'result'];
+const wayTo = (from: Screen, to: Screen): Way =>
+  ORDER.indexOf(to) > ORDER.indexOf(from) ? 'in' : 'out';
 
 const addressOf = (flow: Flow) => window.location.pathname + writeFlow(flow);
 
@@ -32,11 +38,19 @@ export function useFlow(): [Flow, (action: FlowAction) => void] {
       if (next.screen === 'landing' || flow.screen === 'landing') answeredAt.current = at;
       else answeredAt.current = Math.max(at, answeredAt.current);
       // On a swipe back the browser has already shown the way.
-      if (next.screen === flow.screen || event.hasUAVisualTransition) setFlow(next);
-      else {
-        move('screen', () => {
-          setFlow(next);
-        });
+      if (next.screen === flow.screen || event.hasUAVisualTransition) {
+        leaving.current = false;
+        setFlow(next);
+      } else {
+        leaving.current = true;
+        move(
+          'screen',
+          () => {
+            leaving.current = false;
+            setFlow(next);
+          },
+          { way: wayTo(flow.screen, next.screen) },
+        );
       }
       // The entry takes the latest answers, so a reload keeps them too.
       if (next.screen !== 'landing') {
@@ -57,16 +71,21 @@ export function useFlow(): [Flow, (action: FlowAction) => void] {
       // The pieces can also have been opened from a result ("Build an outfit around these").
       const fromResult = flow.screen === 'pieces' && from === 'result';
       if (action.type === 'back' && (from === next.screen || fromResult)) {
+        leaving.current = true;
         window.history.back();
         return;
       }
       if (next.screen === flow.screen) setFlow(next);
       else {
         leaving.current = true;
-        move('screen', () => {
-          leaving.current = false;
-          setFlow(next);
-        });
+        move(
+          'screen',
+          () => {
+            leaving.current = false;
+            setFlow(next);
+          },
+          { way: wayTo(flow.screen, next.screen) },
+        );
       }
       answeredAt.current = Date.now();
       writeAddress(addressOf(next), {
