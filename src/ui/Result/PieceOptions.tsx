@@ -76,9 +76,13 @@ export function PieceOptions({
 
   return (
     <Panel title={label} back="Back to the pieces" onBack={onBack}>
-      <ul className={styles.options} aria-label={`Options for the ${label.toLowerCase()}`}>
+      <ul
+        className={styles.options}
+        data-loading={(!list && !failed) || undefined}
+        aria-label={`Options for the ${label.toLowerCase()}`}
+      >
         {shown.map((option) => (
-          <li key={option.key}>
+          <li key={option.key} data-enter>
             <button
               type="button"
               className={styles.option}
@@ -94,7 +98,7 @@ export function PieceOptions({
               )}
               <span className={styles.name}>{option.name}</span>
               {option.on ? (
-                <span className={styles.on}>
+                <span className={styles.on} data-enter="fade">
                   <Icon name="check" size={14} weight={2.8} />
                   In this outfit
                 </span>

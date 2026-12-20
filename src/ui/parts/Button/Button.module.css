@@ -12,7 +12,8 @@
   font: var(--type-interface);
   white-space: nowrap;
   transition:
-    background-color 0.15s,
+    background-color var(--quick),
+    opacity var(--quick),
     transform 0.1s;
 }
 

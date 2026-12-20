@@ -16,6 +16,9 @@
   height: 30px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 16%);
+  transition:
+    background-color var(--smooth),
+    box-shadow var(--quick);
 }
 
 /* The rings sit outside the swatch: the page colour, then grey on hover or ink when chosen. */

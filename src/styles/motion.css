@@ -1,0 +1,162 @@
+/*
+ * Motion (D68). Three kinds, all off under prefers-reduced-motion:
+ *
+ * 1. Movements: a screen, a panel or a row opening and closing, and light to dark. `move()` in
+ *    ui/motion.ts starts them and sets data-moving on <html>; the rules below say which parts of the
+ *    page glide on their own. Everything else fades.
+ * 2. Arrivals and departures: data-enter and data-leave on an element.
+ * 3. States (hover, chosen, pressed) are plain transitions in each component's own file.
+ */
+
+/* Only while something moves, so nothing is lifted out of the page the rest of the time. */
+
+/* The figure's panel glides from one screen to the next. */
+:root:is([data-moving='screen'], [data-moving='panel']) [data-move='stage'] {
+  view-transition-name: stage;
+}
+
+:root[data-moving='screen'] main {
+  view-transition-name: screen;
+}
+
+/* In a screen whose parts open and close, each block finds its own way to its new place. */
+:root[data-moving='panel'] :is([data-moves] > *, [data-move='part']) {
+  view-transition-name: match-element;
+  view-transition-class: part;
+}
+
+/* Words that are replaced, not moved. */
+:root[data-moving='panel'] [data-move='swap'] {
+  view-transition-name: match-element;
+  view-transition-class: part swap;
+}
+
+:root[data-moving='panel'] [data-move='card'] {
+  view-transition-name: card;
+  view-transition-class: part card;
+}
+
+:root[data-moving='panel'] [data-move='talk'] {
+  view-transition-name: talk;
+  view-transition-class: part;
+}
+
+:root[data-moving='panel'] [data-move='toast'] {
+  view-transition-name: toast;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--smooth);
+  animation-timing-function: var(--ease);
+}
+
+/* A part that grows or shrinks shows as much of itself as there is room for. */
+::view-transition-group(*.part) {
+  overflow: clip;
+}
+
+::view-transition-group(*.swap) {
+  overflow: visible;
+}
+
+/* At its own size: the browser would otherwise stretch the old words to the new ones' width. */
+::view-transition-old(*.part),
+::view-transition-new(*.part) {
+  inline-size: auto;
+}
+
+::view-transition-group(*.card) {
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+/* Where the contents are replaced, the old go before the new come, so the two never overlap. */
+::view-transition-old(card),
+::view-transition-old(*.swap) {
+  animation: motion-leave 0.1s linear both;
+}
+
+::view-transition-new(card),
+::view-transition-new(*.swap) {
+  animation: motion-fade 0.2s linear 0.08s both;
+}
+
+/* The words above a card sit at the foot of their space, so they're held by the foot. */
+::view-transition-old(talk),
+::view-transition-new(talk) {
+  inset-block: auto 0;
+}
+
+/* One screen leaves before the next arrives, so their words never overlap. */
+::view-transition-group(screen) {
+  animation: none;
+}
+
+::view-transition-old(screen) {
+  animation: motion-leave var(--quick) ease-in both;
+}
+
+::view-transition-new(screen) {
+  animation: motion-rise var(--smooth) var(--ease) 0.1s both;
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+/* A stamp comes down onto the page. */
+@keyframes motion-stamp {
+  from {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+
+@keyframes motion-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+[data-enter] {
+  animation: motion-rise var(--smooth) var(--ease) backwards;
+}
+
+/* Text that changes in place: give it a key, and the new words rise in. */
+[data-enter='text'] {
+  display: block;
+}
+
+[data-enter='fade'] {
+  animation-name: motion-fade;
+}
+
+[data-enter='pop'] {
+  animation-name: motion-pop;
+}
+
+[data-enter='stamp'] {
+  animation-name: motion-stamp;
+}
+
+[data-enter][data-leave] {
+  animation: motion-leave var(--quick) ease-in forwards;
+}

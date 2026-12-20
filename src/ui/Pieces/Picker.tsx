@@ -59,7 +59,9 @@ export function Picker({ slot, piece, onPick }: PickerProps) {
       {garment ? (
         <>
           {garment.tell ? (
-            <Tell name={garment.name} term={garment.term} tell={garment.tell} />
+            <div key={garment.id} data-enter>
+              <Tell name={garment.name} term={garment.term} tell={garment.tell} />
+            </div>
           ) : null}
           <div className={styles.search}>
             <SearchField
@@ -78,7 +80,7 @@ export function Picker({ slot, piece, onPick }: PickerProps) {
             </p>
           </div>
           <div className={styles.frame}>
-            <div ref={list} className={styles.list}>
+            <div key={garment.id} ref={list} className={styles.list} data-enter="fade">
               <ColourGroups
                 names="above"
                 groups={groups}

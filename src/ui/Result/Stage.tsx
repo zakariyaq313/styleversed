@@ -3,6 +3,7 @@ import { Icon } from '../icons/Icon.tsx';
 import { OutfitView } from '../OutfitView/OutfitView.tsx';
 import { RoundButton } from '../parts/RoundButton/RoundButton.tsx';
 import { Stamp } from '../parts/Stamp/Stamp.tsx';
+import { useLinger } from '../motion.ts';
 import { useBoxHeight } from '../useBoxHeight.ts';
 import styles from './Stage.module.css';
 
@@ -34,8 +35,15 @@ export function Stage({
   onFlip,
 }: StageProps) {
   const [room, height] = useBoxHeight<HTMLDivElement>();
+  const stamped = useLinger(pending ? null : stamp);
+  const waiting = useLinger(pending);
   return (
-    <section className={styles.stage} data-on-stage aria-label="The outfit on the figure">
+    <section
+      className={styles.stage}
+      data-on-stage
+      data-move="stage"
+      aria-label="The outfit on the figure"
+    >
       <div ref={room} className={styles.room} data-dimmed={pending ? true : undefined}>
         {outfit && height > 0 ? (
           <OutfitView
@@ -46,15 +54,20 @@ export function Stage({
           />
         ) : null}
       </div>
-      {stamp && !pending ? (
-        <span className={styles.stamp}>
-          <Stamp size="small">{stamp}</Stamp>
+      {stamped.shown ? (
+        <span className={styles.stamp} data-enter="stamp" data-leave={stamped.leaving || undefined}>
+          <Stamp size="small">{stamped.shown}</Stamp>
         </span>
       ) : null}
-      {pending ? (
-        <span role="status" className={styles.pending}>
+      {waiting.shown ? (
+        <span
+          role="status"
+          className={styles.pending}
+          data-enter="fade"
+          data-leave={waiting.leaving || undefined}
+        >
           <Icon name="turning" size={18} weight={2.6} className={styles.turning} />
-          {pending}
+          {waiting.shown}
         </span>
       ) : null}
       {onFlip && count > 1 ? (

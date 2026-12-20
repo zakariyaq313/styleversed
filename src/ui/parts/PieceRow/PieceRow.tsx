@@ -49,7 +49,9 @@ export function PieceRow({ slot, piece, empty = 'We’ll pick this', onOpen }: P
       )}
       <span className={styles.text}>
         <span className={styles.sub}>{slot}</span>
-        <span className={styles.main}>{piece.name}</span>
+        <span key={piece.name} className={styles.main} data-enter="text">
+          {piece.name}
+        </span>
       </span>
     </>
   );

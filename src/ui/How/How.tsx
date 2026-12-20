@@ -112,7 +112,7 @@ export function How({
         <h2 className={styles.event}>{EVENT_BY_ID.get(event)?.name}</h2>
         <ul className={styles.list}>
           {said.map((line) => (
-            <li key={line} className={styles.said}>
+            <li key={line} className={styles.said} data-enter>
               <span className={styles.tick}>
                 <Icon name="check" size={14} weight={2.8} />
               </span>

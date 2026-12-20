@@ -19,6 +19,7 @@ import { RoundButton } from '../parts/RoundButton/RoundButton.tsx';
 import { Steps } from '../parts/Steps/Steps.tsx';
 import { Stage } from '../Result/Stage.tsx';
 import type { ColorMode } from '../useColorMode.ts';
+import { move } from '../motion.ts';
 import { useOutfitTheme } from '../useOutfitTheme.ts';
 import { Picker } from './Picker.tsx';
 import styles from './Pieces.module.css';
@@ -69,17 +70,23 @@ export function Pieces({
   const named = (label: string) => (check ? label : `${label} · yours`);
 
   /** The button that opened or closed a row is gone, so focus goes to what took its place. */
-  const show = (slot: SlotRead, next: boolean) => {
-    setOpen(next ? slot : null);
-    requestAnimationFrame(() => {
-      card.current?.querySelector<HTMLElement>(`[data-slot='${slot}'] button`)?.focus();
-    });
+  const show = (slot: SlotRead, next: boolean, also?: () => void) => {
+    move(
+      'panel',
+      () => {
+        also?.();
+        setOpen(next ? slot : null);
+      },
+      () => {
+        card.current?.querySelector<HTMLElement>(`[data-slot='${slot}'] button`)?.focus();
+      },
+    );
   };
 
   return (
     <main className={styles.pieces}>
       <Stage outfit={outfit} label={mineLabel(pieces, tool)} />
-      <section className={styles.words}>
+      <section className={styles.words} data-moves>
         <Steps steps={steps} current={0} />
         <div className={styles.heading}>
           <RoundButton label="Back" direction="previous" tone="quiet" onClick={onBack} />
@@ -87,11 +94,16 @@ export function Pieces({
             {check ? 'What are you wearing?' : 'What have you got?'}
           </h1>
         </div>
-        <div ref={card} className={styles.card} data-open={open ? true : undefined}>
+        <div
+          ref={card}
+          data-move="card"
+          className={styles.card}
+          data-open={open ? true : undefined}
+        >
           <PieceList label="Your pieces">
             {mineRows(pieces).map(({ slot, label, piece }) => (
               <PieceListItem key={slot}>
-                <div data-slot={slot}>
+                <div data-slot={slot} data-move="part">
                   {open === slot ? (
                     <div className={styles.open}>
                       <div className={styles.head}>
@@ -115,7 +127,7 @@ export function Pieces({
                           )}
                           <span className={styles.text}>
                             <span className={styles.sub}>{piece ? named(label) : label}</span>
-                            <span className={styles.main}>
+                            <span key={piece?.name} className={styles.main} data-enter="text">
                               {piece ? piece.name : 'Which one is yours?'}
                             </span>
                           </span>
@@ -123,8 +135,9 @@ export function Pieces({
                         {piece ? (
                           <LinkButton
                             onClick={() => {
-                              onPiece(slot, null);
-                              show(slot, false);
+                              show(slot, false, () => {
+                                onPiece(slot, null);
+                              });
                             }}
                           >
                             Remove
@@ -142,7 +155,13 @@ export function Pieces({
                         slot={slot}
                         piece={piece?.ids ?? null}
                         onPick={(next) => {
-                          onPiece(slot, next);
+                          // The first garment brings its colours, and the row grows to hold them.
+                          if (piece) onPiece(slot, next);
+                          else {
+                            move('panel', () => {
+                              onPiece(slot, next);
+                            });
+                          }
                         }}
                       />
                     </div>

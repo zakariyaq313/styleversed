@@ -70,6 +70,7 @@
   height: 40px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 15%);
+  transition: background-color var(--smooth);
 }
 
 .add {

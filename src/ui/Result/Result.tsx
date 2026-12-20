@@ -26,7 +26,9 @@ import { Icon } from '../icons/Icon.tsx';
 import { Button } from '../parts/Button/Button.tsx';
 import { LinkButton } from '../parts/LinkButton/LinkButton.tsx';
 import { PieceList, PieceListItem, PieceRow } from '../parts/PieceRow/PieceRow.tsx';
+import { Reveal } from '../parts/Reveal/Reveal.tsx';
 import { Summary } from '../parts/Summary/Summary.tsx';
+import { move } from '../motion.ts';
 import type { ColorMode } from '../useColorMode.ts';
 import { useOutfitTheme } from '../useOutfitTheme.ts';
 import type { Ranking, Results } from '../useRanking.ts';
@@ -250,11 +252,16 @@ function Suggested({
   /** Focus follows what opened or closed, since the control that did it is gone. */
   const show = (next: { slot: SlotRead; any: boolean } | null) => {
     const from = open?.slot ?? next?.slot;
-    setOpen(next);
-    requestAnimationFrame(() => {
-      const target = next ? '[data-panel-title]' : `[data-slot='${String(from)}'] button`;
-      words.current?.querySelector<HTMLElement>(target)?.focus();
-    });
+    move(
+      'panel',
+      () => {
+        setOpen(next);
+      },
+      () => {
+        const target = next ? '[data-panel-title]' : `[data-slot='${String(from)}'] button`;
+        words.current?.querySelector<HTMLElement>(target)?.focus();
+      },
+    );
   };
   const place = `Outfit ${String(at + 1)} of ${String(picks.length)}.`;
   const reason = reasonParts(worn, ctx.event ?? null);
@@ -269,21 +276,28 @@ function Suggested({
         count={picks.length}
         onFlip={flip}
       />
-      <section ref={words} className={styles.words} data-open={opened ? true : undefined}>
+      <section
+        ref={words}
+        className={styles.words}
+        data-open={opened ? true : undefined}
+        data-moves
+      >
         <div role="status" className="visually-hidden">
           {news ? spoken(worn, issues, place) : ''}
         </div>
-        <div className={styles.talk}>
+        <div className={styles.talk} data-move="talk">
           <Summary text={summaryText(flow)} onChange={onChange} />
           {failed ? <WearFailed onRetry={onRetry} /> : null}
           {issues.length > 0 ? (
             <>
               <h1 ref={heading} tabIndex={-1} className={styles.name}>
-                {objectionTitle(issues)}
+                <span key={objectionTitle(issues)} data-enter="text">
+                  {objectionTitle(issues)}
+                </span>
               </h1>
               <ul className={styles.issues}>
                 {issues.map((issue) => (
-                  <li key={issue.ruleId}>
+                  <li key={issue.ruleId} data-enter>
                     <Icon name="issue" size={18} weight={2.6} />
                     {issue.note}
                   </li>
@@ -293,68 +307,72 @@ function Suggested({
           ) : (
             <>
               <h1 ref={heading} tabIndex={-1} className={styles.name}>
-                {worn.strategy.name}
+                <span key={worn.strategy.name} data-enter="text">
+                  {worn.strategy.name}
+                </span>
               </h1>
-              <p className={styles.reason}>
+              <p key={`${reason.lead}${reason.rest}`} className={styles.reason} data-enter>
                 <b>{reason.lead}</b> {reason.rest}
               </p>
               <Why notes={worn.notes} onJudged={onJudged} />
             </>
           )}
         </div>
-        {open && opened ? (
-          open.any ? (
-            <AnyPiece
-              slot={open.slot}
-              outfit={ids}
-              onPutOn={putOn}
-              onBack={() => {
-                show({ slot: open.slot, any: false });
-              }}
-            />
+        <div data-move="card">
+          {open && opened ? (
+            open.any ? (
+              <AnyPiece
+                slot={open.slot}
+                outfit={ids}
+                onPutOn={putOn}
+                onBack={() => {
+                  show({ slot: open.slot, any: false });
+                }}
+              />
+            ) : (
+              <PieceOptions
+                // Another outfit or piece starts its own list.
+                key={`${String(at)}.${open.slot}`}
+                client={client}
+                listId={listId}
+                slot={open.slot}
+                label={opened.label}
+                outfit={ids}
+                onRetry={onRetry}
+                onPutOn={putOn}
+                onBack={() => {
+                  show(null);
+                }}
+                onAny={() => {
+                  show({ slot: open.slot, any: true });
+                }}
+                {...(onBuild && opened.color
+                  ? {
+                      onBuild: () => {
+                        onBuild(open.slot, ids);
+                      },
+                    }
+                  : {})}
+              />
+            )
           ) : (
-            <PieceOptions
-              // Another outfit or piece starts its own list.
-              key={`${String(at)}.${open.slot}`}
-              client={client}
-              listId={listId}
-              slot={open.slot}
-              label={opened.label}
-              outfit={ids}
-              onRetry={onRetry}
-              onPutOn={putOn}
-              onBack={() => {
-                show(null);
-              }}
-              onAny={() => {
-                show({ slot: open.slot, any: true });
-              }}
-              {...(onBuild && opened.color
-                ? {
-                    onBuild: () => {
-                      onBuild(open.slot, ids);
-                    },
-                  }
-                : {})}
-            />
-          )
-        ) : (
-          <PieceList label="The outfit">
-            {rows.map((row) => (
-              <PieceListItem key={row.slot}>
-                <div data-slot={row.slot}>
-                  <PieceRow
-                    slot={isMine(flow.pieces, row.slot, ids) ? `${row.label} · yours` : row.label}
-                    piece={{ name: row.name, color: row.color && cssColor(row.color) }}
-                    onOpen={() => {
-                      show({ slot: row.slot, any: false });
-                    }}
-                  />
-                </div>
-              </PieceListItem>
-            ))}
-          </PieceList>
-        )}
+            <PieceList label="The outfit">
+              {rows.map((row) => (
+                <PieceListItem key={row.slot}>
+                  <div data-slot={row.slot}>
+                    <PieceRow
+                      slot={isMine(flow.pieces, row.slot, ids) ? `${row.label} · yours` : row.label}
+                      piece={{ name: row.name, color: row.color && cssColor(row.color) }}
+                      onOpen={() => {
+                        show({ slot: row.slot, any: false });
+                      }}
+                    />
+                  </div>
+                </PieceListItem>
+              ))}
+            </PieceList>
+          )}
+        </div>
         {onSave || onShare ? (
           <div className={styles.actions}>
             {onSave ? (
@@ -412,14 +430,16 @@ function Why({
           <LinkButton onClick={onJudged}>Where these rules come from</LinkButton>
         ) : null}
       </div>
-      <ul id={id} className={styles.notes} hidden={!open}>
-        {notes.map((note) => (
-          <li key={note}>
-            <Icon name="check" size={14} weight={2.8} />
-            {note}
-          </li>
-        ))}
-      </ul>
+      <Reveal id={id} open={open}>
+        <ul className={styles.notes}>
+          {notes.map((note) => (
+            <li key={note}>
+              <Icon name="check" size={14} weight={2.8} />
+              {note}
+            </li>
+          ))}
+        </ul>
+      </Reveal>
     </div>
   );
 }

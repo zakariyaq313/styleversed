@@ -54,9 +54,13 @@ export function AnyPiece({ slot, outfit, onPutOn, onBack }: AnyPieceProps) {
           </Chip>
         ) : null}
       </div>
-      {garment?.tell ? <Tell name={garment.name} term={garment.term} tell={garment.tell} /> : null}
+      {garment?.tell ? (
+        <div key={garment.id} data-enter>
+          <Tell name={garment.name} term={garment.term} tell={garment.tell} />
+        </div>
+      ) : null}
       {garment ? (
-        <div className={styles.colours}>
+        <div key={`${garment.id}.colours`} className={styles.colours} data-enter="fade">
           <ColourGroups
             groups={groups}
             value={now?.[1] ?? null}

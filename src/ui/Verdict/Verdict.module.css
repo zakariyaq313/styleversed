@@ -46,10 +46,6 @@
   list-style: none;
 }
 
-.others[hidden] {
-  display: none;
-}
-
 .note,
 .reason {
   display: grid;
@@ -68,8 +64,8 @@
   margin-top: 2px;
 }
 
-.why + .others {
-  margin-top: 12px;
+.whyNotes {
+  padding-top: 12px;
 }
 
 /* Under the piece it's about, in line with its name. */
@@ -118,8 +114,12 @@
   text-decoration-thickness: 2px;
 }
 
+.why svg {
+  transition: rotate var(--smooth) var(--ease);
+}
+
 .why[aria-expanded='true'] svg {
-  transform: rotate(180deg);
+  rotate: 180deg;
 }
 
 /* Canvas ST2. */

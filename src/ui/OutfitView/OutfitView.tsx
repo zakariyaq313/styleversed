@@ -5,6 +5,7 @@ import { FIGURE_H, FIGURE_W } from '../../figure/assets.ts';
 import { figureKey, type FigureAsk } from '../../figure/service.ts';
 import { figureClient } from '../figures.ts';
 import { useToken } from '../useToken.ts';
+import { crossfade } from './crossfade.ts';
 import {
   FIGURE_HEIGHT,
   FIGURE_WIDTH,
@@ -34,8 +35,8 @@ export interface OutfitViewProps {
 
 /**
  * The outfit as the photo figure (CLAUDE.md §8.3): garment photos recoloured to each piece's exact
- * colour, composed in the figure worker and painted here. The
- * page's colour shows around it, so a change of theme redraws nothing. Every outfit on screen renders through this
+ * colour, composed in the figure worker and painted here, fading from the outfit before. The page's colour
+ * shows around it, so a change of theme redraws nothing. Every outfit on screen renders through this
  * one component. Until the picture arrives the panel stays empty, at its final size, so nothing moves;
  * if the photos can't load, the colour-block figure stands in.
  */
@@ -54,6 +55,7 @@ export function OutfitView({
 
   useEffect(() => {
     let live = true;
+    let stop: (() => void) | undefined;
     // The last picture stays up until the next one paints; data-drawn says which is showing.
     canvas.current?.removeAttribute('data-drawn');
     const ask = JSON.parse(key) as FigureAsk;
@@ -61,20 +63,19 @@ export function OutfitView({
       .draw(ask)
       .then((bitmap) => {
         const el = canvas.current;
-        const context = el?.getContext('2d');
-        if (!live || !el || !context) return;
+        if (!live || !el) return;
         const scale = window.devicePixelRatio || 1;
-        el.width = Math.round(width * scale);
-        el.height = Math.round(height * scale);
-        context.imageSmoothingQuality = 'high';
-        context.drawImage(bitmap, 0, 0, el.width, el.height);
-        el.setAttribute('data-drawn', '');
+        const [w, h] = [Math.round(width * scale), Math.round(height * scale)];
+        stop = crossfade(el, bitmap, w, h, () => {
+          el.setAttribute('data-drawn', '');
+        });
       })
       .catch(() => {
         if (live) setFailed(key);
       });
     return () => {
       live = false;
+      stop?.();
     };
   }, [key, width, height]);
 

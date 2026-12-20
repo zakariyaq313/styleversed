@@ -190,6 +190,11 @@
   --lift-toast: 0 14px 40px rgb(0 0 0 / 25%);
   --lift-dialog: 0 30px 80px rgb(0 0 0 / 25%);
 
+  /* Motion (D68): states and departures are quick; arrivals and movements take their time. */
+  --quick: 0.15s;
+  --smooth: 0.28s;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
   --space-4: 4px;
   --space-8: 8px;
   --space-12: 12px;

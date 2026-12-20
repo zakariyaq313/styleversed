@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Verdict } from '../../engine/check.ts';
 import type { EngineClient } from '../../engine/client.ts';
 import type { OutfitIds } from '../../engine/resolve.ts';
 import type { EvalContext } from '../../engine/rules.ts';
 import type { Worn } from '../../engine/service.ts';
+import { move } from '../motion.ts';
 
 export interface Judged {
   /** Which outfit and answers it judges. */
@@ -29,6 +30,7 @@ export function useVerdict(
   const [judged, setJudged] = useState<Judged | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
+  const judgedOnce = useRef(false);
   const key = JSON.stringify([outfit, ctx]);
 
   useEffect(() => {
@@ -36,7 +38,14 @@ export function useVerdict(
     let live = true;
     Promise.all([client.check(ids, context), client.wear(ids, context)]).then(
       ([{ verdict }, { worn }]) => {
-        if (live) setJudged({ key, ids, verdict, worn });
+        if (!live) return;
+        const next = () => {
+          setJudged({ key, ids, verdict, worn });
+        };
+        // The first verdict arrives with the screen; a later one changes what's on it.
+        if (judgedOnce.current) move('panel', next);
+        else next();
+        judgedOnce.current = true;
       },
       () => {
         if (live) setFailed(key);

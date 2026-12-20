@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 
 export type ColorMode = 'light' | 'dark';
 
@@ -23,7 +23,8 @@ export function useColorMode(): { mode: ColorMode; toggle: () => void } {
   const [mode, setMode] = useState<ColorMode>(initialMode);
   const [chosen, setChosen] = useState(false);
 
-  useEffect(() => {
+  // With the render, so a fade between the modes pictures the new one.
+  useLayoutEffect(() => {
     document.documentElement.dataset['mode'] = mode;
   }, [mode]);
 

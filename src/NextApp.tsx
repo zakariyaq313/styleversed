@@ -7,6 +7,7 @@ import { dropStoppedEngine, engineClient } from './ui/engine.ts';
 import { How } from './ui/How/How.tsx';
 import { Landing } from './ui/Landing/Landing.tsx';
 import styles from './NextApp.module.css';
+import { move } from './ui/motion.ts';
 import { Pieces } from './ui/Pieces/Pieces.tsx';
 import { Result } from './ui/Result/Result.tsx';
 import { SiteHeader } from './ui/SiteHeader/SiteHeader.tsx';
@@ -80,7 +81,9 @@ export function NextApp() {
           act({ type: 'home' });
         }}
         mode={mode}
-        onToggleMode={toggle}
+        onToggleMode={() => {
+          move('mode', toggle);
+        }}
       />
       {screen === 'landing' ? (
         <Landing

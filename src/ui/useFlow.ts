@@ -8,6 +8,7 @@ import {
   type FlowAction,
 } from '../state/flow.ts';
 import { dropWaitingAddress, openEntry, writeAddress } from './address.ts';
+import { move } from './motion.ts';
 
 const addressOf = (flow: Flow) => window.location.pathname + writeFlow(flow);
 
@@ -19,16 +20,24 @@ export function useFlow(): [Flow, (action: FlowAction) => void] {
   const [flow, setFlow] = useState(() => readFlow(window.location.search));
   /** When the answers in `flow` were given. */
   const answeredAt = useRef(openEntry().at);
+  /** A screen is being replaced. A second press on the one leaving would skip the one arriving. */
+  const leaving = useRef(false);
 
   useEffect(() => {
-    const read = () => {
+    const read = (event: PopStateEvent) => {
       dropWaitingAddress();
       const { at } = openEntry();
       const next = goTo(flow, readFlow(window.location.search), at > answeredAt.current);
       // What was shown wins only over older answers; the landing and a newer entry bring their own.
       if (next.screen === 'landing' || flow.screen === 'landing') answeredAt.current = at;
       else answeredAt.current = Math.max(at, answeredAt.current);
-      setFlow(next);
+      // On a swipe back the browser has already shown the way.
+      if (next.screen === flow.screen || event.hasUAVisualTransition) setFlow(next);
+      else {
+        move('screen', () => {
+          setFlow(next);
+        });
+      }
       // The entry takes the latest answers, so a reload keeps them too.
       if (next.screen !== 'landing') {
         writeAddress(addressOf(next), { from: null, at: answeredAt.current });
@@ -42,6 +51,7 @@ export function useFlow(): [Flow, (action: FlowAction) => void] {
 
   const act = useCallback(
     (action: FlowAction) => {
+      if (leaving.current) return;
       const next = flowReducer(flow, action);
       const { from } = openEntry();
       // The pieces can also have been opened from a result ("Build an outfit around these").
@@ -50,7 +60,14 @@ export function useFlow(): [Flow, (action: FlowAction) => void] {
         window.history.back();
         return;
       }
-      setFlow(next);
+      if (next.screen === flow.screen) setFlow(next);
+      else {
+        leaving.current = true;
+        move('screen', () => {
+          leaving.current = false;
+          setFlow(next);
+        });
+      }
       answeredAt.current = Date.now();
       writeAddress(addressOf(next), {
         from: next.screen === flow.screen ? null : flow.screen,
