@@ -17,6 +17,7 @@ export default defineConfig({
   webServer: {
     command: `pnpm build && pnpm preview --port ${String(PORT)} --strictPort`,
     url: `http://localhost:${String(PORT)}/styleversed/`,
+    env: { NEXT: '1' }, // the redesign's entry too (vite.config.ts)
     reuseExistingServer: !isCI,
     timeout: 120_000,
   },

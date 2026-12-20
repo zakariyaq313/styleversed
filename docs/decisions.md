@@ -522,3 +522,5 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 - **In code and docs,** the mannequin is "the figure" and the ranking is "the engine" or "the app".
 - The approved boards carry the new wording. Rejected boards and earlier entries in this log keep the old, as history.
 - *Replaces:* the wording, not the layout, of D44, D47, D48 and D54.
+
+**2026-12-20 · D56 The light and dark switch sits in the header (owner).** The approved boards had none, though §2.9 asks for a toggle. It is a plain line icon after Saved on every screen: a moon in light, a sun in dark (canvas L4, DK1). The page follows the device's setting until it is used. Over a keyboard shortcut alone, which phones can't use and few people would find, and over no switch at all.

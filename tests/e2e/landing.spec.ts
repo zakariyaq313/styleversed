@@ -1,0 +1,144 @@
+/**
+ * The redesign's landing (canvas L4) at next.html, beside the current app until the cutover (D49).
+ */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+async function openLanding(page: Page) {
+  await page.goto('./next.html');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('canvas')).toHaveAttribute('data-drawn', '', { timeout: 15_000 });
+}
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('Nothing is drawn there.');
+  return box;
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the landing has no axe violations (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openLanding(page);
+    const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    expect(results.violations).toEqual([]);
+  });
+}
+
+test('it says what the app does and offers the three ways in', async ({ page }) => {
+  await openLanding(page);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Say where you’re going. We’ll pick the outfit.' }),
+  ).toBeVisible();
+  const main = page.getByRole('main');
+  await expect(main.getByRole('button')).toHaveText([
+    /^Suggest an outfit$/,
+    /^Complete my outfit/,
+    /^Check my outfit/,
+  ]);
+  await expect(page.getByRole('figure')).toContainText('For drinks with friends:');
+  await expect(
+    page.getByRole('img', { name: /soft blazer, olive; casual shirt, light blue/i }),
+  ).toBeVisible();
+});
+
+test('the switch in the header changes between light and dark, and the outfit’s theme follows', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await openLanding(page);
+  const root = page.locator('html');
+  const stage = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--stage'));
+  const light = await stage();
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await expect(root).toHaveAttribute('data-mode', 'dark');
+  expect(await stage()).not.toBe(light);
+  // Focus stays on the switch, which now offers the way back.
+  const back = page.getByRole('button', { name: 'Switch to light theme' });
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(root).toHaveAttribute('data-mode', 'light');
+  expect(await stage()).toBe(light);
+});
+
+test('the page takes its theme from the outfit on it', async ({ page }) => {
+  await openLanding(page);
+  // Nothing is tinted before an outfit: the first-load stage has no chroma (tokens.css).
+  const [, chroma, hue] = await page.evaluate(() =>
+    (
+      /oklch\((.*)\)/.exec(
+        getComputedStyle(document.documentElement).getPropertyValue('--stage'),
+      )?.[1] ?? ''
+    )
+      .split(' ')
+      .map(Number),
+  );
+  expect(chroma).toBeGreaterThan(0);
+  expect(hue).toBeGreaterThan(90);
+  expect(hue).toBeLessThan(150);
+});
+
+for (const [width, height] of [
+  [1440, 900],
+  [1280, 720],
+  [1024, 768],
+  [768, 1024],
+  [390, 844],
+  [360, 640],
+] as const) {
+  test(`at ${String(width)} × ${String(height)} nothing overflows or hides the outfit`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openLanding(page);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+    const figure = await page.locator('canvas').boundingBox();
+    const stage = await page.getByRole('figure').boundingBox();
+    const caption = await page.locator('figcaption').boundingBox();
+    if (!figure || !stage || !caption) throw new Error('The stage is missing.');
+    // The shoes stand clear of the caption, and the head is inside the stage.
+    expect(figure.y + figure.height).toBeLessThanOrEqual(caption.y);
+    expect(figure.y).toBeGreaterThanOrEqual(stage.y);
+    expect(figure.height).toBeGreaterThan(300);
+  });
+}
+
+test('at the design’s size it all fits without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openLanding(page);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(900);
+});
+
+test('on a large monitor the words stay near an outfit that grows with the window', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await openLanding(page);
+  const words = await boxOf(page.getByRole('heading', { level: 1 }));
+  const stage = await boxOf(page.getByRole('figure'));
+  const figure = await boxOf(page.locator('canvas'));
+  expect(stage.x - words.x).toBeLessThan(1100);
+  expect(figure.height).toBeGreaterThan(780);
+});
+
+for (const [width, height] of [
+  [1024, 768],
+  [390, 844],
+  [360, 640],
+] as const) {
+  test(`at ${String(width)} × ${String(height)} the stamp covers none of the outfit`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openLanding(page);
+    const stamp = await boxOf(page.getByText('Classic.'));
+    const figure = await boxOf(page.locator('canvas'));
+    expect(stamp.y + stamp.height).toBeLessThanOrEqual(figure.y);
+  });
+}

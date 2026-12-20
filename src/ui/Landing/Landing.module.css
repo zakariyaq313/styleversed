@@ -1,0 +1,170 @@
+/* Canvas L4. The stage fills the window's height, down to a floor where the page scrolls instead. */
+
+.landing {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 470px;
+  gap: 72px;
+  width: 100%;
+  max-width: 1600px;
+  min-height: 560px;
+  margin-inline: auto;
+  padding: 4px var(--space-48) 28px;
+  color: var(--ink);
+}
+
+.pitch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-bottom: 20px;
+}
+
+/* The landing's own size, above the scale's 56: this line is the product's whole explanation. */
+.promise {
+  max-width: 680px;
+  font: var(--type-d1);
+  font-size: clamp(42px, 4.75vw, 68px);
+  letter-spacing: var(--tracking-d1);
+}
+
+.how {
+  max-width: 560px;
+  margin-block: 26px;
+  color: var(--ink-muted);
+  font: var(--type-lead);
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  width: 100%;
+  max-width: 800px;
+  margin-top: 56px;
+}
+
+.tool {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: 18px 20px;
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+  transition: transform 0.15s;
+}
+
+.tool:hover {
+  transform: translateY(-2px);
+}
+
+.tool:hover .toolName {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.toolText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.toolName {
+  font: var(--type-body);
+  font-weight: 600;
+}
+
+.toolLine {
+  color: var(--ink-muted);
+  font: var(--type-small);
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+  margin: 0;
+  padding: 18px;
+  border-radius: var(--corner-stage);
+  background: var(--stage);
+}
+
+/* The figure stands on the caption. Its height is measured here, so it can't push the stage taller. */
+.room {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 0;
+  margin-top: var(--space-32);
+}
+
+.room > * {
+  position: absolute;
+  bottom: 0;
+}
+
+.stamp {
+  position: absolute;
+  top: 24px;
+  right: 22px;
+}
+
+.caption {
+  padding: 12px 16px;
+  border-radius: var(--corner-toast);
+  background: var(--surface-raised);
+  font: var(--type-small);
+}
+
+@media (max-width: 1199px) {
+  .landing {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: var(--space-48);
+  }
+
+  .tools {
+    grid-template-columns: 1fr;
+    margin-top: var(--space-32);
+  }
+
+  /* A narrow stage has no room beside the figure for the stamp, so it goes above. */
+  .room {
+    margin-top: 72px;
+  }
+}
+
+/* One column until phones and tablets get their own design: the words, then the outfit. */
+@media (max-width: 899px) {
+  .landing {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-32);
+    padding: var(--space-24) var(--space-48) var(--space-32);
+  }
+
+  .pitch {
+    padding-bottom: 0;
+  }
+
+  .stage {
+    height: 600px;
+  }
+}
+
+@media (max-width: 767px) {
+  .landing {
+    padding-inline: var(--space-20);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool:hover {
+    transform: none;
+  }
+}
