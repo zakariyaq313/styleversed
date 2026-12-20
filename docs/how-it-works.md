@@ -117,6 +117,14 @@ The How screen also asks for a look (Classic, Rugged, Minimal…) and a colour a
 
 Every rule carries its evidence tier: **consensus** (most sources agree), **one school** (a respected camp, not everyone) or **heuristic** (the app's own product choice). The check verdict shows this tier.
 
+### What the weather changes
+Any, Hot, Mild, Cold or Rainy (`data/weather.ts`, `engine/weather.ts`, D61). It asks about today, because a July day can be cold and wet.
+- **A table** marks every garment in each kind of weather: made for it (2 points), fine, or leaning out (−1 or −4). Only three garments are removed: shorts and linen trousers in the cold, an overcoat in the heat. If you wear one yourself it stays, and Check offers a swap.
+- **Colours follow the season.** A hot day stands for summer (pale pink, sage) and a cold one for winter (burgundy, forest, rust). Mild and Rainy stand for neither.
+- **The event wins here too.** An interview in the heat is still a navy suit. A wedding on a hot day moves to its daytime colours, unless you said it is in the evening.
+- **Classic pairs need clothes that suit the weather.** Without that rule, a navy blazer with grey trousers led the office on a hot day.
+- **It explains itself.** Unlike a mild event lean, each thing the weather counts against has a one-line reason. Suede in the rain is honestly contested, so its reason says the sources disagree.
+
 ### Why the numbers get big
 With one piece chosen (say a white shirt), the app considers every combination of the other three slots:
 
@@ -604,10 +612,17 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Worth knowing:* with Neutrals, many events show the same first outfit as before, because the safest outfits are already neutral. It changes the events that led with a colour: the party loses its green sweater and the family gathering its pink shirt.
 - *Worth knowing:* as with the wedding question, the answers reach the engine with the result screen.
 
+**Session 20 (20 Dec): the weather counts, and the engine work is done.**
+- *Built, test-first:* the report's weather table, colours by season, the family gathering's two palettes, and the overcoat for cold days.
+- *Found by looking at the picks:* on a hot day the office still led with a blazer, because a classic pair is worth more than the heat costs. Pairs now count only in clothes that suit the weather.
+- *Found by looking at the picks, too:* in the cold nearly every casual outfit had grey jeans, because the grey-trousers pair accepts them. That showed up with the rugged look as well.
+- *Changed from the research, on purpose (D61):* the report gave a mild day summer's colours. Here Mild stands for no season.
+- *Worth knowing:* all five How answers and the wedding's time are now in the engine. They reach the screen with the result.
+
 **Still to come:**
-- The rest of the per-event engine work (weather), then the other new screens, one at a time: the result, Complete, Check, then the rest. Their desktop designs are all approved.
+- The other new screens, one at a time: the result, Complete, Check, then the rest. Their desktop designs are all approved.
 - Phones, after the desktop build.
-- The engine's preferences, test-first: jacket and colours to avoid are done (13k), and so are the garment and colour leans per event (sessions 17 and 18), the look and the colour approach (session 19); weather is next.
+- The engine's preferences, test-first: jacket and colours to avoid are done (13k), and so are the garment and colour leans per event (sessions 17 and 18), the look and the colour approach (session 19), and the weather (session 20).
 - Your wardrobe: every outfit your clothes make, and where to wear each.
 - 14b: "Nothing fits", built to its design (N7, then N2b).
 - 15: theme transitions.
