@@ -6,7 +6,7 @@
  */
 import { COLOR_BY_ID, type ColorId } from '../data/colors';
 import type { GarmentDef, SlotId } from '../data/garments';
-import { EVENT_BY_ID, OCCASIONS } from '../data/occasions';
+import { EVENT_BY_ID, OCCASIONS, windowAt } from '../data/occasions';
 import { garmentPhrase, isPluralName, rangeText } from '../data/wording';
 import { FORMALITY_GAP_MAX } from './gates';
 import { pieceRange, rangeGap, type Range } from './metrics';
@@ -51,7 +51,8 @@ export function conflicts(pieces: readonly ChosenPiece[], eventId: string | null
   const event = eventId ? EVENT_BY_ID.get(eventId) : undefined;
   if (event) {
     const occasion = OCCASIONS[event.occasion];
-    const window = { min: occasion.window[0], max: occasion.window[1] };
+    const [min, max] = windowAt(event.occasion, event.id);
+    const window = { min, max };
     for (const p of ranged) {
       if (rangeGap(p.range, window) === 0) continue;
       const verb = isPluralName(p.garment) ? 'are' : 'is';

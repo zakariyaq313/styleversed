@@ -7,7 +7,7 @@
 import type { ColorId } from '../data/colors';
 import { VETOES } from '../data/garments';
 import { isPluralName } from '../data/wording';
-import { OCCASIONS } from '../data/occasions';
+import { OCCASIONS, windowAt } from '../data/occasions';
 import {
   CONTRAST_BALANCED,
   clothing,
@@ -183,12 +183,13 @@ export const GATES: readonly Rule[] = [
   pieceGate(
     { id: 'outside-event', school: 'heuristic', ref: 'R7, Occasion' },
     'garments',
-    (p, { occasion }) => {
-      const { window } = OCCASIONS[occasion];
+    (p, { occasion, event }) => {
+      const window = windowAt(occasion, event);
       return rangeGap(pieceRange(p), { min: window[0], max: window[1] }) > 0;
     },
-    (p, { occasion }) => {
-      const { window, name: occasionName } = OCCASIONS[occasion];
+    (p, { occasion, event }) => {
+      const window = windowAt(occasion, event);
+      const occasionName = OCCASIONS[occasion].name;
       const way = pieceRange(p).max < window[0] ? 'casual' : 'dressy';
       return `The ${name(p)} ${isPluralName(p.garment) ? 'are' : 'is'} too ${way} for ${occasionName.toLowerCase()}.`;
     },

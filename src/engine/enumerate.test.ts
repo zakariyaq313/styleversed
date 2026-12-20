@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GARMENTS, coveredSlots, suggestedColors } from '../data/garments.ts';
+import { colourLeanAt } from '../data/eventColours.ts';
 import { leanAt } from '../data/eventLeans.ts';
 import { EVENTS } from '../data/occasions.ts';
 import type { ColorId } from '../data/colors.ts';
@@ -35,7 +36,11 @@ function naiveCandidates(
       ? g.id === choice.garmentId
       : g.slot === slot && !(slot === 'bottom' && isSuit(g.id)) && leanAt(g.id, event) !== 'never',
   );
-  const pieces = garments.flatMap((g) => suggestedColors(g).map((c): PieceIds => [g.id, c]));
+  const pieces = garments.flatMap((g) =>
+    suggestedColors(g)
+      .filter((c) => colourLeanAt(g, c, event) !== 'never')
+      .map((c): PieceIds => [g.id, c]),
+  );
   const none = slot === 'layer' && !choice && leanAt('none', event) !== 'never';
   return none ? [null, ...pieces] : pieces;
 }
@@ -96,6 +101,30 @@ const REQUESTS: [string, RankRequest][] = [
     {
       chosen: { layer: pick('suit'), top: pick('dress-shirt', 'light-blue') },
       ctx: { occasion: 'business-formal', event: 'interview' },
+    },
+  ],
+  // The time of day turns a wedding's palette (D59), and its range reaches down to separates.
+  ...(['day', 'evening'] as const).flatMap((time): [string, RankRequest][] => {
+    const wedding = { occasion: 'business-formal', event: 'wedding', time } as const;
+    return [
+      [`any suit for a wedding, ${time}`, { chosen: { layer: pick('suit') }, ctx: wedding }],
+      [
+        `a blazer and loafers for a wedding, ${time}`,
+        {
+          chosen: {
+            layer: pick('unstructured-blazer', 'navy'),
+            footwear: pick('penny-loafer', 'tobacco'),
+          },
+          ctx: wedding,
+        },
+      ],
+    ];
+  }),
+  [
+    'a sweater and loafers for an evening party',
+    {
+      chosen: { top: pick('crew-knit'), footwear: pick('penny-loafer', 'espresso') },
+      ctx: { occasion: 'business-casual', event: 'party' },
     },
   ],
   [

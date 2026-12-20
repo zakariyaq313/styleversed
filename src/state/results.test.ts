@@ -494,6 +494,8 @@ function verdictFor(a: Answers) {
 const NEVER_REPORTED = [
   'canon',
   'event-lean',
+  'event-colour',
+  'event-accent',
   'restraint',
   'R11-oxblood-with-navy',
   'N4-dark-over-light',

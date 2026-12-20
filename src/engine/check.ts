@@ -6,7 +6,7 @@
 import type { ColorId } from '../data/colors';
 import { GARMENTS, coveredSlots, suggestedColors } from '../data/garments';
 import { OCCASIONS } from '../data/occasions';
-import { leanOf } from './events';
+import { colourLeanOf, leanOf } from './events';
 import { GATES } from './gates';
 import { contrastBand, pieceRange, type ContrastBand } from './metrics';
 import { resolve, type OutfitIds, type Piece, type PieceIds } from './resolve';
@@ -65,7 +65,10 @@ const OUTSIDE = GATES.find((g) => g.id === 'outside-event');
 const outside = (p: Piece, ctx: EvalContext): boolean =>
   !!OUTSIDE?.perPiece && OUTSIDE.perPiece.value(p, ctx) !== 0;
 
-/** The rule that says the piece is wrong for the event, if any: its formality, or the piece itself. */
+const R10 = 'R10-black-with-country';
+const WHITE_JACKET = 'event-white-jacket';
+
+/** The rule that says the garment is wrong for the event, if any: its formality, or the garment. */
 const wrongHere = (p: Piece, ctx: EvalContext): string | null => {
   if (outside(p, ctx)) return 'outside-event';
   return leanOf(p, ctx) === 'never' ? 'event-out-of-place' : null;
@@ -115,6 +118,24 @@ function eventFix(ids: OutfitIds, slot: SlotRead, p: Piece, before: Issue[], ctx
       return !!q && !wrongHere(q, ctx);
     };
     if (holds(outfit, before, ctx, fits)) return { slot, piece };
+  }
+  return null;
+}
+
+/** The same garment in the first of these colours it comes in that clears the rule. */
+function recolourFix(
+  ids: OutfitIds,
+  slot: SlotRead,
+  p: Piece,
+  colours: readonly ColorId[],
+  resolves: string,
+  before: readonly Issue[],
+  ctx: EvalContext,
+): Single | null {
+  for (const color of colours.filter((c) => suggestedColors(p.garment).includes(c))) {
+    const piece: PieceIds = [p.garment.id, color];
+    const clears = (after: Issue[]) => after.every((i) => i.ruleId !== resolves);
+    if (holds(withPiece(ids, slot, piece), before, ctx, clears)) return { slot, piece, resolves };
   }
   return null;
 }
@@ -174,21 +195,14 @@ export function checkOutfit(ids: OutfitIds, ctx: EvalContext): Verdict {
     if (fix) singles.push({ ...fix, resolves });
   }
 
-  if (issues.some((i) => i.ruleId === 'R10-black-with-country')) {
-    const shoe = o.footwear.garment;
-    for (const brown of BROWNS.filter((c) => suggestedColors(shoe).includes(c))) {
-      const piece: PieceIds = [shoe.id, brown];
-      const outfit = withPiece(ids, 'footwear', piece);
-      if (
-        holds(outfit, issues, ctx, (after) =>
-          after.every((i) => i.ruleId !== 'R10-black-with-country'),
-        )
-      ) {
-        singles.push({ slot: 'footwear', piece, resolves: 'R10-black-with-country' });
-        break;
-      }
-    }
+  const recolours: (Single | null)[] = [];
+  if (issues.some((i) => i.ruleId === R10))
+    recolours.push(recolourFix(ids, 'footwear', o.footwear, BROWNS, R10, issues, ctx));
+  if (o.layer && colourLeanOf(o.layer, ctx) === 'never') {
+    const usual = o.layer.garment.colors;
+    recolours.push(recolourFix(ids, 'layer', o.layer, usual, WHITE_JACKET, issues, ctx));
   }
+  singles.push(...recolours.filter((fix) => fix !== null));
 
   const fixes: Fix[] = singles.map(({ slot, piece, resolves }) => ({
     changes: [{ slot, ids: piece }],

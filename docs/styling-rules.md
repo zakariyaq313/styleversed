@@ -150,7 +150,7 @@ They are gates. The **high-low** whitelist (unstructured blazer + jeans or chino
 
 ## N1 · Shirt lighter than jacket in tailoring: Consensus
 Sources: Gentleman's Gazette (business attire); Derek Guy. Flusser isn't cited: his examples put lighter shirts under darker suits (pp. 26–29), but he presents shirt–jacket contrast as a matter of the wearer's colouring, not as a rule.
-**Engine (score, formality ≥ 4):** `L(top) − L(layer) ≥ 0.20` when the layer is tailored. Checked against: light blue/camel 0.232 passes; sky blue/mid grey 0.189 and pale pink/light grey 0.082 are penalised. *Re-tuned* from 0.25, which failed light blue under camel.
+**Engine (score, formality ≥ 4):** `L(top) − L(layer) ≥ 0.20` when the layer is tailored. Checked against: light blue/camel 0.232 passes; sky blue/mid grey 0.189 and pale pink/light grey 0.082 are penalised. *Re-tuned* from 0.25, which failed light blue under camel. Two limits (2026-12-20, D59): it judges shirts, not sweaters, since the sources are about shirts; and a white shirt always passes, because no shirt is lighter and white is the standard shirt under a light suit *(Suitsupply; Proper Cloth)*.
 
 ## N2 · The business-formal template: Consensus (black or dark brown shoes); one school (mid brown)
 At level 5: a navy, charcoal or mid-grey suit, a white or light-blue shirt, and black or dark-brown smooth shoes. Derek Guy: "This is the only correct answer".
@@ -259,6 +259,7 @@ Each event the user picks maps to an occasion, and each occasion to a formality 
 | Everyday | At home | Lounge |
 | Or | No particular event | Any |
 
+- **A wedding accepts 3–5** (D42), though its target stays 5: linen trousers and a blazer with separate trousers become possible, and a suit still leads.
 - **Gate (`outside-event`):** every piece's range reaches into the window. Step 3 flags pieces that don't.
 - **Score:** distance from the target (weight below).
 - YouGov's smart-casual polling: chinos 95%, button-up shirt 92%, loafers 90%, jeans 74%, plain tee 53%, trainers 51%, suit and tie 38%. It informs the Smart casual notes.
@@ -277,21 +278,21 @@ Two events at the same formality can want different clothes: an interview and a 
 | suit | − | ++ | ++ | ✗ | ++ | ○ | − | ✗ | ✗w | ✗w | ✗w | ✗w |
 | sport-coat | + | ++ | + | − | ○ | ++ | ○ | − | − | − | − | ✗w |
 | unstructured-blazer | + | ++ | ○ | ○ | ○ | ++ | ++ | ○ | ○ | − | ○ | ✗w |
-| chore-jacket | ○ | ✗w | ✗w | ++ | ✗w | − | ○ | + | + | + | + | − |
+| chore-jacket | ○ | ✗w | ✗w | ++ | ✗ | − | ○ | + | + | + | + | − |
 | denim-jacket | ✗w | ✗w | ✗w | + | ✗w | ✗w | ○ | + | ○ | + | + | ✗ |
 | bomber | ✗w | ✗w | ✗w | ○ | ✗w | ✗w | ○ | + | ○ | + | ++ | ✗ |
 | overcoat | W | W | W | W | W | W | W | W | W | W | W | ✗w |
 | crew-tee | ✗w | ✗w | ✗w | ++ | ✗w | ✗w | − | ++ | ○ | ++ | ++ | ++ |
 | sweatshirt | ✗w | ✗w | ✗w | ○ | ✗w | ✗w | − | ○ | − | ++ | + | ++ |
-| polo | + | ✗w | ✗w | + | ✗w | − | ○ | + | + | + | + | ○ |
+| polo | + | ✗w | ✗w | + | − | − | ○ | + | + | + | + | ○ |
 | ocbd | ++ | + | ○ | + | − | + | ++ | + | ++ | ○ | ○ | ○ |
 | dress-shirt | + | ++ | ++ | − | ++ | ○ | ○ | − | − | ✗ | − | ✗w |
 | crew-knit | ++ | + | − | ++ | − | ++ | ++ | + | ++ | ○ | + | ○ |
 | sweatpants | ✗w | ✗w | ✗w | ✗w | ✗w | ✗w | ✗w | ✗w | − | ○ | ○ | ++ |
 | shorts | ✗w | ✗w | ✗w | − | ✗w | ✗w | − | ○ | ○ | + | − | + |
-| jeans | ○ | ✗w | ✗w | ++ | ✗w | − | + | ++ | ○ | ++ | + | ○ |
+| jeans | ○ | ✗w | ✗w | ++ | ✗ | − | + | ++ | ○ | ++ | + | ○ |
 | chinos | ++ | + | ○ | ++ | ○ | + | ++ | + | ++ | + | + | ○ |
-| linen-trousers | ○ | ✗w | ✗w | ○ | ✗w | − | ○ | ○ | ○ | ○ | − | − |
+| linen-trousers | ○ | ✗w | ✗w | ○ | ○ | − | ○ | ○ | ○ | ○ | − | − |
 | wool-trousers | ++ | ++ | ++ | − | ○ | ++ | ○ | − | ○ | − | − | ✗w |
 | oxford | ○ | ++ | ++ | ✗ | ++ | + | − | − | ✗w | ✗w | ✗w | ✗w |
 | derby | + | ++ | + | ○ | + | + | + | ○ | ○ | − | − | ✗w |
@@ -300,7 +301,7 @@ Two events at the same formality can want different clothes: an interview and a 
 | suede-loafer | + | ○ | − | + | ○ | ++ | ++ | ○ | + | + | + | ○ |
 | suede-chelsea | ○ | ○ | − | + | − | ○ | + | ++ | + | + | + | ✗ |
 | chukka | + | ○ | − | + | − | ○ | + | + | + | + | ○ | ✗ |
-| leather-sneaker | + | ✗w | ✗w | ++ | ✗w | − | ○ | ++ | + | ++ | ++ | ○ |
+| leather-sneaker | + | ✗w | ✗w | ++ | ✗ | − | ○ | ++ | + | ++ | ++ | ○ |
 | canvas-sneaker | ✗w | ✗w | ✗w | ++ | ✗w | ✗w | − | + | − | + | ○ | ○ |
 | running-sneaker | ✗w | ✗w | ✗w | − | ✗w | ✗w | ✗ | ✗ | − | + | + | ○ |
 
@@ -310,6 +311,58 @@ Two events at the same formality can want different clothes: an interview and a 
 - **A mild lean only ranks.** It is never the evidence for a pick, and Check never holds it against an outfit; only ✗ is mentioned.
 - **No jacket** is never suggested at a wedding, unless the visitor asks for it.
 - "No particular event" has no leans.
+
+**Colours per event** (heuristic, from the same report's colour table). What an event leans towards depends on the piece, so each row says which: *clothing* is everything but the shoes; *layers* are all jackets and coats; *jackets* are the tailored ones, suits included.
+
+| Event | Mark | Pieces | Colours |
+|---|---|---|---|
+| office | + | clothing | navy, charcoal, mid-grey, light-grey, optic-white, light-blue, chambray, ecru, cream, stone, khaki, olive, tobacco, chocolate, camel |
+| office | + | sweaters | burgundy, forest |
+| office | − | layers | red, coral |
+| office | − | bottoms | red, coral |
+| office | − | suits | stone, sand |
+| client | + | clothing | navy, charcoal, mid-grey, optic-white, light-blue, chocolate, tobacco, olive, forest, burgundy, camel |
+| interview | + | clothing | navy, charcoal, mid-grey, light-grey, optic-white, light-blue, sky-blue |
+| interview | + | shoes | black, espresso, chocolate |
+| interview | − | clothing | red, coral, salmon, mustard, lavender, teal, cornflower, pale-pink |
+| interview | − | suits | stone, sand |
+| creative | + | clothing | navy, olive, khaki, stone, ecru, light-wash, mid-wash, dark-wash, indigo-rinse, washed-black, light-grey, mid-grey, charcoal, chocolate, tobacco, rust, terracotta |
+| creative | + | tops | optic-white, black, mustard |
+| wedding | ✗ | jackets | optic-white, cream, ecru |
+| wedding | − | bottoms | red, coral, salmon |
+| wedding, day | ++ | jackets | light-grey, mid-blue, cornflower, stone, sand, tan, khaki |
+| wedding, day | + | bottoms | light-grey, mid-blue, cornflower, stone, sand, tan, khaki |
+| wedding, day | + | tops | optic-white, light-blue, sky-blue, pale-pink, lavender |
+| wedding, day | + | shoes | tan, saddle, snuff, tobacco, chocolate, espresso |
+| wedding, evening | ++ | jackets | navy, charcoal, slate, chocolate |
+| wedding, evening | + | bottoms | navy, charcoal, slate, chocolate |
+| wedding, evening | + | tops | burgundy, forest |
+| wedding, evening | + | shoes | black |
+| party | + | clothing | navy, charcoal, black, chocolate, burgundy, oxblood, forest, aubergine, petrol, teal |
+| party | + | shoes | oxblood |
+| party | − | formal shirts | optic-white, light-blue |
+| dinner | + | clothing | navy, charcoal, chocolate, burgundy, forest |
+| dinner | + | sweaters | camel, cream |
+| dinner | + | shoes | oxblood |
+| friends | + | clothing | black, washed-black, charcoal, navy, dark-wash, indigo-rinse, mid-grey, olive, rust, ecru |
+| weekend | + | clothing | optic-white, light-grey, mid-grey, black, navy, cream, ecru, stone, sand, khaki, olive, sage, mid-blue, light-wash, mid-wash, dark-wash, indigo-rinse, washed-black, sky-blue, dusty-pink |
+| weekend | + | tops | red, coral |
+| travel | + | layers | navy, charcoal, black, dark-wash, indigo-rinse, washed-black, olive, forest, chocolate, espresso |
+| travel | + | bottoms | navy, charcoal, black, dark-wash, indigo-rinse, washed-black, olive, forest, chocolate, espresso |
+| travel | + | tops | mid-grey, optic-white, cream |
+| travel | + | sweaters | burgundy, light-grey, charcoal, olive, forest |
+| travel | − | bottoms | stone, cream, sand, ecru, light-wash, sage, dusty-pink, salmon, coral, red |
+| home | + | clothing | light-grey, mid-grey, charcoal, navy, black, cream, ecru, olive, sage, stone, sand |
+
+**Accents** (the report's colour budget). The gate of one accent per outfit stays everywhere; this says how welcome that one is in the clothing. *Dark* means R1's dark accents: burgundy, oxblood, forest, petrol and aubergine. Where an accent leads, a dark one counts most: the report's party palette is "dark, rich".
+
+| Accent | Events |
+|---|---|
+| unwelcome | interview |
+| only a dark one | client, travel |
+| welcome | office, wedding, dinner, family, weekend, home |
+| encouraged | creative, friends |
+| leads | party |
 
 **Tailored jackets among the first six** (replaces D40's "two with, two without" where an event is chosen; a suit, a structured or a soft blazer counts):
 
@@ -334,7 +387,14 @@ Two events at the same formality can want different clothes: an interview and a 
 - *Dinner, meeting friends, family:* Men's Wearhouse, The Essential Man, VinePair, Effortless Gent.
 - *Weekend, travel, home:* Harry Rosen, Ape to Gentleman, SmarterTravel, Drake's, Circana, YouGov.
 
-Implemented in `src/data/eventLeans.ts` (the tables) and `src/engine/events.ts`.
+**How the colours score (D59):**
+- A colour counts like a garment's lean, on top of it, and a suit's colour counts twice. Where two rows meet on one piece, the stricter wins.
+- **Going without a jacket** gets the point a jacket in the event's colours would earn, or every event would drift towards jackets.
+- **Not sure when the wedding is** leaves both palettes out, so the safe suits lead (navy, charcoal, mid grey).
+- **White, cream and ecru jackets at a wedding** are never suggested, whatever the time, and Check names them. The sources agree on this one (Gentleman's Gazette, Suitsupply): white is left to the couple.
+- **Left out,** because they need more than one piece or an answer we don't ask for: black or white from head to toe, and the family gathering's two palettes, which follow the season and so wait for the weather question.
+
+Implemented in `src/data/eventLeans.ts` and `src/data/eventColours.ts` (the tables) and `src/engine/events.ts`.
 
 ---
 
@@ -396,6 +456,9 @@ Implemented in `src/engine/score.ts` (`WEIGHTS`). Tuned against the golden fixtu
 | Suit at level 4 | −1 |
 | Event: a garment that leads / leans in / leans out (D41; a suit counts twice, going without a jacket once) | +3 / +1 / −2 |
 | Event: a garment, or going without a jacket, that is never right there | −4 |
+| Event: a colour that leads / leans in / leans out on that garment (D59; a suit counts twice) | +3 / +1 / −2 |
+| Event: an accent in the clothing: unwelcome / encouraged / leads (a light or bright one +1) | −2 / +1 / +2 |
+| Event: a white, cream or ecru jacket at a wedding | −4 |
 
 ---
 
@@ -473,14 +536,24 @@ Inference assembled from sourced pieces. Default options (Continental, Temperatu
 | E3 | Relaxed workplace | the top pick has no tailored jacket; no suit among the six |
 | E4 | Job interview | the top pick is a navy or charcoal suit, a white or light-blue formal shirt, and Oxfords or Derbies in black or dark brown |
 | E5 | Client meeting | the top pick has a tailored jacket |
+| E6 | Evening party, under a navy structured blazer | a sweater with formal trousers and loafers ranks above a white formal shirt with mid-grey formal trousers and black Oxfords |
 | E7 | Wedding guest | no white, cream or ecru jacket among the six |
-| E8 | Travel day | the top pick has a layer |
+| E8 | Travel day | the top pick has a layer, and none of the six has stone, cream, sand, ecru or light-wash trousers |
 | E9 | At home | the top pick is joggers or shorts, without a jacket |
 | E10 | Dinner out | the top pick's top is a casual shirt or a sweater |
 | E11 | Family gathering | the top pick has a collar or a sweater, and leather or suede shoes |
 | E12 | Everyday office | the six hold a navy blazer and an outfit without a jacket |
 
-E6 and the light trousers in E8 need the colours to lean too, which isn't built yet.
+Ours, for the colours (D59):
+
+| # | Event | What must hold |
+|---|---|---|
+| W1 | Wedding, by day | the top pick is a suit lighter than charcoal, not navy, with brown shoes |
+| W2 | Wedding, by evening | the top pick is a navy or charcoal suit with black shoes |
+| W3 | Wedding, not sure | the top pick is a navy, charcoal or mid-grey suit |
+| W4 | Wedding, any time | Check finds nothing wrong with the top pick |
+| W5 | Wedding | a suit in any colour is never offered in cream |
+| P1 | Evening party | the top pick carries a dark accent, and none of the six has a white or light-blue formal shirt |
 
 *Corrected 2026-12-09:* test 1 used to put stone above olive, and test 8 had charcoal ≈ stone. Neither had a sourced basis. N10 (consensus) prefers olive's intensity next to coral. The canon and N5 put grey trousers clearly above stone under a navy jacket.
 

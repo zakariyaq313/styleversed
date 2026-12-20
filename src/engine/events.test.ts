@@ -3,6 +3,8 @@
  * are the report's (styling-rules.md, "Ranking tests", E1–E12).
  */
 import { describe, expect, it } from 'vitest';
+import { COLOR_BY_ID } from '../data/colors';
+import { accentsAt, type WeddingTime } from '../data/eventColours';
 import { JACKETS_SHOWN, LEAN_EVENTS, leanAt } from '../data/eventLeans';
 import { GARMENTS } from '../data/garments';
 import { EVENT_BY_ID } from '../data/occasions';
@@ -14,13 +16,19 @@ import { DEFAULT_PREFS, type Prefs } from './prefs';
 import { resolve, type OutfitIds, type ResolvedOutfit } from './resolve';
 import { hasTag, type EvalContext } from './rules';
 import { canonPairs, scoreOutfit } from './score';
-import { createService } from './service';
+import { createService, idsOf } from './service';
+import { colourLeanOf } from './events';
 import { rankWhole } from './whole';
 
-const at = (event: string, prefs?: Partial<Prefs>): EvalContext => {
+const at = (event: string, prefs?: Partial<Prefs>, time?: WeddingTime): EvalContext => {
   const occasion = EVENT_BY_ID.get(event)?.occasion;
   if (!occasion) throw new Error(`No event ${event}`);
-  return { occasion, event, ...(prefs ? { prefs: { ...DEFAULT_PREFS, ...prefs } } : {}) };
+  return {
+    occasion,
+    event,
+    ...(time ? { time } : {}),
+    ...(prefs ? { prefs: { ...DEFAULT_PREFS, ...prefs } } : {}),
+  };
 };
 
 /** The six outfits shown first for an event, as the app asks for them. */
@@ -71,14 +79,29 @@ describe('the report’s ranking tests', () => {
     expect(tailored(top('client'))).toBe(true);
   });
 
+  it('E6 · an evening party prefers a sweater and loafers to the office outfit', () => {
+    const blazer = ['sport-coat', 'navy'] as const;
+    const outfit = (top: OutfitIds['top'], footwear: OutfitIds['footwear']): number =>
+      scoreOutfit(
+        resolve({ layer: blazer, top, bottom: ['wool-trousers', 'mid-grey'], footwear }),
+        at('party'),
+      ).score;
+    const office = outfit(['dress-shirt', 'optic-white'], ['oxford', 'black']);
+    expect(outfit(['crew-knit', 'ecru'], ['penny-loafer', 'espresso'])).toBeGreaterThan(office);
+    expect(outfit(['crew-knit', 'burgundy'], ['penny-loafer', 'espresso'])).toBeGreaterThan(office);
+  });
+
   it('E7 · a wedding never shows a white, cream or ecru jacket', () => {
     for (const o of shown('wedding')) {
       expect(['optic-white', 'cream', 'ecru']).not.toContain(o.layer?.color.id);
     }
   });
 
-  it('E8 · a travel day leads with a layer', () => {
+  it('E8 · a travel day leads with a layer, over trousers that hide a spill', () => {
     expect(top('travel').layer).not.toBeNull();
+    for (const o of shown('travel')) {
+      expect(['stone', 'cream', 'sand', 'ecru', 'light-wash']).not.toContain(o.bottom.color.id);
+    }
   });
 
   it('E9 · at home leads with joggers or shorts, and no jacket', () => {
@@ -99,6 +122,111 @@ describe('the report’s ranking tests', () => {
   it('E12 · the everyday office shows a navy blazer and an outfit without a jacket', () => {
     expect(shown('office').some(navyBlazer)).toBe(true);
     expect(shown('office').some((o) => !o.layer)).toBe(true);
+  });
+});
+
+describe('colours per event', () => {
+  const clothes = (o: ResolvedOutfit) => [o.layer, o.top, o.bottom].flatMap((p) => p ?? []);
+  const accent = (o: ResolvedOutfit) => clothes(o).find((p) => p.color.roles.includes('accent'));
+  const six = (time?: WeddingTime) => shownAt(at('wedding', undefined, time));
+  const jacketL = (o: ResolvedOutfit) => o.layer?.color.oklch[0] ?? NaN;
+  const BROWNS = ['tan', 'saddle', 'snuff', 'tobacco', 'chocolate', 'espresso'];
+
+  it('W1 · a wedding by day leads with a lighter suit and brown shoes', () => {
+    const [first] = six('day');
+    if (!first) throw new Error('no outfit');
+    expect(suit(first)).toBe(true);
+    expect(jacketL(first)).toBeGreaterThan(COLOR_BY_ID.get('charcoal')?.oklch[0] ?? 1);
+    expect(['navy', 'charcoal']).not.toContain(first.layer?.color.id);
+    expect(BROWNS).toContain(first.footwear.color.id);
+  });
+
+  it('W2 · by evening it leads with a dark suit and black shoes', () => {
+    const [first] = six('evening');
+    if (!first) throw new Error('no outfit');
+    expect(suit(first)).toBe(true);
+    expect(['navy', 'charcoal']).toContain(first.layer?.color.id);
+    expect(first.footwear.color.id).toBe('black');
+  });
+
+  it('W3 · not sure leads with the safe suit: navy, charcoal or mid grey', () => {
+    expect(suit(top('wedding'))).toBe(true);
+    expect(['navy', 'charcoal', 'mid-grey']).toContain(top('wedding').layer?.color.id);
+  });
+
+  it('W4 · Check finds nothing wrong with any first pick, whatever the time', () => {
+    for (const time of ['day', 'evening', undefined] as const) {
+      const [first] = six(time);
+      if (!first) throw new Error('no outfit');
+      expect(checkOutfit(idsOf(first), at('wedding', undefined, time)).issues, time).toEqual([]);
+    }
+  });
+
+  it('W5 · never suggests a white, cream or ecru jacket, even for a suit in any colour', () => {
+    const list = rankAll({ chosen: { layer: { garmentId: 'suit' } }, ctx: at('wedding') });
+    for (let r = 0; r < list.size; r++) expect(list.outfit(r).layer?.color.id).not.toBe('cream');
+  });
+
+  it('P1 · an evening party shows richer colours than the office', () => {
+    expect(['burgundy', 'forest', 'petrol', 'aubergine']).toContain(accent(top('party'))?.color.id);
+    expect(checkOutfit(idsOf(top('party')), at('party')).issues).toEqual([]);
+    for (const o of shown('party')) {
+      const white = ['optic-white', 'light-blue'].includes(o.top.color.id);
+      expect(o.top.garment.id === 'dress-shirt' && white).toBe(false);
+    }
+  });
+
+  it('shows no accent at an interview, and only dark ones where the event asks for that', () => {
+    for (const event of LEAN_EVENTS) {
+      const accents = shown(event).flatMap((o) => accent(o)?.color.id ?? []);
+      if (accentsAt(event) === 'unwelcome') expect(accents, event).toEqual([]);
+      if (accentsAt(event) === 'only a dark one') {
+        for (const id of accents)
+          expect(['burgundy', 'forest', 'petrol', 'aubergine']).toContain(id);
+      }
+    }
+  });
+
+  it('never leads with a piece whose colour leans out', () => {
+    for (const event of LEAN_EVENTS) {
+      for (const p of garmentPieces(top(event)))
+        expect(colourLeanOf(p, at(event)), `${p.color.id} ${p.garment.id} at ${event}`).not.toBe(
+          'out',
+        );
+    }
+  });
+
+  it('opens a wedding to separates, but not to jeans or sneakers', () => {
+    const list = rankAll({
+      chosen: { layer: { garmentId: 'sport-coat', colorId: 'navy' } },
+      ctx: at('wedding'),
+    });
+    const step = Math.ceil(list.size / 3000);
+    const sample = Array.from({ length: Math.floor(list.size / step) }, (_, i) =>
+      list.outfit(i * step),
+    );
+    const around = (slot: 'bottom' | 'footwear') => new Set(sample.map((o) => o[slot].garment.id));
+    expect(around('bottom')).toContain('linen-trousers');
+    expect(around('bottom')).not.toContain('jeans');
+    expect(around('footwear')).not.toContain('leather-sneaker');
+  });
+});
+
+describe('going without a jacket', () => {
+  it('isn’t a colour point behind one in the event’s colours', () => {
+    const bare: OutfitIds = {
+      layer: null,
+      top: ['crew-tee', 'optic-white'],
+      bottom: ['jeans', 'dark-wash'],
+      footwear: ['leather-sneaker', 'optic-white'],
+    };
+    // Both lead at a relaxed workplace, so the rest of the outfit decides.
+    const chore: OutfitIds = { ...bare, layer: ['chore-jacket', 'navy'] };
+    const leans = (ids: OutfitIds) =>
+      scoreOutfit(resolve(ids), at('creative'))
+        .terms.filter((t) => t.ruleId.startsWith('event-'))
+        .reduce((sum, t) => sum + t.score, 0);
+    expect(leans(bare)).toBe(leans(chore));
   });
 });
 
@@ -273,6 +401,25 @@ describe('what the visitor reads', () => {
     const fixed = fixes[0]?.outfit ?? runners;
     expect(leanAt(fixed.footwear[0], 'friends')).not.toBe('never');
     expect(eventIssues(fixed, 'friends')).toEqual([]);
+  });
+
+  it('names a white jacket at a wedding, and offers one in another colour', () => {
+    const cream: OutfitIds = {
+      layer: ['suit', 'cream'],
+      top: ['dress-shirt', 'light-blue'],
+      bottom: null,
+      footwear: ['oxford', 'chocolate'],
+    };
+    const { issues, fixes } = checkOutfit(cream, at('wedding'));
+    const white = issues.find((i) => i.ruleId === 'event-white-jacket');
+    expect(white?.note).toBe('Guests leave white, cream and ecru jackets to the couple.');
+    expect(white?.school).toBe('consensus');
+    const fix = fixes.find((f) => f.resolves.includes('event-white-jacket'));
+    expect(fix?.outfit.layer?.[0]).toBe('suit');
+    expect(['cream', 'ecru', 'optic-white']).not.toContain(fix?.outfit.layer?.[1]);
+    expect(checkOutfit(cream, at('interview')).issues.map((i) => i.ruleId)).not.toContain(
+      'event-white-jacket',
+    );
   });
 
   it('but a mild lean only ranks: it is never held against an outfit', () => {

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { JACKETS_SHOWN, LEAN_EVENTS, leanAt, type Lean } from './eventLeans';
 import { GARMENTS } from './garments';
-import { EVENTS, OCCASIONS } from './occasions';
+import { EVENTS, windowAt } from './occasions';
 
 const DOC = readFileSync(new URL('../../docs/styling-rules.md', import.meta.url), 'utf8');
 const SECTION = DOC.slice(DOC.indexOf('\n## Events'), DOC.indexOf('\n## Ranking (D12)'));
@@ -45,7 +45,7 @@ describe('the lean table', () => {
 
   it('says "outside" exactly where the formality window leaves the garment out', () => {
     for (const { id, occasion } of EVENTS.filter((e) => e.id !== 'none')) {
-      const [lo, hi] = OCCASIONS[occasion].window;
+      const [lo, hi] = windowAt(occasion, id);
       for (const { id: garment, formality } of GARMENTS) {
         const out = formality.max < lo || formality.min > hi;
         expect(leanAt(garment, id) === 'outside', `${garment} at ${id}`).toBe(out);

@@ -3,6 +3,7 @@
  */
 import { lowerName } from '../data/wording';
 import { GARMENTS, coveredSlots } from '../data/garments';
+import type { WeddingTime } from '../data/eventColours';
 import type { Occasion } from '../data/occasions';
 import type { Prefs } from './prefs';
 import type { Piece, ResolvedOutfit } from './resolve';
@@ -24,6 +25,8 @@ export interface EvalContext {
   occasion: Occasion;
   /** The event's id, for its leans (events.ts). Omitted, or 'none', means none apply. */
   event?: string;
+  /** When a wedding is (eventColours.ts). Omitted means the visitor isn't sure. */
+  time?: WeddingTime;
   /** Omitted means DEFAULT_STYLE_OPTIONS. */
   options?: StyleOptions;
   /** The visitor's preferences (prefs.ts). Omitted means DEFAULT_PREFS. */

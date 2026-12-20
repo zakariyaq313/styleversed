@@ -3,6 +3,7 @@
  * lean, which are never suggested there, and where a classic pair belongs. Without a particular
  * event none of it applies. Pure; no React.
  */
+import { colourLeanAt, type ColourLean } from '../data/eventColours';
 import { JACKETS_SHOWN, leanAt, type Lean } from '../data/eventLeans';
 import { GARMENTS } from '../data/garments';
 import type { Piece, ResolvedOutfit } from './resolve';
@@ -13,6 +14,10 @@ const LAYERS = GARMENTS.filter((g) => g.slot === 'layer').map((g) => g.id);
 /** The piece's lean at the event; null for no piece is the lean of wearing no jacket. */
 export const leanOf = (p: Piece | null, ctx: EvalContext): Lean | null =>
   leanAt(p?.garment.id ?? 'none', ctx.event);
+
+/** How the event leans towards the piece's colour, on that garment. */
+export const colourLeanOf = (p: Piece, ctx: EvalContext): ColourLean =>
+  colourLeanAt(p.garment, p.color.id, ctx.event, ctx.time);
 
 /**
  * The event leans towards it: a classic pair counts only when that holds for each of its garments
