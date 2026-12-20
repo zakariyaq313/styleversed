@@ -2,7 +2,8 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../data/occasions';
 import { AVOIDABLE } from '../engine/prefs';
-import { flowReducer, goTo, readFlow, START, writeFlow, type Flow } from './flow';
+import type { OutfitIds } from '../engine/resolve';
+import { askOf, flowReducer, goTo, readFlow, START, writeFlow, type Flow } from './flow';
 import { HOW_OPTIONS, NO_PREFERENCE, type How } from './how';
 
 const where: Flow = { ...START, screen: 'where' };
@@ -17,15 +18,24 @@ const anyHow: fc.Arbitrary<How> = fc.record({
   colour: oneOf(HOW_OPTIONS.colour),
   avoid: fc.subarray([...AVOIDABLE]),
 });
+const DENIM: OutfitIds = {
+  layer: null,
+  top: ['ocbd', 'optic-white'],
+  bottom: ['jeans', 'indigo-rinse'],
+  footwear: ['leather-sneaker', 'optic-white'],
+};
+const SUIT: OutfitIds = { ...DENIM, layer: ['suit', 'navy'], bottom: null };
 const anyFlow: fc.Arbitrary<Flow> = fc
   .record({
-    screen: fc.constantFrom('where' as const, 'how' as const),
+    screen: fc.constantFrom('where' as const, 'how' as const, 'result' as const),
     event: fc.constantFrom(null, ...EVENTS.map((e) => e.id)),
     time: fc.constantFrom('any' as const, 'day' as const, 'evening' as const),
     how: anyHow,
+    outfit: fc.constantFrom(null, DENIM, SUIT),
   })
   .map((f) => ({
     ...f,
+    outfit: f.event ? f.outfit : null,
     screen: f.event ? f.screen : 'where',
     time: f.event === 'wedding' ? f.time : 'any',
   }));
@@ -42,12 +52,10 @@ describe('the flow in the address', () => {
   });
 
   it('writes only what was chosen, in plain words', () => {
-    expect(writeFlow({ screen: 'how', event: 'friends', time: 'any', how: NO_PREFERENCE })).toBe(
-      '?s=how&ev=friends',
-    );
+    expect(writeFlow({ ...START, screen: 'how', event: 'friends' })).toBe('?s=how&ev=friends');
     const avoid = ['green', 'pink-red'] as const;
     expect(
-      writeFlow({ screen: 'how', event: 'friends', time: 'any', how: { ...RUGGED, avoid } }),
+      writeFlow({ ...START, screen: 'how', event: 'friends', how: { ...RUGGED, avoid } }),
     ).toBe('?s=how&ev=friends&look=rugged&avoid=green.pink-red');
   });
 
@@ -56,6 +64,7 @@ describe('the flow in the address', () => {
     expect(readFlow('?s=nowhere&ev=office')).toEqual(START);
     expect(readFlow('?s=where&ev=constructor&t=noon')).toEqual(where);
     expect(readFlow('?s=how&ev=office&look=loud&jacket=toString&avoid=blue.green.green')).toEqual({
+      ...START,
       screen: 'how',
       event: 'office',
       time: 'any',
@@ -84,7 +93,7 @@ describe('answering', () => {
   });
 
   it('starts fresh from the landing', () => {
-    const chosen: Flow = { screen: 'how', event: 'office', time: 'any', how: RUGGED };
+    const chosen: Flow = { ...START, screen: 'how', event: 'office', time: 'any', how: RUGGED };
     expect(flowReducer(chosen, { type: 'home' })).toEqual(START);
     expect(flowReducer(START, { type: 'suggest' })).toEqual(where);
   });
@@ -101,7 +110,7 @@ describe('answering', () => {
   });
 
   it('keeps How’s answers while the event is changed', () => {
-    const how: Flow = { screen: 'how', event: 'office', time: 'any', how: RUGGED };
+    const how: Flow = { ...START, screen: 'how', event: 'office', how: RUGGED };
     const back = flowReducer(how, { type: 'back' });
     expect(back).toEqual({ ...how, screen: 'where' });
     const dinner = flowReducer(back, { type: 'event', event: 'dinner' });
@@ -109,7 +118,7 @@ describe('answering', () => {
   });
 
   it('changes one preference and leaves the others', () => {
-    const how: Flow = { screen: 'how', event: 'office', time: 'any', how: RUGGED };
+    const how: Flow = { ...START, screen: 'how', event: 'office', how: RUGGED };
     expect(flowReducer(how, { type: 'how', change: { weather: 'cold' } }).how).toEqual({
       ...RUGGED,
       weather: 'cold',
@@ -118,7 +127,7 @@ describe('answering', () => {
 });
 
 describe('the browser’s Back and Forward', () => {
-  const how: Flow = { screen: 'how', event: 'office', time: 'any', how: RUGGED };
+  const how: Flow = { ...START, screen: 'how', event: 'office', how: RUGGED };
 
   it('keeps the latest answers between the questions, and changes only the screen', () => {
     const older = false;
@@ -139,5 +148,47 @@ describe('the browser’s Back and Forward', () => {
 
   it('never opens How without an event', () => {
     expect(goTo(where, how, false)).toEqual(how);
+  });
+});
+
+describe('the result', () => {
+  const result: Flow = { ...START, screen: 'result', event: 'office', outfit: DENIM };
+
+  it('opens from How, and goes back to it with every answer', () => {
+    const how: Flow = { ...START, screen: 'how', event: 'office', how: RUGGED };
+    const opened = flowReducer(how, { type: 'result' });
+    expect(opened).toEqual({ ...how, screen: 'result' });
+    expect(flowReducer(opened, { type: 'back' })).toEqual(how);
+    expect(flowReducer(START, { type: 'result' })).toEqual(START);
+  });
+
+  it('keeps the outfit in the address, and forgets one it can’t read', () => {
+    expect(writeFlow(result)).toBe(
+      '?s=result&ev=office&o=layer:none~top:ocbd.optic-white~bottom:jeans.indigo-rinse~footwear:leather-sneaker.optic-white',
+    );
+    expect(readFlow('?s=result&ev=office&o=layer:none~top:ocbd.navy').outfit).toBeNull();
+    expect(readFlow('?s=result&o=layer:none')).toEqual(where);
+  });
+
+  it('brings back the best outfit when an answer changes', () => {
+    for (const action of [
+      { type: 'event', event: 'dinner' },
+      { type: 'time', time: 'day' },
+      { type: 'how', change: { look: 'rugged' } },
+      { type: 'anywhere' },
+    ] as const) {
+      expect(flowReducer(result, action).outfit).toBeNull();
+    }
+    expect(flowReducer(result, { type: 'back' }).outfit).toEqual(DENIM);
+  });
+
+  it('asks the engine with every answer', () => {
+    expect(askOf(START)).toBeNull();
+    expect(askOf({ ...START, event: 'office', how: RUGGED })?.ctx).toEqual({
+      occasion: 'business-casual',
+      event: 'office',
+      prefs: RUGGED,
+    });
+    expect(askOf({ ...START, event: 'wedding', time: 'evening' })?.ctx.time).toBe('evening');
   });
 });

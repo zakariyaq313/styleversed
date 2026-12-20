@@ -1,0 +1,169 @@
+/* Canvas R3. The stage keeps the window's height and stays in view; only the words beside it grow. */
+
+.result {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 470px minmax(0, 1fr);
+  gap: 56px;
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: 4px var(--space-48) 28px;
+  color: var(--ink);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  min-width: 0;
+  max-width: 620px;
+  padding-bottom: 10px;
+}
+
+.talk {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+/* With a piece open, its card stays put: the words above it change with every choice, and a card
+ * that moved would take the next choice from under the pointer. Three lines of reason fit. */
+.words[data-open] {
+  justify-content: flex-start;
+}
+
+.words[data-open] .talk {
+  justify-content: flex-end;
+  min-height: 274px;
+}
+
+.name {
+  margin-top: 6px;
+  font: var(--type-d1);
+  letter-spacing: var(--tracking-d1);
+}
+
+.reason {
+  font: var(--type-lead);
+}
+
+.issues,
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.issues {
+  font: var(--type-lead);
+}
+
+.issues li,
+.notes li {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 10px;
+}
+
+.issues svg,
+.notes svg {
+  margin-top: 4px;
+}
+
+.notes {
+  margin-top: 14px;
+  font: var(--type-interface);
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.notes[hidden] {
+  display: none;
+}
+
+.why {
+  align-self: stretch;
+}
+
+.whyHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+}
+
+.whyButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  border-radius: var(--corner-key);
+  font: var(--type-interface);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.whyButton:hover {
+  text-decoration-thickness: 2px;
+}
+
+.whyButton[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+.message {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: var(--space-24) var(--space-48) 80px;
+  color: var(--ink);
+}
+
+@media (max-width: 1199px) {
+  .result {
+    grid-template-columns: 380px minmax(0, 1fr);
+    gap: var(--space-32);
+  }
+}
+
+/* One column until phones and tablets get their own design: the outfit, then the words. */
+@media (max-width: 899px) {
+  .result {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: var(--space-32);
+  }
+
+  .words {
+    max-width: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .result,
+  .message {
+    padding-inline: var(--space-20);
+  }
+
+  .name {
+    font-size: 42px;
+  }
+}

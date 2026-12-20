@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { rankAll } from './enumerate';
+import { EVENTS } from '../data/occasions';
+import { DEFAULT_PREFS } from './prefs';
+import type { OutfitIds } from './resolve';
+import type { EvalContext } from './rules';
 import { createService, type Ask } from './service';
 
 const find: Ask = {
@@ -52,6 +56,45 @@ describe('the engine service', () => {
     expect(swaps.rows).toHaveLength(5);
     expect(swaps.size).toBeGreaterThan(5);
     for (const row of swaps.rows) expect(row.ids.top).toEqual(stage.top);
+  });
+
+  const wear = (service: ReturnType<typeof createService>, outfit: OutfitIds, ctx: EvalContext) => {
+    const r = service.handle({ id: 9, kind: 'wear', outfit, ctx });
+    if (r.kind !== 'wear') throw new Error(r.kind);
+    return r;
+  };
+
+  it.each(EVENTS.map(({ id, occasion }) => ({ event: id, occasion })))(
+    'explains its own suggestions the same way again, with no objection ($event)',
+    ({ event, occasion }) => {
+      const service = createService();
+      for (const prefs of [DEFAULT_PREFS, { ...DEFAULT_PREFS, weather: 'hot' } as const]) {
+        const ctx = { occasion, event, prefs };
+        const res = service.handle({ id: 1, kind: 'results', ask: { path: 'whole', ctx } });
+        if (res.kind !== 'results') throw new Error(res.kind);
+        for (const pick of res.picks) {
+          const { worn, issues } = wear(service, pick.ids, ctx);
+          expect(pick).toEqual({ ...worn, rank: pick.rank, score: pick.score });
+          expect(issues).toEqual([]);
+          expect(pick.notes.length).toBeGreaterThan(0);
+        }
+      }
+    },
+  );
+
+  it('questions an outfit it wouldn’t suggest', () => {
+    const { issues } = wear(
+      createService(),
+      {
+        layer: ['unstructured-blazer', 'navy'],
+        top: ['ocbd', 'light-blue'],
+        bottom: ['sweatpants', 'mid-grey'],
+        footwear: ['penny-loafer', 'espresso'],
+      },
+      { occasion: 'business-casual', event: 'office' },
+    );
+    expect(issues.length).toBeGreaterThan(0);
+    for (const issue of issues) expect(issue.note).toMatch(/\.$/);
   });
 
   it('refuses a page for a list that has been replaced', () => {

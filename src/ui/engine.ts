@@ -26,3 +26,8 @@ export function engineClient(): EngineClient {
   }
   return engine;
 }
+
+/** Lets go of an engine that crashed or never loaded, so the next use starts a new one. */
+export function dropStoppedEngine(): void {
+  if (engine?.stopped) engine = null;
+}

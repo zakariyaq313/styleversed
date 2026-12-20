@@ -140,6 +140,33 @@ function parsePieces(
   return out;
 }
 
+const idsOfPiece = (x: ParsedPiece | 'none' | undefined): PieceIds | null =>
+  x && x !== 'none' && x.color ? [x.garmentId, x.color] : null;
+
+/** A whole outfit's ids; null unless every piece is there, a suit standing in for the bottom. */
+function idsOfPieces(pieces: NonNullable<ReturnType<typeof parsePieces>>): OutfitIds | null {
+  const { layer } = pieces;
+  const top = idsOfPiece(pieces.top);
+  const bottom = idsOfPiece(pieces.bottom);
+  const footwear = idsOfPiece(pieces.footwear);
+  const suit = !!layer && layer !== 'none' && isSuit(layer.garmentId);
+  if (!layer || !top || !footwear || (suit ? !!pieces.bottom : !bottom)) return null;
+  return { layer: idsOfPiece(layer), top, bottom, footwear };
+}
+
+/** An outfit as links write it: "layer:none~top:ocbd.navy~…". An own colour reads as its pair (D52). */
+export const writeOutfit = (ids: OutfitIds): string =>
+  SLOTS.flatMap((slot) => {
+    const piece = ids[slot];
+    if (piece) return [`${slot}:${piece[0]}.${piece[1]}`];
+    return slot === 'layer' ? ['layer:none'] : [];
+  }).join('~');
+
+export function readOutfit(text: string): OutfitIds | null {
+  const pieces = parsePieces(text, { whole: true });
+  return pieces && idsOfPieces(pieces);
+}
+
 const choiceOf = (piece: ParsedPiece, withColour: boolean): PieceChoice => ({
   garmentId: piece.garmentId,
   color:
@@ -200,14 +227,8 @@ export function decodeUrl(search: string): Decoded {
   if (c !== undefined || !path || !event || p === undefined) return fail;
   const pieces = parsePieces(o, { whole: true });
   if (!pieces) return fail;
-  const ids = (x: ParsedPiece | 'none' | undefined): PieceIds | null =>
-    x && x !== 'none' && x.color ? [x.garmentId, x.color] : null;
-  const layer = pieces.layer;
-  const top = ids(pieces.top);
-  const bottom = ids(pieces.bottom);
-  const footwear = ids(pieces.footwear);
-  const suit = !!layer && layer !== 'none' && isSuit(layer.garmentId);
-  if (!layer || !top || !footwear || (suit ? !!pieces.bottom : !bottom)) return fail;
+  const stage = idsOfPieces(pieces);
+  if (!stage) return fail;
 
   const pins = parseInt(p, 16);
   const chosen: Answers['pieces'] = {};
@@ -237,7 +258,7 @@ export function decodeUrl(search: string): Decoded {
         jacket: !!chosen.layer,
         style: options,
       },
-      stage: { layer: ids(layer), top, bottom, footwear },
+      stage,
     },
   };
 }

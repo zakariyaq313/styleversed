@@ -4,7 +4,7 @@
  * (the first screen, a page of See all, a slot's swaps, a check verdict). Pure and synchronous,
  * so it is tested without a worker; `worker.ts` only wires it to `onmessage`.
  */
-import { checkOutfit, type Verdict } from './check';
+import { checkOutfit, objections, type Issue, type Verdict } from './check';
 import { diversify } from './diversify';
 import { whyEmpty, whyEmptyWhole, type EmptyReason } from './empty';
 import { rankAll, type RankRequest, type RankedList } from './enumerate';
@@ -13,6 +13,7 @@ import { page, type PageQuery } from './page';
 import { prefsOf } from './prefs';
 import { resolve, type OutfitIds, type Piece, type PieceIds, type ResolvedOutfit } from './resolve';
 import type { EvalContext, SlotRead } from './rules';
+import { scoreOutfit } from './score';
 import { swapOrder, swaps } from './swaps';
 import { rankWhole } from './whole';
 
@@ -23,13 +24,19 @@ export type Message =
   | { id: number; kind: 'results'; ask: Ask }
   | { id: number; kind: 'page'; listId: number; query: PageQuery }
   | { id: number; kind: 'swaps'; listId: number; stage: OutfitIds; slot: SlotRead; limit?: number }
-  | { id: number; kind: 'check'; outfit: OutfitIds; ctx: EvalContext };
+  | { id: number; kind: 'check'; outfit: OutfitIds; ctx: EvalContext }
+  /** An outfit the visitor put together, explained like a suggestion. */
+  | { id: number; kind: 'wear'; outfit: OutfitIds; ctx: EvalContext };
 
 /** An outfit as the page shows it. */
-export interface Shown extends Explanation {
-  rank: number;
+export interface Worn extends Explanation {
   ids: OutfitIds;
   key: string;
+}
+
+/** One from a ranked list. */
+export interface Shown extends Worn {
+  rank: number;
   score: number;
 }
 
@@ -49,6 +56,8 @@ export type Reply =
   | { id: number; kind: 'page'; rows: Shown[]; next: number | null }
   | { id: number; kind: 'swaps'; size: number; rows: Shown[] }
   | { id: number; kind: 'check'; verdict: Verdict }
+  /** `issues`: what Check would say, if it isn't an outfit the app could have suggested. */
+  | { id: number; kind: 'wear'; worn: Worn; issues: Issue[] }
   /** `replaced`: the list asked about was replaced by newer results (a race, not a failure). */
   | { id: number; kind: 'error'; message: string; replaced?: true };
 
@@ -139,6 +148,15 @@ export function createService(): { handle(message: Message): Reply } {
       }
       case 'check':
         return { id: m.id, kind: 'check', verdict: checkOutfit(m.outfit, m.ctx) };
+      case 'wear': {
+        const scored = scoreOutfit(resolve(m.outfit), m.ctx);
+        return {
+          id: m.id,
+          kind: 'wear',
+          worn: { ids: m.outfit, key: scored.outfit.key, ...explain(scored, m.ctx) },
+          issues: objections(m.outfit, m.ctx),
+        };
+      }
     }
   }
 

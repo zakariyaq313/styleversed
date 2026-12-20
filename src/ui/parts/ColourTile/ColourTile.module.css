@@ -4,7 +4,7 @@
   align-items: center;
   gap: 5px;
   width: 64px;
-  padding: 6px 4px;
+  padding: 6px 0; /* the longest names, like Cornflower, need the full width */
   border-radius: 12px;
   color: var(--ink);
   font: var(--type-fine);
