@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Screen } from './state/flow.ts';
 import { EXAMPLE_OUTFIT } from './state/landing.ts';
+import { How } from './ui/How/How.tsx';
 import { Landing } from './ui/Landing/Landing.tsx';
 import styles from './NextApp.module.css';
 import { SiteHeader } from './ui/SiteHeader/SiteHeader.tsx';
@@ -14,11 +15,12 @@ const notYet = () => undefined;
 const TITLES: Record<Screen, string> = {
   landing: 'StyleVersed',
   where: 'Where are you going? · StyleVersed',
+  how: 'How do you like it? · StyleVersed',
 };
 
 /**
  * The redesign (D44–D56), built screen by screen beside App until the cutover (D49), when it
- * replaces it. So far: the landing and Where. What opens an unbuilt screen does nothing yet.
+ * replaces it. So far: the landing and the two questions. What opens an unbuilt screen does nothing yet.
  */
 export function NextApp() {
   const { mode, toggle } = useColorMode();
@@ -57,7 +59,8 @@ export function NextApp() {
           onComplete={notYet}
           onCheck={notYet}
         />
-      ) : (
+      ) : null}
+      {screen === 'where' ? (
         <Where
           event={flow.event}
           time={flow.time}
@@ -67,10 +70,28 @@ export function NextApp() {
           onTime={(time) => {
             act({ type: 'time', time });
           }}
-          onNext={notYet}
-          onAnywhere={notYet}
+          onNext={() => {
+            act({ type: 'next' });
+          }}
+          onAnywhere={() => {
+            act({ type: 'anywhere' });
+          }}
         />
-      )}
+      ) : null}
+      {screen === 'how' && flow.event ? (
+        <How
+          event={flow.event}
+          time={flow.time}
+          how={flow.how}
+          onChange={(change) => {
+            act({ type: 'how', change });
+          }}
+          onBack={() => {
+            act({ type: 'back' });
+          }}
+          onSuggest={notYet}
+        />
+      ) : null}
     </div>
   );
 }

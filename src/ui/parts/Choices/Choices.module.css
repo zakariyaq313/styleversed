@@ -1,0 +1,116 @@
+.row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+  padding: 14px 0;
+  border-top: 1px solid color-mix(in oklab, var(--ink) 11%, transparent);
+  color: var(--ink);
+}
+
+.label {
+  font: var(--type-interface);
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+/* The input sits inside, hidden, so the chip wears its states. */
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--corner-pill);
+  background: var(--chip);
+  font: var(--type-small);
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--surface-raised);
+}
+
+.chip:has(input:checked) {
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: none;
+}
+
+.chip:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.dots {
+  position: relative;
+  display: inline-flex;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--surface-raised);
+}
+
+.dot + .dot {
+  margin-left: -3px;
+}
+
+.tick {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+}
+
+.chip:has(input:checked) .dot {
+  visibility: hidden;
+}
+
+.chip:has(input:checked) .tick {
+  display: grid;
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-height: var(--target);
+  }
+}
+
+@media (max-width: 767px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Forced colours drop the fills and rings. */
+@media (forced-colors: active) {
+  .chip {
+    border: 1px solid CanvasText;
+  }
+
+  .chip:has(input:checked) {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .chip:has(input:focus-visible) {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+
+  .dot {
+    forced-color-adjust: none;
+  }
+}

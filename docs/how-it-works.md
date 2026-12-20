@@ -157,7 +157,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `Toast` confirms a change, with Undo where it can be undone, such as "Wear separate trousers". It stays until dismissed.
 
 **The redesign's shared pieces** (`ui/parts/`, session 13m) are the controls and small parts every new screen will use, built from the approved foundations (canvas FD3 and FD4) before any screen. Each is drawn only with the D54 tokens, so it follows the outfit's theme and both modes, and each has its stories under Parts in Storybook:
-- *Controls:* `Button` (the ink main button and the quiet one), `RoundButton` (the stage's arrows), `Chip` (a toggle with a tick when on), `ColourTile` (one colour in the picker: a radio, chosen by a ring, a badge and a bold name), `Switch`, `SearchField` and `LinkButton`.
+- *Controls:* `Button` (the ink main button and the quiet one), `RoundButton` (the stage's arrows, and Back beside a title), `Choices` (a row of answers as chips, built on native radios or checkboxes), `Chip` (a toggle with a tick when on), `ColourTile` (one colour in the picker: a radio, chosen by a ring, a badge and a bold name), `Switch`, `SearchField` and `LinkButton`.
 - *Pieces:* `PieceRow` in a `PieceList` (a piece you wear, or a slot the app picks), `Tell`, `Summary` (where and how, with Change), `SavedCard`, `Steps`, `Stamp`, `Toast` and `Keys`.
 - *Unavailable* is `aria-disabled`, not `disabled`: the control stays in the tab order and is announced as unavailable, so a keyboard or screen-reader user can still find it.
 - They sit beside the old components until the cutover (D49), when the screens move onto them and the old ones go.
@@ -166,7 +166,9 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `SiteHeader` is the top of every new screen: the name, How outfits are judged, Saved, and the switch between light and dark (a moon or a sun, D56). The page follows the device's setting until the visitor uses the switch.
 - `Landing` is the front door (canvas L4): the promise, the main button, the two tools, and an outfit with its reason. That outfit is the engine's real first pick for meeting friends. It ships as data (`state/landing.ts`), so the page doesn't wait for a ranking, and a test asks the engine the same question: if the engine ever changes its mind, the test fails.
 - `Where` is the first question (canvas S1f and S1d). The events are radio buttons in three groups, drawn as tiles; beside them is what the chosen one means. Those texts live in `data/eventGuide.ts`, each condensed from the events report. A wedding also asks for the time of day, through the shared `Segmented` control.
+- `How` is the second question (canvas S2f): jacket, weather, look, colour, and colours to avoid. Every row starts on the answer that changes nothing, so the outfit is one press away. The card beside it repeats in words what was asked for and leaves the rest to the app. The answers, their labels and those words live in `state/how.ts`, tested without a browser.
 - `state/flow.ts` holds which screen is open and what was answered, as a pure reducer, and writes it to the address (`?s=where&ev=wedding&t=evening`). `useFlow` connects that to the browser: a new screen adds a history entry, so Back works, and an answer updates the current one, so a reload keeps it. On a new screen, focus moves to its heading.
+- **Back keeps your answers.** An address is only as new as the visit to it, so going back from How to change the event would lose what was said on How. `goTo` settles it: between the questions, Back and Forward change the screen and the latest answers stay. Each history entry also remembers the screen it was opened from, so the Back button on the page goes back in the history instead of adding to it. A link straight to How has nothing to go back to, so there it opens Where.
 - `useOutfitTheme` colours the page from an outfit. `applyTheme` writes the theme's tokens on `<html>` as custom properties, before the browser paints, and the CSS picks them up. No component re-renders for a colour. Its undo removes them, which brings back the neutral first-load values.
 - `useBoxHeight` measures the stage, because the figure is drawn at a height in pixels and the stage follows the window.
 
@@ -555,8 +557,13 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Owner's call (D57):* nothing in the app refers to alcohol. One event is now "Meeting friends" and one brown leather is now Saddle. A test checks every event, colour and garment name, and the event texts.
 - *Reworded after review:* "one step above the restaurant" meant nothing to a reader. It now says "a little smarter than the place needs".
 
+**Session 16 (20 Dec): How, the second question.**
+- *Built, test-first:* the screen, the `Choices` row, and its answers in the flow and the address.
+- *Changed from the board, on purpose:* on S2f a chosen colour group shows its dots and a tick, and the row fits exactly one tick. A second would wrap the row and move the questions. The tick now takes the dots' place, so no chip ever changes width.
+- *Worth knowing:* the engine can already use the jacket and the colours to avoid. The weather, the look and the colour approach are asked but not used yet; they come with the per-event engine work, before the result screen.
+
 **Still to come:**
-- The other new screens, one at a time: How, the result, Complete, Check, then the rest. Their desktop designs are all approved.
+- The per-event engine work, then the other new screens, one at a time: the result, Complete, Check, then the rest. Their desktop designs are all approved.
 - Phones, after the desktop build.
 - The engine's preferences, test-first: jacket and colours to avoid are done (13k); next the lean table and scoped canon, with ranking tests per event; then colour approach, look, weather, and a wedding's day or evening.
 - Your wardrobe: every outfit your clothes make, and where to wear each.

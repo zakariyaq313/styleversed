@@ -28,6 +28,11 @@ export const Plain: Story = {};
 /** Accent: the outfit's stage accent, for the next-outfit arrow. */
 export const Accent: Story = { args: { tone: 'accent' } };
 
+/** Quiet: Back, beside a screen's title. */
+export const Quiet: Story = {
+  args: { label: 'Back', direction: 'previous', tone: 'quiet' },
+};
+
 /** At the first outfit Previous stays in place, dimmed. */
 export const Unavailable: Story = {
   args: { label: 'Previous outfit', direction: 'previous', unavailable: true },
