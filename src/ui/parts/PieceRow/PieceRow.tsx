@@ -13,14 +13,17 @@ export interface PieceRowProps {
         color: string | null;
       }
     | undefined;
-  onOpen: () => void;
+  /** What an empty slot says: "We’ll pick this", unless it's the visitor's to fill. */
+  empty?: string | undefined;
+  /** Opens it. Without this, a piece that's on is only shown (the verdict, canvas KV7). */
+  onOpen?: (() => void) | undefined;
 }
 
 /**
  * One slot of the outfit (canvas FD4). Filled: the swatch, the slot and the piece, with a chevron to
  * change it. Empty: a plus, the slot, "We’ll pick this" and "Add yours". The whole row is one button.
  */
-export function PieceRow({ slot, piece, onOpen }: PieceRowProps) {
+export function PieceRow({ slot, piece, empty = 'We’ll pick this', onOpen }: PieceRowProps) {
   if (!piece) {
     return (
       <button type="button" className={styles.row} onClick={onOpen}>
@@ -29,25 +32,31 @@ export function PieceRow({ slot, piece, onOpen }: PieceRowProps) {
         </span>
         <span className={styles.text}>
           <span className={styles.main}>{slot}</span>
-          <span className={styles.sub}>We’ll pick this</span>
+          <span className={styles.sub}>{empty}</span>
         </span>
         <span className={styles.action}>Add yours</span>
       </button>
     );
   }
-  return (
-    <button type="button" className={styles.row} onClick={onOpen}>
+  const face = (
+    <>
       {piece.color ? (
         <span className={styles.swatch} style={{ background: piece.color }} />
       ) : (
         <span className={styles.add} aria-hidden="true">
-          <Icon name="plus" size={18} weight={2} />
+          {onOpen ? <Icon name="plus" size={18} weight={2} /> : null}
         </span>
       )}
       <span className={styles.text}>
         <span className={styles.sub}>{slot}</span>
         <span className={styles.main}>{piece.name}</span>
       </span>
+    </>
+  );
+  if (!onOpen) return <div className={styles.row}>{face}</div>;
+  return (
+    <button type="button" className={styles.row} onClick={onOpen}>
+      {face}
       <Icon name="chevron-right" size={20} weight={2.4} />
     </button>
   );

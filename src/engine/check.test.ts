@@ -32,7 +32,7 @@ describe('checkOutfit: the verdict', () => {
       ),
       { occasion: 'smart-casual' },
     );
-    expect(v).toEqual({ contrast: 'high', issues: [], fixes: [] });
+    expect(v).toEqual({ contrast: 'high', issues: [], points: [], fixes: [], together: null });
   });
 
   it('lists failing gates first, then large penalties, each with its tier and sources', () => {
@@ -188,5 +188,27 @@ describe('checkOutfit: fixes', () => {
       ),
       { numRuns: 400 },
     );
+  });
+});
+
+describe('each point', () => {
+  it('names the piece it is about, and says whether anything is left after it', () => {
+    const { points, fixes, together } = checkOutfit(
+      ids(
+        null,
+        ['crew-tee', 'optic-white'],
+        ['sweatpants', 'mid-grey'],
+        ['running-sneaker', 'optic-white'],
+      ),
+      { occasion: 'business-casual' },
+    );
+    expect(points.length).toBeGreaterThan(1);
+    expect(fixes).toEqual([...points.map((p) => p.fix), together].filter((f) => f !== null));
+    const said = { top: 'T-shirt', bottom: 'joggers', footwear: 'running shoe', layer: '-' };
+    for (const { slot, note } of points) expect(note).toContain(said[slot]);
+    for (const { outfit, clean } of fixes) {
+      const left = checkOutfit(outfit, { occasion: 'business-casual' }).issues;
+      expect(clean).toBe(left.length === 0);
+    }
   });
 });

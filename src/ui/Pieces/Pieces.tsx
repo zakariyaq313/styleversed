@@ -2,7 +2,15 @@ import { useRef, useState } from 'react';
 import { cssColor } from '../../color/css.ts';
 import type { PieceIds } from '../../engine/resolve.ts';
 import type { SlotRead } from '../../engine/rules.ts';
-import { mineLabel, mineRows, readiness, standIn, type Mine } from '../../state/pieces.ts';
+import {
+  dressed,
+  mineLabel,
+  mineRows,
+  readiness,
+  standIn,
+  stillToAdd,
+  type Mine,
+} from '../../state/pieces.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { Button } from '../parts/Button/Button.tsx';
 import { LinkButton } from '../parts/LinkButton/LinkButton.tsx';
@@ -16,30 +24,49 @@ import { Picker } from './Picker.tsx';
 import styles from './Pieces.module.css';
 
 export interface PiecesProps {
+  /** Complete asks for what you have; Check for everything you have on (canvas KP). */
+  tool: 'complete' | 'check';
   pieces: Mine;
+  /** The row open on arrival: "Change them", from a verdict. */
+  start?: SlotRead | null;
   steps: readonly string[];
   mode: ColorMode;
   onPiece: (slot: SlotRead, piece: PieceIds | null) => void;
   onBack: () => void;
   onNext: () => void;
+  /** Checks a whole outfit, when Complete has nothing left to pick. */
+  onCheck?: () => void;
 }
 
 const HINT = {
   none: 'Add at least one piece, and we’ll pick the rest.',
   ready: '',
-  whole: 'That’s a whole outfit. Remove a piece and we’ll find one to go with the rest.',
+  whole: 'That’s a whole outfit, so there’s nothing left to pick.',
 };
 
 /**
- * Complete my outfit's first question (canvas CP4, MC1): the pieces the visitor has, on the figure in
- * their colours with the rest in grey, and a row for each slot that opens to add, change or remove one.
+ * The first question of both tools (canvas CP4, KP, MC1): the visitor's pieces, on the figure in their
+ * colours with the rest in grey, and a row for each slot that opens to add, change or remove one.
  */
-export function Pieces({ pieces, steps, mode, onPiece, onBack, onNext }: PiecesProps) {
-  const [open, setOpen] = useState<SlotRead | null>(null);
+export function Pieces({
+  tool,
+  pieces,
+  start = null,
+  steps,
+  mode,
+  onPiece,
+  onBack,
+  onNext,
+  onCheck,
+}: PiecesProps) {
+  const [open, setOpen] = useState<SlotRead | null>(start);
+  const check = tool === 'check';
   const card = useRef<HTMLDivElement>(null);
   const outfit = standIn(pieces);
   useOutfitTheme(outfit, mode);
   const state = readiness(pieces);
+  const ready = check ? dressed(pieces) : state === 'ready';
+  const named = (label: string) => (check ? label : `${label} · yours`);
 
   /** The button that opened or closed a row is gone, so focus goes to what took its place. */
   const show = (slot: SlotRead, next: boolean) => {
@@ -51,13 +78,13 @@ export function Pieces({ pieces, steps, mode, onPiece, onBack, onNext }: PiecesP
 
   return (
     <main className={styles.pieces}>
-      <Stage outfit={outfit} label={mineLabel(pieces)} />
+      <Stage outfit={outfit} label={mineLabel(pieces, tool)} />
       <section className={styles.words}>
         <Steps steps={steps} current={0} />
         <div className={styles.heading}>
           <RoundButton label="Back" direction="previous" tone="quiet" onClick={onBack} />
           <h1 tabIndex={-1} className={styles.title}>
-            What have you got?
+            {check ? 'What are you wearing?' : 'What have you got?'}
           </h1>
         </div>
         <div ref={card} className={styles.card} data-open={open ? true : undefined}>
@@ -87,7 +114,7 @@ export function Pieces({ pieces, steps, mode, onPiece, onBack, onNext }: PiecesP
                             </span>
                           )}
                           <span className={styles.text}>
-                            <span className={styles.sub}>{piece ? `${label} · yours` : label}</span>
+                            <span className={styles.sub}>{piece ? named(label) : label}</span>
                             <span className={styles.main}>
                               {piece ? piece.name : 'Which one is yours?'}
                             </span>
@@ -121,7 +148,8 @@ export function Pieces({ pieces, steps, mode, onPiece, onBack, onNext }: PiecesP
                     </div>
                   ) : (
                     <PieceRow
-                      slot={piece ? `${label} · yours` : label}
+                      slot={piece ? named(label) : label}
+                      empty={check ? (slot === 'layer' ? 'Optional' : 'Not added yet') : undefined}
                       piece={piece ? { name: piece.name, color: cssColor(piece.color) } : undefined}
                       onOpen={() => {
                         show(slot, true);
@@ -135,11 +163,17 @@ export function Pieces({ pieces, steps, mode, onPiece, onBack, onNext }: PiecesP
         </div>
         <div className={styles.next}>
           <p role="status" className={styles.hint}>
-            {HINT[state]}
+            {check ? stillToAdd(pieces) : HINT[state]}
           </p>
-          <Button iconEnd="arrow-right" unavailable={state !== 'ready'} onClick={onNext}>
-            Next: where you’re going
-          </Button>
+          {!check && state === 'whole' && onCheck ? (
+            <Button iconEnd="arrow-right" onClick={onCheck}>
+              Check it instead
+            </Button>
+          ) : (
+            <Button iconEnd="arrow-right" unavailable={!ready} onClick={onNext}>
+              Next: where you’re going
+            </Button>
+          )}
         </div>
       </section>
     </main>

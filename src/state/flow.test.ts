@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../data/occasions';
 import { AVOIDABLE } from '../engine/prefs';
 import type { OutfitIds } from '../engine/resolve';
-import { askOf, flowReducer, goTo, readFlow, START, writeFlow, type Flow } from './flow';
+import { askOf, contextOf, flowReducer, goTo, readFlow, START, writeFlow, type Flow } from './flow';
 import { HOW_OPTIONS, NO_PREFERENCE, type How } from './how';
-import { readiness, type Mine } from './pieces';
+import { dressed, readiness, type Mine } from './pieces';
 
 const where: Flow = { ...START, screen: 'where' };
 const RUGGED: How = { ...NO_PREFERENCE, look: 'rugged', avoid: ['pink-red'] };
@@ -29,10 +29,12 @@ const SUIT: OutfitIds = { ...DENIM, layer: ['suit', 'navy'], bottom: null };
 const CHINOS: Mine = { bottom: ['chinos', 'teal'] };
 const SUITED: Mine = { layer: ['suit', 'navy'], footwear: ['oxford', 'black'] };
 const WHOLE: Mine = { ...SUITED, top: ['dress-shirt', 'optic-white'] };
+const asksWhere = ({ tool, pieces }: Pick<Flow, 'tool' | 'pieces'>) =>
+  tool === 'suggest' || (tool === 'check' ? dressed(pieces) : readiness(pieces) === 'ready');
 const anyFlow: fc.Arbitrary<Flow> = fc
   .record({
     screen: fc.constantFrom('where' as const, 'how' as const, 'result' as const),
-    tool: fc.constantFrom('suggest' as const, 'complete' as const),
+    tool: fc.constantFrom('suggest' as const, 'complete' as const, 'check' as const),
     pieces: fc.constantFrom<Mine>({}, CHINOS, SUITED, WHOLE),
     event: fc.constantFrom(null, ...EVENTS.map((e) => e.id)),
     time: fc.constantFrom('any' as const, 'day' as const, 'evening' as const),
@@ -41,15 +43,19 @@ const anyFlow: fc.Arbitrary<Flow> = fc
   })
   .map((f) => ({
     ...f,
-    outfit: f.event ? f.outfit : null,
-    pieces: f.tool === 'complete' ? f.pieces : {},
-    screen:
-      f.tool === 'complete' && readiness(f.pieces) !== 'ready'
-        ? ('pieces' as const)
-        : f.event
-          ? f.screen
-          : ('where' as const),
-    how: f.tool === 'complete' && f.pieces.layer ? { ...f.how, jacket: 'either' as const } : f.how,
+    outfit: f.event && f.tool !== 'check' ? f.outfit : null,
+    pieces: f.tool === 'suggest' ? {} : f.pieces,
+    screen: !asksWhere(f)
+      ? ('pieces' as const)
+      : f.event && !(f.tool === 'check' && f.screen === 'how')
+        ? f.screen
+        : ('where' as const),
+    how:
+      f.tool === 'check'
+        ? NO_PREFERENCE
+        : f.tool === 'complete' && f.pieces.layer
+          ? { ...f.how, jacket: 'either' as const }
+          : f.how,
     time: f.event === 'wedding' ? f.time : 'any',
   }));
 
@@ -284,5 +290,73 @@ describe('Complete my outfit', () => {
         pieces: {},
       });
     }
+  });
+});
+
+describe('Check my outfit', () => {
+  const start = flowReducer(START, { type: 'check' });
+  const worn: Flow = { ...start, pieces: WHOLE };
+
+  it('asks for the whole outfit, then where, then answers, and Back goes the same way', () => {
+    expect(start).toEqual({ ...START, screen: 'pieces', tool: 'check' });
+    expect(flowReducer({ ...start, pieces: CHINOS }, { type: 'next' }).screen).toBe('pieces');
+    const asked = flowReducer(flowReducer(worn, { type: 'next' }), {
+      type: 'event',
+      event: 'office',
+    });
+    expect(asked.screen).toBe('where');
+    const result = flowReducer(asked, { type: 'next' });
+    expect(result.screen).toBe('result');
+    expect(flowReducer(asked, { type: 'anywhere' }).screen).toBe('result');
+    expect(flowReducer(result, { type: 'back' })).toEqual(asked);
+    expect(flowReducer(asked, { type: 'back' }).screen).toBe('pieces');
+    expect(writeFlow(result)).toBe(
+      '?s=result&pa=c&ev=office&c=layer:suit.navy~top:dress-shirt.optic-white~footwear:oxford.black',
+    );
+  });
+
+  it('ranks nothing, and is judged by the event alone', () => {
+    const asked: Flow = { ...worn, screen: 'result', event: 'office' };
+    expect(askOf(asked)).toBeNull();
+    expect(contextOf(asked)).toMatchObject({ event: 'office', prefs: NO_PREFERENCE });
+    expect(contextOf(worn)).toBeNull();
+  });
+
+  it('takes over a whole outfit from Complete, without How’s answers', () => {
+    const complete: Flow = {
+      ...START,
+      screen: 'pieces',
+      tool: 'complete',
+      pieces: WHOLE,
+      event: 'office',
+      how: { ...RUGGED, jacket: 'either' },
+    };
+    expect(flowReducer(complete, { type: 'checkThese' })).toEqual({
+      ...complete,
+      screen: 'where',
+      tool: 'check',
+      how: NO_PREFERENCE,
+    });
+    const part: Flow = { ...complete, pieces: CHINOS };
+    expect(flowReducer(part, { type: 'checkThese' })).toBe(part);
+  });
+
+  it('puts a fix on and stays where it is', () => {
+    const asked: Flow = { ...worn, screen: 'result', event: 'office' };
+    const fixed: Mine = { ...WHOLE, footwear: ['oxford', 'chocolate'] };
+    expect(flowReducer(asked, { type: 'wear', pieces: fixed })).toEqual({
+      ...asked,
+      pieces: fixed,
+    });
+  });
+
+  it('a link to How goes to Where, and one missing a piece starts from the pieces', () => {
+    const c = 'layer:suit.navy~top:dress-shirt.optic-white~footwear:oxford.black';
+    expect(readFlow(`?s=how&pa=c&ev=office&look=rugged&c=${c}`)).toEqual({
+      ...worn,
+      screen: 'where',
+      event: 'office',
+    });
+    expect(readFlow('?s=result&pa=c&ev=office&c=bottom:chinos.teal').screen).toBe('pieces');
   });
 });

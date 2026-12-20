@@ -101,8 +101,9 @@ test('a suit takes the trousers’ place, and a whole outfit leaves nothing to p
   await expect(next(page)).not.toHaveAttribute('aria-disabled');
   await button(page, /^Shoes/).click();
   await button(page, 'Closed formal lace-up').click();
-  await expect(page.getByText(/^That’s a whole outfit\./)).toBeVisible();
-  await expect(next(page)).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByText(/^That’s a whole outfit,/)).toBeVisible();
+  await expect(next(page)).toHaveCount(0);
+  await expect(button(page, 'Check it instead')).toBeVisible();
   await button(page, 'Remove').click();
   await expect(next(page)).not.toHaveAttribute('aria-disabled');
 });

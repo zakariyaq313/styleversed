@@ -1,0 +1,172 @@
+/* Canvas KV7: the figure keeps the place it has on every other screen, and the verdict sits beside it. */
+
+.verdict {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 470px minmax(0, 1fr);
+  gap: 56px;
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: 4px var(--space-48) 28px;
+  color: var(--ink);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+  max-width: 620px;
+  padding-bottom: 10px;
+}
+
+.title {
+  margin-top: 6px;
+  font: var(--type-d1);
+  letter-spacing: var(--tracking-d1);
+}
+
+.lead {
+  font: var(--type-lead);
+}
+
+.card {
+  align-self: stretch;
+}
+
+.others {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.others[hidden] {
+  display: none;
+}
+
+.note,
+.reason {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 8px;
+  font: var(--type-small);
+}
+
+.note {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.note svg,
+.reason svg {
+  margin-top: 2px;
+}
+
+.why + .others {
+  margin-top: 12px;
+}
+
+/* Under the piece it's about, in line with its name. */
+.flag {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: -6px;
+  padding: 0 4px 16px 58px;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* The quiet button's usual fill is the card's own colour, so here it takes a tint of the ink. */
+.card .ways > [data-variant='quiet'] {
+  background: color-mix(in oklch, var(--ink) 7%, transparent);
+}
+
+.card .ways > [data-variant='quiet']:hover {
+  background: color-mix(in oklch, var(--ink) 13%, transparent);
+}
+
+.dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 18%);
+}
+
+.why {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  border-radius: var(--corner-key);
+  font: var(--type-interface);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.why:hover {
+  text-decoration-thickness: 2px;
+}
+
+.why[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+/* Canvas ST2. */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  z-index: 2;
+  max-width: calc(100vw - 48px);
+}
+
+@media (max-width: 1199px) {
+  .verdict {
+    grid-template-columns: 380px minmax(0, 1fr);
+    gap: var(--space-32);
+  }
+}
+
+/* One column until phones and tablets get their own design: the outfit, then the words. */
+@media (max-width: 899px) {
+  .verdict {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 96px;
+  }
+
+  .words {
+    max-width: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .verdict {
+    padding-inline: var(--space-20);
+  }
+
+  .title {
+    font-size: 42px;
+  }
+
+  .flag {
+    padding-left: 4px;
+  }
+}
+
+@media (forced-colors: active) {
+  .dot {
+    forced-color-adjust: none;
+  }
+}

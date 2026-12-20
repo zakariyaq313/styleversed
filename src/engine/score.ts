@@ -403,7 +403,16 @@ function pieceTerm(
       const labels = hits.map(([, label]) => label);
       return [hits.reduce((sum, [score]) => sum + score, 0), note?.(labels, ctx)];
     },
-    { perPiece: { scope: 'garments', value: (p, ctx) => value(p, ctx)?.[0] ?? 0 } },
+    {
+      perPiece: {
+        scope: 'garments',
+        value: (p, ctx) => value(p, ctx)?.[0] ?? 0,
+        note: (p, ctx) => {
+          const [score, label] = value(p, ctx) ?? [0, ''];
+          return score === 0 ? undefined : note?.([label], ctx);
+        },
+      },
+    },
   );
 }
 

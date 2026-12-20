@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
-import { askOf, type Screen } from './state/flow.ts';
+import { useEffect, useRef, useState } from 'react';
+import type { SlotRead } from './engine/rules.ts';
+import { askOf, contextOf, type Screen, type Tool } from './state/flow.ts';
 import { EXAMPLE_OUTFIT } from './state/landing.ts';
+import { wornIds } from './state/pieces.ts';
 import { dropStoppedEngine, engineClient } from './ui/engine.ts';
 import { How } from './ui/How/How.tsx';
 import { Landing } from './ui/Landing/Landing.tsx';
@@ -12,6 +14,7 @@ import { useColorMode } from './ui/useColorMode.ts';
 import { useFlow } from './ui/useFlow.ts';
 import { useOutfitTheme } from './ui/useOutfitTheme.ts';
 import { useRanking } from './ui/useRanking.ts';
+import { Verdict } from './ui/Verdict/Verdict.tsx';
 import { Where } from './ui/Where/Where.tsx';
 
 const TITLES: Record<Screen, string> = {
@@ -22,18 +25,29 @@ const TITLES: Record<Screen, string> = {
   result: 'Your outfit · StyleVersed',
 };
 
-const STEPS = { suggest: ['Where', 'How'], complete: ['Your pieces', 'Where', 'How'] } as const;
+const CHECK_TITLES: Partial<Record<Screen, string>> = {
+  pieces: 'What are you wearing? · StyleVersed',
+  result: 'Your outfit, checked · StyleVersed',
+};
+
+const STEPS: Record<Tool, readonly string[]> = {
+  suggest: ['Where', 'How'],
+  complete: ['Your pieces', 'Where', 'How'],
+  check: ['Your outfit', 'Where'],
+};
 
 /**
  * The redesign (D44–D56), built screen by screen beside App until the cutover (D49), when it
- * replaces it. So far: Suggest an outfit and Complete my outfit. What would
+ * replaces it. So far: Suggest an outfit and the two tools. What would
  * open an unbuilt screen isn't shown yet (D64).
  */
 export function NextApp() {
   const { mode, toggle } = useColorMode();
   const [flow, act] = useFlow();
-  const { screen } = flow;
-  const steps = STEPS[flow.tool];
+  const { screen, tool } = flow;
+  const steps = STEPS[tool];
+  /** The piece to open on the way back to the pieces: "Change them", on a verdict. */
+  const [openSlot, setOpenSlot] = useState<SlotRead | null>(null);
   // Started with the questions, so the first ranking doesn't pay for loading it (§7.12). Ranked as
   // How is answered, so the outfit is usually ready before it's asked for.
   const client = screen === 'landing' ? null : engineClient();
@@ -48,13 +62,16 @@ export function NextApp() {
   const page = useRef<HTMLDivElement>(null);
   const shown = useRef(screen);
   useEffect(() => {
-    document.title = TITLES[screen];
+    document.title = (tool === 'check' ? CHECK_TITLES[screen] : undefined) ?? TITLES[screen];
     if (shown.current === screen) return;
     shown.current = screen;
     // The control that opened the screen is gone, so focus carries on from the new heading.
     window.scrollTo(0, 0);
     page.current?.querySelector('h1')?.focus({ preventScroll: true });
-  }, [screen]);
+  }, [screen, tool]);
+
+  const outfit = tool === 'check' ? wornIds(flow.pieces) : null;
+  const ctx = contextOf(flow);
 
   return (
     <div ref={page} className={styles.page}>
@@ -71,12 +88,23 @@ export function NextApp() {
             act({ type: 'suggest' });
           }}
           onComplete={() => {
+            setOpenSlot(null);
             act({ type: 'complete' });
+          }}
+          onCheck={() => {
+            setOpenSlot(null);
+            act({ type: 'check' });
           }}
         />
       ) : null}
-      {screen === 'pieces' ? (
+      {screen === 'pieces' && tool !== 'suggest' ? (
         <Pieces
+          key={tool}
+          tool={tool}
+          start={openSlot}
+          onCheck={() => {
+            act({ type: 'checkThese' });
+          }}
           pieces={flow.pieces}
           steps={steps}
           mode={mode}
@@ -87,6 +115,7 @@ export function NextApp() {
             act({ type: 'back' });
           }}
           onNext={() => {
+            setOpenSlot(null);
             act({ type: 'next' });
           }}
         />
@@ -96,12 +125,13 @@ export function NextApp() {
           event={flow.event}
           time={flow.time}
           steps={steps}
+          check={tool === 'check'}
           onBack={
-            flow.tool === 'complete'
-              ? () => {
+            tool === 'suggest'
+              ? undefined
+              : () => {
                   act({ type: 'back' });
                 }
-              : undefined
           }
           onEvent={(event) => {
             act({ type: 'event', event });
@@ -135,7 +165,27 @@ export function NextApp() {
           }}
         />
       ) : null}
-      {screen === 'result' && client ? (
+      {screen === 'result' && client && outfit && ctx ? (
+        <Verdict
+          client={client}
+          flow={flow}
+          outfit={outfit}
+          ctx={ctx}
+          mode={mode}
+          onWear={(pieces) => {
+            act({ type: 'wear', pieces });
+          }}
+          onPiece={(slot) => {
+            setOpenSlot(slot);
+            act({ type: 'pieces' });
+          }}
+          onChange={() => {
+            act({ type: 'back' });
+          }}
+          onRetry={ranking.retry}
+        />
+      ) : null}
+      {screen === 'result' && client && tool !== 'check' ? (
         <Result
           client={client}
           ranking={ranking}

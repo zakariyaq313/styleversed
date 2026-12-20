@@ -36,12 +36,27 @@ export interface Fix {
   outfit: OutfitIds;
   /** The issues it clears. */
   resolves: string[];
+  /** Nothing is left to look at once it's made. */
+  clean: boolean;
+}
+
+/** What's wrong with one piece, said of that piece alone, and the change that settles it if there is one. */
+export interface Point {
+  slot: SlotRead;
+  ruleId: string;
+  note: string;
+  fix: Fix | null;
 }
 
 export interface Verdict {
   contrast: ContrastBand;
   issues: Issue[];
+  /** The issues that are about one piece, outside in; the rest are about pieces together. */
+  points: Point[];
+  /** Each point's fix, then `together`. */
   fixes: Fix[];
+  /** Every single fix at once, one change per slot, when there are several. */
+  together: Fix | null;
 }
 
 const RULE_BY_ID = new Map([...GATES, ...SCORE_TERMS].map((r) => [r.id, r]));
@@ -205,12 +220,15 @@ export function checkOutfit(ids: OutfitIds, ctx: EvalContext): Verdict {
   const o = resolve(ids);
   const issues = issuesOf(ids, ctx);
   const singles: Single[] = [];
+  const wrong: { slot: SlotRead; rule: string }[] = [];
 
   for (const slot of ['layer', 'top', 'bottom', 'footwear'] as const) {
     const p = o[slot];
     if (!p || (slot === 'bottom' && o.layer?.garment === p.garment)) continue;
     const resolves = wrongHere(p, ctx);
-    const fix = resolves && eventFix(ids, slot, p, issues, ctx);
+    if (!resolves) continue;
+    wrong.push({ slot, rule: resolves });
+    const fix = eventFix(ids, slot, p, issues, ctx);
     if (fix) singles.push({ ...fix, resolves });
   }
 
@@ -221,18 +239,45 @@ export function checkOutfit(ids: OutfitIds, ctx: EvalContext): Verdict {
     const usual = o.layer.garment.colors;
     recolours.push(recolourFix(ids, 'layer', o.layer, usual, WHITE_JACKET, issues, ctx));
   }
-  singles.push(...recolours.filter((fix) => fix !== null));
+  for (const fix of recolours) {
+    if (!fix) continue;
+    singles.push(fix);
+    wrong.push({ slot: fix.slot, rule: fix.resolves });
+  }
 
-  const fixes: Fix[] = singles.map(({ slot, piece, resolves }) => ({
-    changes: [{ slot, ids: piece }],
-    outfit: withPiece(ids, slot, piece),
-    resolves: [resolves],
-  }));
+  const fixOf = (made: Pick<Fix, 'changes' | 'outfit'>, resolves: string[]): Fix => ({
+    ...made,
+    resolves,
+    clean: issuesOf(made.outfit, ctx).length === 0,
+  });
+  const points = wrong.map(({ slot, rule }): Point => {
+    const p = o[slot];
+    // A rule's own note covers every piece it found, so ask it about this one.
+    const own = p && RULE_BY_ID.get(rule)?.perPiece?.note?.(p, ctx);
+    const single = singles.find((s) => s.slot === slot && s.resolves === rule);
+    return {
+      slot,
+      ruleId: rule,
+      note: own ?? issues.find((i) => i.ruleId === rule)?.note ?? '',
+      fix: single
+        ? fixOf(
+            {
+              changes: [{ slot, ids: single.piece }],
+              outfit: withPiece(ids, slot, single.piece),
+            },
+            [rule],
+          )
+        : null,
+    };
+  });
+
+  let together: Fix | null = null;
   if (singles.length > 1) {
     const targets = new Set(singles.map((s) => s.resolves));
     const clears = (after: Issue[]) => after.every((i) => !targets.has(i.ruleId));
     const combined = combine(singles, ids, (outfit) => holds(outfit, issues, ctx, clears));
-    if (combined) fixes.push({ ...combined, resolves: [...targets] });
+    together = combined && fixOf(combined, [...targets]);
   }
-  return { contrast: contrastBand(o.top.color, o.bottom.color), issues, fixes };
+  const fixes = [...points.map((p) => p.fix), together].filter((fix) => fix !== null);
+  return { contrast: contrastBand(o.top.color, o.bottom.color), issues, points, fixes, together };
 }

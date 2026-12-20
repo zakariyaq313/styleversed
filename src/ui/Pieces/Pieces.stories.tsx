@@ -5,6 +5,7 @@ import { withMine, type Mine } from '../../state/pieces.ts';
 import { Pieces } from './Pieces.tsx';
 
 interface SceneProps {
+  tool?: 'complete' | 'check';
   pieces: Mine;
   mode: 'light' | 'dark';
   onBack: () => void;
@@ -12,14 +13,16 @@ interface SceneProps {
 }
 
 /** The screen with the pieces kept, as the app keeps them. */
-function Scene({ pieces, ...props }: SceneProps) {
+function Scene({ pieces, tool = 'complete', ...props }: SceneProps) {
   const [mine, setMine] = useState(pieces);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
       <Pieces
         {...props}
+        tool={tool}
         pieces={mine}
-        steps={['Your pieces', 'Where', 'How']}
+        onCheck={() => undefined}
+        steps={tool === 'check' ? ['Your outfit', 'Where'] : ['Your pieces', 'Where', 'How']}
         onPiece={(slot, piece) => {
           setMine((now) => withMine(now, slot, piece));
         }}
@@ -78,6 +81,11 @@ export const Whole: Story = {
       footwear: ['oxford', 'black'],
     },
   },
+};
+
+/** Check my outfit asks for everything you have on (canvas KP). */
+export const ToCheck: Story = {
+  args: { tool: 'check', pieces: { ...CHINOS, top: ['ocbd', 'light-blue'] } },
 };
 
 /** Phones: one column. A phone design comes after the desktop build. */

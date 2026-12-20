@@ -1,0 +1,157 @@
+/**
+ * The redesign's Check my outfit (canvas KP, KV7): what you have on, then where, then a verdict with
+ * the smallest change that settles it.
+ */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', typeof name === 'string' ? { name, exact: true } : { name });
+const outfit = (page: Page) =>
+  page.getByRole('list', { name: 'Your outfit' }).getByRole('listitem');
+/** The outfit on the approved board. */
+const BOARD =
+  '&pa=c&ev=office&c=layer:sport-coat.navy~top:ocbd.light-blue~bottom:chinos.olive~footwear:derby.black';
+
+async function open(page: Page, query: string) {
+  await page.goto(`./next.html${query}`);
+  await expect(page.locator('canvas').first()).toHaveAttribute('data-drawn', '', {
+    timeout: 15_000,
+  });
+  await page.evaluate(() => document.fonts.ready);
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the verdict has no axe violations (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    const clean = async () => {
+      expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+    };
+    await open(page, `?s=result${BOARD}`);
+    await expect(heading(page)).toHaveText('One thing to look at.');
+    await button(page, 'Why the rest works').click();
+    await clean();
+    await page.getByRole('slider').press('PageUp');
+    await clean();
+    await button(page, 'Put on tobacco').click();
+    await expect(heading(page)).toHaveText('This works.');
+    await clean();
+  });
+}
+
+test('from what you have on to a verdict, a change and back', async ({ page }) => {
+  await page.goto('./next.html');
+  await button(page, /^Check my outfit/).click();
+  await expect(heading(page)).toHaveText('What are you wearing?');
+  const next = button(page, 'Next: where you’re going');
+  await expect(next).toHaveAttribute('aria-disabled', 'true');
+  for (const [row, garment, colour] of [
+    [/^Top/, 'Casual shirt', 'Light Blue'],
+    [/^Bottom/, 'Chinos', 'Olive'],
+    [/^Shoes/, 'Open formal lace-up', 'Black'],
+  ] as const) {
+    await button(page, row).click();
+    await button(page, garment).click();
+    await page.getByRole('radio', { name: colour, exact: true }).click();
+    await button(page, 'Done').click();
+  }
+  // A jacket is optional.
+  await expect(button(page, /^Jacket Optional/)).toBeVisible();
+  await next.click();
+  await page.getByRole('main').locator('label').filter({ hasText: 'Everyday office' }).click();
+  await button(page, 'Check my outfit').click();
+
+  await expect(heading(page)).toHaveText('One thing to look at.');
+  await expect(page.getByText('Change the shoes and it works.')).toBeVisible();
+  await expect(outfit(page).last()).toContainText('Black leather reads business');
+  await button(page, 'Put on tobacco').click();
+  await expect(heading(page)).toHaveText('This works.');
+  await expect(heading(page)).toBeFocused();
+  await expect(outfit(page).last()).toContainText('Tobacco');
+  await expect(outfit(page).last()).not.toContainText('yours');
+
+  await button(page, 'Undo').click();
+  await expect(heading(page)).toHaveText('One thing to look at.');
+  await expect(outfit(page).last()).toContainText('Black');
+  await button(page, 'Change them').click();
+  await expect(heading(page)).toHaveText('What are you wearing?');
+  // The shoes are open already.
+  await expect(button(page, 'Open formal lace-up')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the handle compares yours with the change, by keyboard and by dragging', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, `?s=result${BOARD}`);
+  const handle = page.getByRole('slider', { name: 'Compare with tobacco' });
+  await expect(handle).toHaveAttribute('aria-valuetext', 'Yours');
+  await expect(page.getByText('One thing.', { exact: true })).toBeVisible();
+  await handle.press('End');
+  await expect(handle).toHaveAttribute('aria-valuetext', 'Changed');
+  await handle.press('Home');
+  await expect(handle).toHaveAttribute('aria-valuenow', '0');
+
+  const stage = await page.getByRole('region', { name: 'Your outfit on the figure' }).boundingBox();
+  const at = await handle.boundingBox();
+  if (!stage || !at) throw new Error('Nothing is drawn there.');
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(stage.x + stage.width / 2, at.y, { steps: 5 });
+  await page.mouse.up();
+  await expect(handle).toHaveAttribute('aria-valuenow', '50');
+  await expect(page.getByText('One thing.', { exact: true })).toHaveCount(0);
+});
+
+test('a change pressed twice is undone once, and none of ours becomes yours', async ({ page }) => {
+  await open(
+    page,
+    '?s=result&pa=c&ev=office&c=top:crew-tee.optic-white~bottom:chinos.khaki~footwear:derby.black',
+  );
+  await expect(heading(page)).toHaveText('Two things to look at.');
+  await button(page, 'Put on tobacco').dblclick();
+  await expect(heading(page)).toHaveText('One thing to look at.');
+  await button(page, 'Undo').click();
+  await expect(heading(page)).toHaveText('Two things to look at.');
+  await button(page, 'Put on tobacco').click();
+  await expect(heading(page)).toHaveText('One thing to look at.');
+  await button(page, 'Put on optic white formal shirt').click();
+  await expect(heading(page)).toHaveText('This works.');
+  await expect(outfit(page).filter({ hasText: 'yours' })).toHaveText(/Khaki chinos/);
+});
+
+test('a whole outfit in Complete can be checked instead', async ({ page }) => {
+  await open(
+    page,
+    '?s=pieces&pa=f&c=layer:suit.navy~top:dress-shirt.optic-white~footwear:oxford.black',
+  );
+  await button(page, 'Check it instead').click();
+  await page.getByRole('main').locator('label').filter({ hasText: 'Job interview' }).click();
+  await button(page, 'Check my outfit').click();
+  await expect(heading(page)).toHaveText('This works.');
+  await expect(outfit(page)).toHaveCount(3);
+  await page.goBack();
+  await expect(page.getByRole('radio', { name: /Job interview/ })).toBeChecked();
+});
+
+for (const [width, height] of [
+  [1920, 1080],
+  [1440, 900],
+  [1280, 720],
+  [1024, 768],
+  [768, 1024],
+  [390, 844],
+  [360, 640],
+] as const) {
+  test(`the verdict fits across ${String(width)} × ${String(height)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, `?s=result${BOARD}`);
+    await expect(heading(page)).toHaveText('One thing to look at.');
+    const [wide, tall] = await page.evaluate(() => {
+      const root = document.documentElement;
+      return [root.scrollWidth - root.clientWidth, root.scrollHeight] as const;
+    });
+    expect(wide).toBe(0);
+    if (height === 900) expect(tall).toBe(900);
+  });
+}

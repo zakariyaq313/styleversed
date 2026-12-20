@@ -94,7 +94,12 @@ export interface Rule {
    * The rule is a sum over single pieces: a score term adds `value` for each piece in scope; a
    * gate fails when any piece's value is non-zero. Lets the enumerator work per piece.
    */
-  perPiece?: { scope: Scope; value(p: Piece, ctx: EvalContext): number };
+  perPiece?: {
+    scope: Scope;
+    value(p: Piece, ctx: EvalContext): number;
+    /** What the rule says of this piece alone, where its value isn't zero. */
+    note?(p: Piece, ctx: EvalContext): string | undefined;
+  };
   /**
    * The rule fires exactly when, for some list here, every garment id or #tag in it is among the
    * outfit's garments (VETOES, WHITELIST): a gate then fails. Lets the enumerator use bitmasks.

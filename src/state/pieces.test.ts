@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   chosenOf,
+  dressed,
   isMine,
   mineLabel,
   mineRows,
   readiness,
   standIn,
+  stillToAdd,
   whyNothing,
   withMine,
+  wornIds,
   type Mine,
 } from './pieces';
 
@@ -64,6 +67,22 @@ describe('the visitor’s pieces', () => {
     expect(isMine(CHINOS, 'bottom', outfit)).toBe(true);
     expect(isMine(CHINOS, 'top', outfit)).toBe(false);
     expect(isMine(CHINOS, 'bottom', { ...outfit, bottom: ['chinos', 'navy'] })).toBe(false);
+  });
+
+  it('can be checked with a top, a bottom or a suit, and shoes', () => {
+    const suit: Mine = { layer: ['suit', 'navy'], top: ['dress-shirt', 'optic-white'] };
+    expect(dressed(suit)).toBe(false);
+    expect(stillToAdd(suit)).toBe('Still to add: shoes.');
+    expect(stillToAdd({})).toBe('Still to add: a top, a bottom and shoes.');
+    expect(wornIds(suit)).toBeNull();
+    const whole = withMine(suit, 'footwear', ['oxford', 'black']);
+    expect(wornIds(whole)).toEqual({ ...whole, bottom: null });
+    expect(stillToAdd(whole)).toBe('');
+    // A jacket is optional.
+    const noJacket = withMine(whole, 'bottom', ['chinos', 'olive']);
+    expect(wornIds(noJacket)).toEqual({ ...noJacket, layer: null });
+    expect(mineLabel(noJacket, 'check')).not.toContain('grey');
+    expect(mineLabel(CHINOS, 'check')).toBe('Your olive chinos. The grey pieces aren’t added yet.');
   });
 
   it('says why nothing goes with them', () => {

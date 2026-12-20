@@ -100,7 +100,7 @@ function pieceGate(
     ...gate,
     kind: 'gate',
     reads: scopeReads(scope),
-    perPiece: { scope, value: (p, ctx) => Number(fails(p, ctx)) },
+    perPiece: { scope, value: (p, ctx) => Number(fails(p, ctx)), note },
     evaluate(o, ctx) {
       const off = scopePieces(o, scope).find((p) => fails(p, ctx));
       return off ? fail(gate.id, note(off, ctx)) : pass(gate.id);

@@ -15,3 +15,9 @@
 .stamp[data-size='small'] {
   font: var(--type-d3);
 }
+
+.stamp[data-tone='warn'] {
+  padding: 10px 16px 10px 12px;
+  background: var(--warn-stamp);
+  color: var(--on-warn-stamp);
+}
