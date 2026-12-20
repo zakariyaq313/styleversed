@@ -217,7 +217,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - **Back keeps your answers.** An address is only as new as the visit to it, so going back from How to change the event would lose what was said on How. `goTo` settles it: between the questions, Back and Forward change the screen and the latest answers stay. Each history entry also remembers two things. One is when its answers were given, so after a jump through the history menu the newest answers win, wherever they are. The other is the screen it was opened from, so the Back button on the page goes back in the history instead of adding to it. A link straight to How has nothing to go back to, so there it opens Where.
 - `useOutfitTheme` colours the page from an outfit. `applyTheme` writes the theme's tokens on `<html>` as custom properties, before the browser paints, and the CSS picks them up. No component re-renders for a colour. Its undo removes them, which brings back the neutral first-load values.
 - `useBoxHeight` measures the stage, because the figure is drawn at a height in pixels and the stage follows the window.
-- `motion.ts` is how the new app moves. `move(kind, update)` makes a change as one movement and `useLinger` keeps something on screen while it fades out; `styles/motion.css` says which parts glide. `Reveal` (in `ui/parts`) opens and closes in place, and `OutfitView/crossfade.ts` fades one outfit into the next.
+- `motion.ts` is how the new app moves. `move(kind, update, { way })` makes a change as one movement, with a direction (in, out, open or close), and `useLinger` keeps something on screen while it fades out; `styles/motion.css` says which parts glide. `Reveal` (in `ui/parts`) opens and closes in place, and `OutfitView/crossfade.ts` fades one outfit into the next.
 
 **The first app's results screen** (session 13) shows the find and whole-outfit results:
 - `ResultsScreen` asks the engine worker for the ranking, holds which outfit is on stage, and lays the parts out: stage and cards on the left, the editor on the right; on phones, one column.
@@ -709,6 +709,8 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Found by a test:* while the browser moves those pictures, it gives every click to the page itself, so a quick press on Done did nothing. The helper now ends the movement and hands the click on.
 - *Also:* a double press on Next used to be harmless because the button was gone by the second press. With a movement in between it would have skipped a screen, so the second press is ignored.
 - *The figure's fade:* the two pictures are added in shares that make a whole. Laid over each other with ordinary transparency, the cloth would turn see-through halfway.
+- *Then the owner asked for directions:* not everything should fade. A piece on the result now opens from the right and Back returns from the left, the questions follow one another the same way, and a row on Complete and Check unfolds downwards and folds back up. The two halves of a sliding card travel side by side; a test measures the gap.
+- *Found in review:* a second press on Back while the screen was leaving added a step to the history, and a long list that arrived after its piece was closed started a movement of its own. Both have a test.
 - *For tests:* every other end-to-end test asks for reduced motion and sees the page at rest.
 
 **Still to come,** in order:
