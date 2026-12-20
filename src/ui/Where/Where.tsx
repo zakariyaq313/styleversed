@@ -4,6 +4,7 @@ import { EVENT_BY_ID, EVENTS, type EventDef } from '../../data/occasions.ts';
 import { asksTime, type TimeOfDay } from '../../state/flow.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { Button } from '../parts/Button/Button.tsx';
+import { RoundButton } from '../parts/RoundButton/RoundButton.tsx';
 import { Segmented } from '../parts/Segmented/Segmented.tsx';
 import { Steps } from '../parts/Steps/Steps.tsx';
 import styles from './Where.module.css';
@@ -11,11 +12,15 @@ import styles from './Where.module.css';
 export interface WhereProps {
   event: string | null;
   time: TimeOfDay;
+  /** The questions, this one among them: Complete my outfit asks for the pieces first. */
+  steps: readonly string[];
   onEvent: (event: string) => void;
   onTime: (time: TimeOfDay) => void;
   onNext: () => void;
   /** "No particular event": chosen and continued in one go. */
   onAnywhere: () => void;
+  /** Back to the question before, when there is one. */
+  onBack?: (() => void) | undefined;
 }
 
 const GROUPS = ['Work', 'Social', 'Everyday'] as const;
@@ -29,7 +34,16 @@ const TIMES = [
  * The first question (canvas S1f and S1d): where you're going, and beside it what the chosen event
  * means. Nothing is chosen on arrival, since people tend to keep a default they didn't pick.
  */
-export function Where({ event, time, onEvent, onTime, onNext, onAnywhere }: WhereProps) {
+export function Where({
+  event,
+  time,
+  steps,
+  onEvent,
+  onTime,
+  onNext,
+  onAnywhere,
+  onBack,
+}: WhereProps) {
   const id = useId();
   const chosen = event ? EVENT_BY_ID.get(event) : undefined;
   const means = event ? EVENT_GUIDE[event] : undefined;
@@ -37,10 +51,15 @@ export function Where({ event, time, onEvent, onTime, onNext, onAnywhere }: Wher
   return (
     <main className={styles.where} aria-labelledby={id}>
       <div className={styles.question}>
-        <Steps steps={['Where', 'How']} current={0} />
-        <h1 id={id} tabIndex={-1} className={styles.title}>
-          Where are you going?
-        </h1>
+        <Steps steps={steps} current={steps.indexOf('Where')} />
+        <div className={styles.heading}>
+          {onBack ? (
+            <RoundButton label="Back" direction="previous" tone="quiet" onClick={onBack} />
+          ) : null}
+          <h1 id={id} tabIndex={-1} className={styles.title}>
+            Where are you going?
+          </h1>
+        </div>
         <div role="radiogroup" aria-labelledby={id} className={styles.groups}>
           {GROUPS.map((group) => (
             <div

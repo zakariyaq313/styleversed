@@ -20,6 +20,7 @@ const meta = {
   component: Where,
   render: (args) => <Answering {...args} />,
   args: {
+    steps: ['Where', 'How'],
     event: null,
     time: 'any',
     onEvent: fn(),
@@ -46,4 +47,9 @@ export const Phone: Story = {
   args: { event: 'wedding' },
   tags: ['phone'],
   globals: { viewport: { value: 'phone', isRotated: false } },
+};
+
+/** In Complete my outfit, after the visitor's own pieces. */
+export const AfterPieces: Story = {
+  args: { event: 'friends', steps: ['Your pieces', 'Where', 'How'], onBack: fn() },
 };

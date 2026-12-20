@@ -5,6 +5,7 @@ import { AVOIDABLE } from '../engine/prefs';
 import type { OutfitIds } from '../engine/resolve';
 import { askOf, flowReducer, goTo, readFlow, START, writeFlow, type Flow } from './flow';
 import { HOW_OPTIONS, NO_PREFERENCE, type How } from './how';
+import { readiness, type Mine } from './pieces';
 
 const where: Flow = { ...START, screen: 'where' };
 const RUGGED: How = { ...NO_PREFERENCE, look: 'rugged', avoid: ['pink-red'] };
@@ -25,9 +26,14 @@ const DENIM: OutfitIds = {
   footwear: ['leather-sneaker', 'optic-white'],
 };
 const SUIT: OutfitIds = { ...DENIM, layer: ['suit', 'navy'], bottom: null };
+const CHINOS: Mine = { bottom: ['chinos', 'teal'] };
+const SUITED: Mine = { layer: ['suit', 'navy'], footwear: ['oxford', 'black'] };
+const WHOLE: Mine = { ...SUITED, top: ['dress-shirt', 'optic-white'] };
 const anyFlow: fc.Arbitrary<Flow> = fc
   .record({
     screen: fc.constantFrom('where' as const, 'how' as const, 'result' as const),
+    tool: fc.constantFrom('suggest' as const, 'complete' as const),
+    pieces: fc.constantFrom<Mine>({}, CHINOS, SUITED, WHOLE),
     event: fc.constantFrom(null, ...EVENTS.map((e) => e.id)),
     time: fc.constantFrom('any' as const, 'day' as const, 'evening' as const),
     how: anyHow,
@@ -36,7 +42,14 @@ const anyFlow: fc.Arbitrary<Flow> = fc
   .map((f) => ({
     ...f,
     outfit: f.event ? f.outfit : null,
-    screen: f.event ? f.screen : 'where',
+    pieces: f.tool === 'complete' ? f.pieces : {},
+    screen:
+      f.tool === 'complete' && readiness(f.pieces) !== 'ready'
+        ? ('pieces' as const)
+        : f.event
+          ? f.screen
+          : ('where' as const),
+    how: f.tool === 'complete' && f.pieces.layer ? { ...f.how, jacket: 'either' as const } : f.how,
     time: f.event === 'wedding' ? f.time : 'any',
   }));
 
@@ -190,5 +203,86 @@ describe('the result', () => {
       prefs: RUGGED,
     });
     expect(askOf({ ...START, event: 'wedding', time: 'evening' })?.ctx.time).toBe('evening');
+  });
+});
+
+describe('Complete my outfit', () => {
+  const start = flowReducer(START, { type: 'complete' });
+  const chinos = flowReducer(start, { type: 'piece', slot: 'bottom', piece: ['chinos', 'teal'] });
+
+  it('asks for the pieces, then where, then how, and Back goes the same way', () => {
+    expect(start.screen).toBe('pieces');
+    expect(flowReducer(start, { type: 'next' })).toBe(start);
+    const where = flowReducer(chinos, { type: 'next' });
+    expect(where.screen).toBe('where');
+    const how = flowReducer(flowReducer(where, { type: 'event', event: 'friends' }), {
+      type: 'next',
+    });
+    expect(how.screen).toBe('how');
+    expect(flowReducer(where, { type: 'back' })).toEqual(chinos);
+    expect(flowReducer(chinos, { type: 'back' })).toEqual(START);
+    expect(writeFlow(how)).toBe('?s=how&pa=f&ev=friends&c=bottom:chinos.teal');
+  });
+
+  it('ranks around the pieces, and not without any or with nothing left to pick', () => {
+    const friends = { ...chinos, event: 'friends' };
+    expect(askOf(friends)).toMatchObject({
+      path: 'find',
+      chosen: { bottom: { garmentId: 'chinos', colorId: 'teal' } },
+    });
+    expect(askOf({ ...friends, pieces: {} })).toBeNull();
+    expect(askOf({ ...friends, pieces: WHOLE })).toBeNull();
+  });
+
+  it('a jacket of your own answers How’s first question', () => {
+    const asked = flowReducer(chinos, { type: 'how', change: { jacket: 'none' } });
+    const jacket = { type: 'piece', slot: 'layer', piece: ['bomber', 'navy'] } as const;
+    expect(flowReducer(asked, jacket).how.jacket).toBe('either');
+  });
+
+  it('builds around a piece from a result, keeping the answers', () => {
+    const result: Flow = {
+      ...START,
+      screen: 'result',
+      event: 'office',
+      how: RUGGED,
+      outfit: DENIM,
+    };
+    const built = flowReducer(result, {
+      type: 'build',
+      slot: 'footwear',
+      piece: ['derby', 'black'],
+    });
+    expect(built).toEqual({
+      ...result,
+      screen: 'pieces',
+      tool: 'complete',
+      pieces: { footwear: ['derby', 'black'] },
+      outfit: null,
+    });
+    // Back opens the suggestion it came from, not the new journey's answers.
+    expect(goTo(built, result, false)).toEqual(result);
+  });
+
+  it('keeps a changed piece when going forward before there is an event', () => {
+    const where = flowReducer(chinos, { type: 'next' });
+    const changed = flowReducer(chinos, { type: 'piece', slot: 'top', piece: ['polo', 'navy'] });
+    expect(goTo(changed, where, false)).toEqual({ ...changed, screen: 'where' });
+    // With no piece left there is nothing to ask about.
+    expect(goTo(start, where, false)).toEqual(where);
+  });
+
+  it('a link it can’t read starts from the pieces', () => {
+    for (const c of [
+      '',
+      'bottom:chinos',
+      'bottom:toga.navy',
+      'layer:suit.navy~bottom:jeans.navy',
+    ]) {
+      expect(readFlow(`?s=result&pa=f&ev=office&c=${c}`)).toMatchObject({
+        screen: 'pieces',
+        pieces: {},
+      });
+    }
   });
 });

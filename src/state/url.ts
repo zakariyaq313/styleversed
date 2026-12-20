@@ -167,6 +167,26 @@ export function readOutfit(text: string): OutfitIds | null {
   return pieces && idsOfPieces(pieces);
 }
 
+/** Some pieces as links write them, each in its colour: "top:ocbd.navy~footwear:derby.black". */
+export const writePieces = (pieces: Partial<Record<PieceSlot, PieceIds>>): string =>
+  SLOTS.flatMap((slot) => {
+    const piece = pieces[slot];
+    return piece ? [`${slot}:${piece[0]}.${piece[1]}`] : [];
+  }).join('~');
+
+/** Null when any of it can't be read, a colour is missing, or a suit comes with other trousers. */
+export function readPieces(text: string): Partial<Record<PieceSlot, PieceIds>> | null {
+  const parsed = parsePieces(text, { whole: false });
+  if (!parsed) return null;
+  const out: Partial<Record<PieceSlot, PieceIds>> = {};
+  for (const slot of SLOTS) {
+    const ids = idsOfPiece(parsed[slot]);
+    if (parsed[slot] && !ids) return null;
+    if (ids) out[slot] = ids;
+  }
+  return out.layer && isSuit(out.layer[0]) && out.bottom ? null : out;
+}
+
 const choiceOf = (piece: ParsedPiece, withColour: boolean): PieceChoice => ({
   garmentId: piece.garmentId,
   color:

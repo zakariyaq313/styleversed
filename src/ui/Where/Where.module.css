@@ -21,6 +21,12 @@
   min-width: 0;
 }
 
+.heading {
+  display: flex;
+  gap: var(--space-16);
+  align-items: center;
+}
+
 .title {
   font: var(--type-d1);
   letter-spacing: var(--tracking-d1);

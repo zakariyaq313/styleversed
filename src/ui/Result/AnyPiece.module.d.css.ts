@@ -2,8 +2,5 @@
 declare const styles: {
   readonly colours: string;
   readonly garments: string;
-  readonly group: string;
-  readonly label: string;
-  readonly tiles: string;
 };
 export default styles;

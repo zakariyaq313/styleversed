@@ -25,6 +25,7 @@ const meta = {
   component: How,
   render: (args) => <Answering {...args} />,
   args: {
+    steps: ['Where', 'How'],
     event: 'friends',
     time: 'any',
     how: NO_PREFERENCE,
@@ -65,4 +66,9 @@ export const Phone: Story = {
   args: { how: { ...NO_PREFERENCE, look: 'rugged', avoid: ['pink-red'] } },
   tags: ['phone'],
   globals: { viewport: { value: 'phone', isRotated: false } },
+};
+
+/** In Complete my outfit with a jacket of the visitor's own: there is nothing to ask about one. */
+export const OwnJacket: Story = {
+  args: { steps: ['Your pieces', 'Where', 'How'], ownJacket: true },
 };

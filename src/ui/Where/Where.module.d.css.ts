@@ -6,6 +6,7 @@ declare const styles: {
   readonly event: string;
   readonly group: string;
   readonly groups: string;
+  readonly heading: string;
   readonly hint: string;
   readonly label: string;
   readonly lead: string;
