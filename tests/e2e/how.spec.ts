@@ -96,6 +96,34 @@ test('Next opens it, and the answers survive going back to change the event', as
   await expect(soFar(page).getByRole('listitem').first()).toHaveText('Cold weather');
 });
 
+test('the newest answers win after a jump over the questions in the history', async ({ page }) => {
+  await page.goto('./next.html');
+  await page.getByRole('button', { name: 'Suggest an outfit' }).click();
+  await page.getByRole('main').locator('label').filter({ hasText: 'Dinner out' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await choose(page, 'Weather', 'Cold');
+
+  // Where's own entry is older than the answer on How, so it must not replace it.
+  await page.evaluate(() => {
+    window.history.go(-2);
+  });
+  await expect(heading(page)).toHaveText(/^Say where you’re going/);
+  await page.goForward();
+  await expect(heading(page)).toHaveText('Where are you going?');
+  await page.goForward();
+  await expect(soFar(page).getByRole('listitem').first()).toHaveText('Cold weather');
+
+  // But an event changed after the same jump is newer than How's entry.
+  await page.evaluate(() => {
+    window.history.go(-2);
+  });
+  await expect(heading(page)).toHaveText(/^Say where you’re going/);
+  await page.goForward();
+  await page.getByRole('main').locator('label').filter({ hasText: 'Evening party' }).click();
+  await page.goForward();
+  await expect(soFar(page).getByRole('heading')).toHaveText('Evening party');
+});
+
 test('No particular event goes straight to it', async ({ page }) => {
   await page.goto('./next.html?s=where');
   await page.getByRole('button', { name: /^No particular event/ }).click();

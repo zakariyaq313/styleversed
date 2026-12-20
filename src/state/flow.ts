@@ -100,9 +100,12 @@ function readHow(query: URLSearchParams): How {
 /**
  * The browser went Back or Forward to an entry. Between the questions the visitor's latest answers
  * stay and only the screen changes: an entry's address is as old as the visit to it, so going back
- * to change the event would otherwise lose what was said on How.
+ * to change the event would otherwise lose what was said on How. After a jump over a question the
+ * entry can hold the latest answers instead, and then they win (`entryIsNewer`).
  */
-export function goTo(now: Flow, entry: Flow): Flow {
-  if (now.screen === 'landing' || entry.screen === 'landing' || !now.event) return entry;
+export function goTo(now: Flow, entry: Flow, entryIsNewer: boolean): Flow {
+  if (entryIsNewer || now.screen === 'landing' || entry.screen === 'landing' || !now.event) {
+    return entry;
+  }
   return { ...now, screen: entry.screen };
 }

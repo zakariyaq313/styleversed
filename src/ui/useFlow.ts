@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   flowReducer,
   goTo,
@@ -7,7 +7,7 @@ import {
   type Flow,
   type FlowAction,
 } from '../state/flow.ts';
-import { dropWaitingAddress, openedFrom, writeAddress } from './address.ts';
+import { dropWaitingAddress, openEntry, writeAddress } from './address.ts';
 
 const addressOf = (flow: Flow) => window.location.pathname + writeFlow(flow);
 
@@ -17,14 +17,22 @@ const addressOf = (flow: Flow) => window.location.pathname + writeFlow(flow);
  */
 export function useFlow(): [Flow, (action: FlowAction) => void] {
   const [flow, setFlow] = useState(() => readFlow(window.location.search));
+  /** When the answers in `flow` were given. */
+  const answeredAt = useRef(openEntry().at);
 
   useEffect(() => {
     const read = () => {
       dropWaitingAddress();
-      const next = goTo(flow, readFlow(window.location.search));
+      const { at } = openEntry();
+      const next = goTo(flow, readFlow(window.location.search), at > answeredAt.current);
+      // What was shown wins only over older answers; the landing and a newer entry bring their own.
+      if (next.screen === 'landing' || flow.screen === 'landing') answeredAt.current = at;
+      else answeredAt.current = Math.max(at, answeredAt.current);
       setFlow(next);
       // The entry takes the latest answers, so a reload keeps them too.
-      if (next.screen !== 'landing') writeAddress(addressOf(next), null);
+      if (next.screen !== 'landing') {
+        writeAddress(addressOf(next), { from: null, at: answeredAt.current });
+      }
     };
     window.addEventListener('popstate', read);
     return () => {
@@ -35,12 +43,16 @@ export function useFlow(): [Flow, (action: FlowAction) => void] {
   const act = useCallback(
     (action: FlowAction) => {
       const next = flowReducer(flow, action);
-      if (action.type === 'back' && openedFrom() === next.screen) {
+      if (action.type === 'back' && openEntry().from === next.screen) {
         window.history.back();
         return;
       }
       setFlow(next);
-      writeAddress(addressOf(next), next.screen === flow.screen ? null : flow.screen);
+      answeredAt.current = Date.now();
+      writeAddress(addressOf(next), {
+        from: next.screen === flow.screen ? null : flow.screen,
+        at: answeredAt.current,
+      });
     },
     [flow],
   );

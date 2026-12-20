@@ -121,17 +121,23 @@ describe('the browser’s Back and Forward', () => {
   const how: Flow = { screen: 'how', event: 'office', time: 'any', how: RUGGED };
 
   it('keeps the latest answers between the questions, and changes only the screen', () => {
-    expect(goTo(how, { ...where, event: 'dinner' })).toEqual({ ...how, screen: 'where' });
+    const older = false;
+    expect(goTo(how, { ...where, event: 'dinner' }, older)).toEqual({ ...how, screen: 'where' });
     const changed: Flow = { ...how, screen: 'where', event: 'dinner' };
-    expect(goTo(changed, how)).toEqual({ ...how, event: 'dinner' });
+    expect(goTo(changed, how, older)).toEqual({ ...how, event: 'dinner' });
+  });
+
+  it('takes the entry’s answers when they are the latest', () => {
+    const old: Flow = { ...where, event: 'office' };
+    expect(goTo(old, how, true)).toEqual(how);
   });
 
   it('takes everything from the address when coming from or going to the landing', () => {
-    expect(goTo(START, how)).toEqual(how);
-    expect(goTo(how, START)).toEqual(START);
+    expect(goTo(START, how, false)).toEqual(how);
+    expect(goTo(how, START, false)).toEqual(START);
   });
 
   it('never opens How without an event', () => {
-    expect(goTo(where, how)).toEqual(how);
+    expect(goTo(where, how, false)).toEqual(how);
   });
 });
