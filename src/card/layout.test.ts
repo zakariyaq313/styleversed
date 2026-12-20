@@ -27,13 +27,13 @@ const measure: Measure = (text, style) => {
 /** A wider face still: shrinking must keep everything inside its box. */
 const wide: Measure = (text, style) => measure(text, style) * 1.2;
 
-const DRINKS_0: OutfitIds = {
+const FRIENDS_0: OutfitIds = {
   layer: ['unstructured-blazer', 'olive'],
   top: ['ocbd', 'light-blue'],
   bottom: ['wool-trousers', 'mid-grey'],
   footwear: ['penny-loafer', 'espresso'],
 };
-const DRINKS_5: OutfitIds = {
+const FRIENDS_5: OutfitIds = {
   layer: null,
   top: ['ocbd', 'optic-white'],
   bottom: ['wool-trousers', 'mid-grey'],
@@ -51,7 +51,7 @@ function input(ids: OutfitIds, over: Partial<CardInput> = {}): CardInput {
     outfit,
     name: 'Balanced Neutrals',
     effect: 'Easy contrast',
-    event: 'drinks',
+    event: 'friends',
     level: 3,
     classic: true,
     theme: deriveTheme(themeItems(outfit), 'light'),
@@ -76,8 +76,8 @@ const close = (a: Oklch, b: Oklch) => {
 
 describe('cardNumber', () => {
   it('is FNV-1a of the outfit key, mod 10000, four digits', () => {
-    expect(cardNumber(resolve(DRINKS_0).key)).toBe('2421');
-    expect(cardNumber(resolve(DRINKS_5).key)).toBe('0795');
+    expect(cardNumber(resolve(FRIENDS_0).key)).toBe('2421');
+    expect(cardNumber(resolve(FRIENDS_5).key)).toBe('0795');
     expect(
       cardNumber(
         'layer:sport-coat.tobacco~top:ocbd.light-blue~bottom:wool-trousers.mid-grey~footwear:penny-loafer.espresso',
@@ -92,17 +92,17 @@ describe('cardNumber', () => {
 });
 
 describe('layoutCard: the approved card (OC11)', () => {
-  const card = layoutCard(input(DRINKS_0), measure);
+  const card = layoutCard(input(FRIENDS_0), measure);
 
   it('is 1080 × 1512 on a tint of the outfit hue', () => {
     expect([card.width, card.height]).toEqual([CARD.width, CARD.height]);
     const [ground] = card.draws;
     expect(ground).toMatchObject({ kind: 'rect', x: 0, y: 0, w: 1080, h: 1512 });
-    if (ground?.kind === 'rect') close(ground.fill, [0.905, 0.012, input(DRINKS_0).theme.hue]);
+    if (ground?.kind === 'rect') close(ground.fill, [0.905, 0.012, input(FRIENDS_0).theme.hue]);
   });
 
   it('a near-neutral outfit gets a near-neutral tint', () => {
-    const [ground] = layoutCard(input(DRINKS_5), measure).draws;
+    const [ground] = layoutCard(input(FRIENDS_5), measure).draws;
     if (ground?.kind !== 'rect') throw new Error('No ground');
     expect(ground.fill[1]).toBeLessThan(0.006);
   });
@@ -113,13 +113,13 @@ describe('layoutCard: the approved card (OC11)', () => {
     expect(text(card, 'StyleVersed')?.style.font).toBe('display');
     expect(text(card, '[your domain]/c/2421')).toBeTruthy();
     expect(card.link).toBe('[your domain]/c/2421');
-    expect(text(card, 'For drinks with friends')?.style.weight).toBe(700);
+    expect(text(card, 'For meeting friends')?.style.weight).toBe(700);
     expect(text(card, 'Easy contrast · Smart casual')).toBeTruthy();
     const y = (s: string) => text(card, s)?.y ?? NaN;
     expect(y('StyleVersed')).toBeLessThan(y('Balanced'));
     expect(y('Balanced')).toBeLessThan(y('Neutrals'));
-    expect(y('Neutrals')).toBeLessThan(y('For drinks with friends'));
-    expect(y('For drinks with friends')).toBeLessThan(y('Easy contrast · Smart casual'));
+    expect(y('Neutrals')).toBeLessThan(y('For meeting friends'));
+    expect(y('For meeting friends')).toBeLessThan(y('Easy contrast · Smart casual'));
   });
 
   it('stands the figure in the middle of the left column, 1070 tall, 44 from the bottom', () => {
@@ -157,24 +157,24 @@ describe('layoutCard: the approved card (OC11)', () => {
   it('stamps a classic', () => {
     expect(text(card, 'Classic.')).toBeTruthy();
     expect(
-      text(layoutCard(input(DRINKS_0, { classic: false }), measure), 'Classic.'),
+      text(layoutCard(input(FRIENDS_0, { classic: false }), measure), 'Classic.'),
     ).toBeUndefined();
   });
 
   it('describes itself for screen readers', () => {
     expect(card.alt).toBe(
-      'Balanced Neutrals, for drinks with friends: olive soft blazer, light blue casual shirt, mid grey formal trousers, espresso leather loafers.',
+      'Balanced Neutrals, for meeting friends: olive soft blazer, light blue casual shirt, mid grey formal trousers, espresso leather loafers.',
     );
   });
 
   it('is the same every time', () => {
-    expect(layoutCard(input(DRINKS_0), measure)).toEqual(card);
+    expect(layoutCard(input(FRIENDS_0), measure)).toEqual(card);
   });
 });
 
 describe('layoutCard: other outfits', () => {
   it('without a jacket, three blocks share the column', () => {
-    const blocks = rects(layoutCard(input(DRINKS_5), measure)).filter((r) => r.x === 760);
+    const blocks = rects(layoutCard(input(FRIENDS_5), measure)).filter((r) => r.x === 760);
     expect(blocks).toHaveLength(3);
     const total = 0.25 + 0.35 + 0.1;
     blocks.forEach((b, i) => {
@@ -195,7 +195,7 @@ describe('layoutCard: other outfits', () => {
   });
 
   it('leaves the event out when there is none', () => {
-    const card = layoutCard(input(DRINKS_0, { event: 'none' }), measure);
+    const card = layoutCard(input(FRIENDS_0, { event: 'none' }), measure);
     expect(texts(card).some((t) => t.text.startsWith('For '))).toBe(false);
     expect(card.alt.startsWith('Balanced Neutrals: olive')).toBe(true);
   });
@@ -236,7 +236,7 @@ describe('layoutCard: fit with the longest names', () => {
       for (const event of EVENTS) {
         expectFits(
           layoutCard(
-            input(DRINKS_0, { name, event: event.id, effect: 'A crisp light-dark split' }),
+            input(FRIENDS_0, { name, event: event.id, effect: 'A crisp light-dark split' }),
             m,
           ),
           m,
@@ -260,11 +260,11 @@ describe('layoutCard: fit with the longest names', () => {
     );
     if (!colour || !shoe || !top) throw new Error('No data');
     const outfit = resolve({
-      ...DRINKS_0,
+      ...FRIENDS_0,
       top: [top.id, top.colors[0] ?? 'navy'],
       footwear: [shoe.id, shoe.colors[0] ?? 'black'],
     });
-    const card = layoutCard({ ...input(DRINKS_0), outfit: withLayer(outfit, colour) }, m);
+    const card = layoutCard({ ...input(FRIENDS_0), outfit: withLayer(outfit, colour) }, m);
     expectFits(card, m);
   });
 });
@@ -273,7 +273,7 @@ describe('layoutCard: contrast', () => {
   it('every block colour in the library carries its text at 4.5:1', () => {
     for (const c of COLORS) {
       const card = layoutCard(
-        input(DRINKS_0, { outfit: withLayer(resolve(DRINKS_0), c) }),
+        input(FRIENDS_0, { outfit: withLayer(resolve(FRIENDS_0), c) }),
         measure,
       );
       const block = rects(card).find((r) => r.x === 760 && r.y === 0);
@@ -288,7 +288,7 @@ describe('layoutCard: contrast', () => {
 
   it('the text on the tint reaches 4.5:1 at every hue, and the stamp on its own fill', () => {
     for (let hue = 0; hue < 360; hue += 15) {
-      const base = input(DRINKS_0);
+      const base = input(FRIENDS_0);
       const card = layoutCard({ ...base, theme: { ...base.theme, hue } }, measure);
       const [ground] = card.draws;
       if (ground?.kind !== 'rect') throw new Error('ground');

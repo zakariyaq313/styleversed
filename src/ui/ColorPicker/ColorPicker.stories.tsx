@@ -76,7 +76,7 @@ export const MoreColours: Story = {
 export const SearchByAlias: Story = {
   args: { garmentId: 'dress-shirt' },
   play: async ({ canvasElement }) => {
-    await userEvent.type(within(canvasElement).getByRole('searchbox'), 'wine');
+    await userEvent.type(within(canvasElement).getByRole('searchbox'), 'maroon');
   },
 };
 

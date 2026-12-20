@@ -36,7 +36,7 @@ type Story = StoryObj<typeof meta>;
 export const Arrival: Story = {};
 
 /** Most events: what people wear there, then Next. */
-export const Chosen: Story = { args: { event: 'drinks' } };
+export const Chosen: Story = { args: { event: 'friends' } };
 
 /** A wedding also asks for the time of day, because its colours follow it. */
 export const Wedding: Story = { args: { event: 'wedding' } };

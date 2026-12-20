@@ -82,7 +82,7 @@ describe('explain', () => {
       null,
       ['ocbd', 'optic-white'],
       ['chinos', 'khaki'],
-      ['penny-loafer', 'cognac'],
+      ['penny-loafer', 'saddle'],
     );
     const e = explained(o, ctx);
     expect(e.reason).toBe(

@@ -8,7 +8,7 @@ export const EVENT_GUIDE: Readonly<Record<string, string>> = {
   office:
     'A shirt or sweater with chinos or formal trousers, and leather shoes or clean leather sneakers. A jacket is optional. Navy, grey, light blue and earthy colours are the safe ground.',
   client:
-    'Dress at your client’s level, or one step above. Wear a jacket: a blazer works as well as a suit. Add a formal shirt and leather shoes, and keep it to one quiet colour at most.',
+    'Dress as smartly as your client, or a little more. Wear a jacket: a blazer works as well as a suit. Add a formal shirt and leather shoes, and keep it to one quiet colour at most.',
   interview:
     'A navy or charcoal suit, a white or light blue shirt and dark leather shoes. Some workplaces ask for less, but too formal is safer than too casual. No jeans, no sneakers, nothing loud.',
   creative:
@@ -18,9 +18,9 @@ export const EVENT_GUIDE: Readonly<Record<string, string>> = {
   party:
     'A jacket, and richer colours than the office: burgundy, forest green, chocolate. A tie is optional, a sweater can replace the shirt, and loafers are the classic shoe. Avoid looking like you came straight from work.',
   dinner:
-    'Aim one step above the restaurant. A casual shirt or sweater, chinos or dark jeans, and loafers or boots. A soft blazer is welcome. Only a very smart place needs a suit.',
-  drinks:
-    'The most relaxed of the social events. Jeans or dark chinos, a T-shirt or casual shirt, and clean sneakers or boots, with a casual jacket if you like. Darker colours suit a night out. A suit is too much.',
+    'Go a little smarter than the place needs. A casual shirt or sweater, chinos or dark jeans, and loafers or boots. A soft blazer is welcome. Only a very smart place needs a suit.',
+  friends:
+    'The most relaxed of the social events. Jeans or dark chinos, a T-shirt or casual shirt, and clean sneakers or boots, with a casual jacket if you like. Darker colours suit the evening. A suit is too much.',
   family:
     'Neat but relaxed: a casual shirt or sweater, chinos, and loafers, boots or leather sneakers. Richer colours suit the cold months, lighter ones the summer. A suit is too much, joggers too little.',
   weekend:

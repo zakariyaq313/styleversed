@@ -32,12 +32,12 @@ export const FAMILY_WORDS: Readonly<Record<string, readonly ColorId[]>> = {
   ],
   denim: ['light-wash', 'mid-wash', 'dark-wash', 'indigo-rinse', 'washed-black'],
   beige: ['stone', 'sand', 'khaki', 'ecru'],
-  brown: ['camel', 'tan', 'snuff', 'taupe', 'cognac', 'tobacco', 'chocolate', 'espresso'],
+  brown: ['camel', 'tan', 'snuff', 'taupe', 'saddle', 'tobacco', 'chocolate', 'espresso'],
   green: ['olive', 'moss', 'sage', 'forest', 'teal', 'petrol'],
   red: ['red', 'burgundy', 'oxblood', 'brick', 'rust', 'terracotta', 'coral'],
   pink: ['pale-pink', 'dusty-pink', 'salmon', 'coral'],
   purple: ['lavender', 'aubergine'],
-  orange: ['rust', 'terracotta', 'salmon', 'coral', 'cognac'],
+  orange: ['rust', 'terracotta', 'salmon', 'coral', 'saddle'],
   yellow: ['mustard', 'ochre'],
 };
 

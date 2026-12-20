@@ -148,17 +148,17 @@ describe('canon', () => {
       'white-shirt-with-navy-or-grey-tailoring',
       'grey-with-brown-shoes',
     ]);
-    const cognac = outfit(
+    const saddle = outfit(
       ['ocbd', 'optic-white'],
       ['chinos', 'mid-grey'],
-      ['penny-loafer', 'cognac'],
+      ['penny-loafer', 'saddle'],
     );
-    expect(canon(cognac)).toEqual([]);
+    expect(canon(saddle)).toEqual([]);
   });
 
-  it('pairs khaki, stone or sand with tan, cognac or tobacco', () => {
+  it('pairs khaki, stone or sand with tan, saddle or tobacco', () => {
     expect(
-      canon(outfit(['ocbd', 'light-blue'], ['chinos', 'khaki'], ['penny-loafer', 'cognac'])),
+      canon(outfit(['ocbd', 'light-blue'], ['chinos', 'khaki'], ['penny-loafer', 'saddle'])),
     ).toEqual(['light-trousers-with-mid-brown-shoes']);
     expect(
       canon(outfit(['ocbd', 'light-blue'], ['chinos', 'khaki'], ['penny-loafer', 'espresso'])),
@@ -178,7 +178,7 @@ describe('canon', () => {
       'dark-jeans-with-loafers-or-white-sneakers',
     ]);
     expect(jeans(['canvas-sneaker', 'optic-white'])).toEqual([]);
-    expect(jeans(['penny-loafer', 'cognac'])).toEqual([]);
+    expect(jeans(['penny-loafer', 'saddle'])).toEqual([]);
   });
 
   it('rewards the whitelisted high-low', () => {
@@ -189,7 +189,7 @@ describe('canon', () => {
     expect(term(suit('navy', 'black'), 'canon', ctx('business-formal'))).toBe(W.canonCap);
     expect(
       term(
-        outfit(['ocbd', 'light-blue'], ['chinos', 'khaki'], ['penny-loafer', 'cognac']),
+        outfit(['ocbd', 'light-blue'], ['chinos', 'khaki'], ['penny-loafer', 'saddle']),
         'canon',
       ),
     ).toBe(W.canonPair);
@@ -311,10 +311,10 @@ describe('colour and garment terms', () => {
   });
 
   it('R8: penalises shoes much lighter than the trousers, exempting light sneakers', () => {
-    // cognac 0.522 over navy 0.288: 0.104 past the 0.13 allowance
+    // saddle 0.522 over navy 0.288: 0.104 past the 0.13 allowance
     expect(
       term(
-        outfit(['ocbd', 'optic-white'], ['chinos', 'navy'], ['penny-loafer', 'cognac']),
+        outfit(['ocbd', 'optic-white'], ['chinos', 'navy'], ['penny-loafer', 'saddle']),
         'R8-lighter-shoe',
       ),
     ).toBeCloseTo((0.104 / 0.05) * W.lighterShoePer005, 2);
@@ -359,7 +359,7 @@ describe('colour and garment terms', () => {
     const ids = outfit(
       shirt('optic-white'),
       ['wool-trousers', 'mid-grey'],
-      ['penny-loafer', 'cognac'],
+      ['penny-loafer', 'saddle'],
     );
     expect(term(ids, 'R7-light-brown-at-business', ctx('business-casual'))).toBe(
       W.lightBrownAtBusiness,

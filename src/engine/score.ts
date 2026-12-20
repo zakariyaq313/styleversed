@@ -105,7 +105,7 @@ const ODD_JACKET_SAME_FAMILY = 0.2; // N3
 const GREYS: readonly ColorId[] = ['light-grey', 'mid-grey', 'charcoal'];
 const DARK_BROWNS: readonly ColorId[] = ['chocolate', 'espresso'];
 const COUNTRY: readonly ColorId[] = ['khaki', 'stone', 'sand', 'olive', 'moss']; // R10
-const LIGHT_BROWNS: readonly ColorId[] = ['tan', 'snuff', 'cognac']; // R7 order: lightest browns
+const LIGHT_BROWNS: readonly ColorId[] = ['tan', 'snuff', 'saddle']; // R7 order: lightest browns
 const LIGHT_SNEAKERS: readonly ColorId[] = ['optic-white', 'ecru', 'light-grey']; // R8 exemption
 
 const is = (p: Piece | null | undefined, ids: readonly ColorId[]): boolean =>
@@ -238,7 +238,7 @@ const CANON_DEFS: readonly CanonDef[] = [
     test: (o) =>
       trousers(o.bottom) &&
       is(o.bottom, ['khaki', 'stone', 'sand']) &&
-      dressShoe(o, ['tan', 'cognac', 'tobacco']),
+      dressShoe(o, ['tan', 'saddle', 'tobacco']),
   },
   {
     id: 'dark-jeans-with-loafers-or-white-sneakers',

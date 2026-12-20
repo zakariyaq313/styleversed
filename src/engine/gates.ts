@@ -43,7 +43,7 @@ const fail = (ruleId: string, note: string): RuleResult => ({
 export const BROWN_SHOES: readonly ColorId[] = [
   'tan',
   'snuff',
-  'cognac',
+  'saddle',
   'tobacco',
   'chocolate',
   'espresso',

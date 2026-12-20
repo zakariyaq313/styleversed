@@ -275,7 +275,7 @@ export function ColorPicker({
             type="search"
             autoComplete="off"
             spellCheck={false}
-            placeholder="A name or a family: green, wine, grey…"
+            placeholder="A name or a family: green, navy, grey…"
             aria-describedby={noteId}
             className={styles.search}
             value={query}

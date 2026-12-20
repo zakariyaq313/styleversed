@@ -38,7 +38,7 @@ const SCALE: readonly TypeStep[] = [
     spec: 'DM Sans · 18 / 1.45 · 400',
     use: 'The reason under the name',
     sample:
-      'Easy contrast for drinks with friends: a light blue casual shirt a step lighter than the mid grey formal trousers.',
+      'Easy contrast for meeting friends: a light blue casual shirt a step lighter than the mid grey formal trousers.',
   },
   {
     token: 'body',
@@ -63,7 +63,7 @@ const SCALE: readonly TypeStep[] = [
     token: 'meta',
     spec: 'DM Sans · 13 / 1.3 · 600',
     use: 'What a row is',
-    sample: 'Jacket · Drinks with friends · 16 Dec',
+    sample: 'Jacket · Meeting friends · 16 Dec',
   },
   {
     token: 'caps',

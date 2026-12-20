@@ -2,14 +2,14 @@ import { Icon } from '../../icons/Icon.tsx';
 import styles from './Summary.module.css';
 
 export interface SummaryProps {
-  /** What was asked, already joined: "Drinks with friends", "For drinks · Rugged · no greens". */
+  /** What was asked, already joined: "Meeting friends", "For meeting friends · Rugged · no greens". */
   text: string;
   onChange: () => void;
 }
 
 /**
  * Where and how, in one line above the result (canvas FD4), with Change to go back to the answers.
- * The whole line is the button, named by what it shows ("Drinks with friends Change"), so a voice
+ * The whole line is the button, named by what it shows ("Meeting friends Change"), so a voice
  * user can say what they see (SC 2.5.3).
  */
 export function Summary({ text, onChange }: SummaryProps) {

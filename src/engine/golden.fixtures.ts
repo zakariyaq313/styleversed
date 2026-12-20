@@ -33,12 +33,12 @@ export const GOOD: readonly GoldenFixture[] = [
     },
   },
   {
-    name: 'G3 light-blue OCBD, khaki chinos, cognac loafers',
+    name: 'G3 light-blue OCBD, khaki chinos, saddle loafers',
     occasion: 'smart-casual',
     ids: {
       top: ['ocbd', 'light-blue'],
       bottom: ['chinos', 'khaki'],
-      footwear: ['penny-loafer', 'cognac'],
+      footwear: ['penny-loafer', 'saddle'],
     },
   },
   {
@@ -141,13 +141,13 @@ export const BAD_GATED: readonly (GoldenFixture & { gate: string })[] = [
     },
   },
   {
-    name: 'B6 navy suit, white dress shirt, cognac Oxfords',
+    name: 'B6 navy suit, white dress shirt, saddle Oxfords',
     occasion: 'business-formal',
     gate: 'light-shoe-dark-tailoring',
     ids: {
       layer: ['suit', 'navy'],
       top: ['dress-shirt', 'optic-white'],
-      footwear: ['oxford', 'cognac'],
+      footwear: ['oxford', 'saddle'],
     },
   },
   {

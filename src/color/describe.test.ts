@@ -11,7 +11,7 @@ describe('describeColor (plain words for a colour the user picked)', () => {
   });
 
   it('matches the design’s worked examples', () => {
-    expect(describeColor([0.405, 0.095, 8])).toBe('deep red'); // the wine shirt
+    expect(describeColor([0.405, 0.095, 8])).toBe('deep red'); // the dark red shirt
     expect(describeColor([0.88, 0.25, 142])).toBe('bright green'); // the far "neon" colour
   });
 
