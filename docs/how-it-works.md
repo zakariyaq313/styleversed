@@ -11,18 +11,18 @@ The last section is a session log: what each session built, the calls the owner 
 
 ## 1. The app in one minute
 
-You answer three questions, one screen each:
-1. **What do you need?** Find what goes with something you own; check an outfit you've put together; or get a whole outfit.
-2. **Where are you going?** One of twelve everyday events (office, wedding, dinner out…) or "No particular event". Each event sets a formality level.
-3. **What do you have?** Up to four pieces (jacket, top, bottom, shoes), each a garment and a colour. Whole outfits skip this step.
+StyleVersed suggests an outfit. You say where you're going, then, if you like, how you'd like it, and it shows six outfits that work, best first. Each has a name and a one-sentence reason, and any piece can be changed.
 
-Then:
-- **Find** and **whole outfit** rank every outfit that fits and show the best one, five varied alternatives and a way to see all of them. Each comes with a name, a one-sentence reason and the rules behind it.
-- **Check** gives a verdict on your outfit, the rule and its source behind each point, and the smallest fix.
+1. **Where are you going?** One of twelve everyday events (office, wedding, dinner out…) or "No particular event". Each event sets a formality level and leans towards its own garments and colours.
+2. **How do you like it?** Jacket or not, the weather, a look, a colour approach, colours to avoid. Every answer is optional.
+
+Two tools sit beside it:
+- **Complete my outfit** takes the pieces you have and fills in the rest.
+- **Check my outfit** takes everything you have on and gives a verdict, the rule and its source behind each point, and the smallest fix.
 
 Any outfit can be shared as a link or saved as a designed image (the outfit card). The colours of the page itself come from the outfit on screen.
 
-**Being redesigned (D45–D47):** the main path is "Suggest an outfit": you say where you're going, then (optionally) how you'd like it, and get an outfit in which any piece can be changed. Two tools sit beside it: "Complete my outfit" (some pieces you have; it fills in the rest) and "Check my outfit" (everything you have on; a verdict and the smallest fix). The description above is the app as built today; it changes screen by screen as the new designs are approved.
+**Two apps for now.** This is the redesign, which is being built screen by screen at `next.html`. The live site still runs the first app: three questions (what do you need, where, what do you have), then a results screen. Both use the same engine. When the last new screen is done, one pull request swaps them and deletes the first app (D49). Section 6 covers both, and the list at the end of this file says which screens are left.
 
 There is no server, no AI model and no randomness. The styling knowledge was researched ahead of time and turned into data plus numeric rules that run in the browser. The same answers always give the same results.
 
@@ -168,13 +168,13 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - The tint comes from the outfit's own hue. Text on each colour block is dark or light, whichever contrasts more; for a few mid-tones neither the card's ink nor its paper reaches 4.5:1, so pure black or white is used.
 - The card number is a hash of the outfit (FNV-1a), so the same outfit always gets the same number.
 
-## 6. The interface (built so far: the three steps and the results)
+## 6. The interface (the first app, and the redesign so far)
 
 **Design-first.** Nothing visual is invented in code. The owner designs each screen in Claude Design and approves it, and the code implements it. The design export is kept locally as a build reference.
 
-**State.** The answers live in one reducer (`state/answers.ts`), a pure function from the current answers and an action ("chose a garment", "back") to the next answers. `stepView` works out everything a step shows: progress, whether Continue is allowed, its label, and conflicts. So the rules for moving on are unit-tested without a browser.
+**The first app's state.** The answers live in one reducer (`state/answers.ts`), a pure function from the current answers and an action ("chose a garment", "back") to the next answers. `stepView` works out everything a step shows: progress, whether Continue is allowed, its label, and conflicts. So the rules for moving on are unit-tested without a browser.
 
-**Components** (`ui/`), each with its CSS module and Storybook stories:
+**The first app's components** (`ui/`), each with its CSS module and Storybook stories:
 - `AppShell` is the page frame.
 - `StepShell` holds one step: its question, progress, and Back and Continue.
 - `PathStep` and `EventStep` are radio cards.
@@ -199,7 +199,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `useOutfitTheme` colours the page from an outfit. `applyTheme` writes the theme's tokens on `<html>` as custom properties, before the browser paints, and the CSS picks them up. No component re-renders for a colour. Its undo removes them, which brings back the neutral first-load values.
 - `useBoxHeight` measures the stage, because the figure is drawn at a height in pixels and the stage follows the window.
 
-**The results screen** (session 13) shows the find and whole-outfit results:
+**The first app's results screen** (session 13) shows the find and whole-outfit results:
 - `ResultsScreen` asks the engine worker for the ranking, holds which outfit is on stage, and lays the parts out: stage and cards on the left, the editor on the right; on phones, one column.
 - `OutfitView` draws an outfit as the photo figure (below) on a `<canvas>`: it asks the figure worker for the picture and paints it at the screen's pixel density. Until the picture arrives (about a second the very first time, while the photos download; then a few milliseconds) the panel stays empty at its final size, so nothing moves. If the photos can't load, it falls back to the first design's colour-block figure. Its accessible name lists the pieces, so colour is never the only cue. Every outfit on screen goes through it.
 - `ResultStage` is the outfit on stage: its figure (440 px tall; 420 on tablets, 400 on phones), rank line ("BEST MATCH · 01 OF 214"), name, reason, "The Classic Choice" with its evidence note, and the tags as one quiet line ("Balanced contrast · Formality 3 of 5"). The seal and tags are plain text: as outlined pills they looked like buttons (D39).
@@ -208,7 +208,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `SeeAll` is every outfit that fits, twenty at a time, filtered by contrast. It's a native modal `<dialog>`, so focus stays inside it, Escape closes it and focus returns to the button that opened it.
 - **While a change ranks**, the last result stays on screen. If the answer takes more than 150 ms, the photo dims, the words go quiet and the rank line says "RANKING FOR DINNER OUT…"; a quicker answer never flickers. A swap list or See all page that fails to load says so in its place, with Try again.
 
-**The check result** (session 14) is `CheckScreen`, built from the same parts. The stage shows a verdict ("Two things to look at") and a list of what was checked: the colours first, as a pass, then each issue with its source. Fix cards sit where the alternatives would. A fix changes your pieces and the outfit is re-checked at once; "Back to what you had" undoes it. The editor is "Your outfit": every piece is yours, changed in place as on Find, and Add on No jacket opens the jacket's fields. Its rows come from the pieces you entered, so a piece you are changing says what it still needs ("Choose a colour"). A change only holds once the outfit is complete again: close a piece with its colour still to choose and what you had comes back; swap a suit for a blazer and the trousers open next.
+**The first app's check result** (session 14) is `CheckScreen`, built from the same parts. The stage shows a verdict ("Two things to look at") and a list of what was checked: the colours first, as a pass, then each issue with its source. Fix cards sit where the alternatives would. A fix changes your pieces and the outfit is re-checked at once; "Back to what you had" undoes it. The editor is "Your outfit": every piece is yours, changed in place as on Find, and Add on No jacket opens the jacket's fields. Its rows come from the pieces you entered, so a piece you are changing says what it still needs ("Choose a colour"). A change only holds once the outfit is complete again: close a piece with its colour still to choose and what you had comes back; swap a suit for a blazer and the trousers open next.
 
 What the screen says is worked out in `state/results.ts`, pure functions tested without a browser: the ranking request built from the answers, the card names (what differs from the stage, and the "Same …" line), the editor rows, the swap lists, the check verdict's words and fix cards, the counts and the announcement read out when a result arrives.
 
@@ -298,6 +298,23 @@ A link that can't be read opens the start and says so; it never crashes. Old col
 - **Research.** The styling rules come from researched sources. Each rule is labelled by evidence tier, and rules are never invented.
 
 ---
+
+### The first plan
+
+The plan of 7 December had 25 sessions (1 to 22, plus 6b, 6c and 7b). The redesign (D44 to D57) changed the flow and every screen, and kept the engine. What became of them:
+
+| Sessions | Planned | Now |
+|---|---|---|
+| 1–4 | Scaffold, colour science, catalogue | Done, in use |
+| 5–10 | The engine, links, the theme | Done, in use; later taught events, looks, colours and weather |
+| 11 | Tokens, Storybook, the page frame | Storybook in use; tokens and frame replaced by the redesign's |
+| 12–14 | The three steps, the results, swaps, the check | Built and live. The redesign replaces the screens and keeps the logic under them |
+| 15 | Theme on the page, dark mode | Done but for the colour transitions |
+| 16 | The outfit card | Layout done; the drawing is left |
+| 17–19 | Share, Saved (then "the Lookbook"), shortcuts | Left |
+| 20–22 | Accessibility audit, Storybook polish, launch | Left |
+
+Added on the way: the photo figure, the events research and the rules that came from it, and the redesign itself. What's left is one ordered list in `CLAUDE.md` §13.
 
 ## 10. Session log
 
@@ -619,16 +636,21 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Changed from the research, on purpose (D61):* the report gave a mild day summer's colours. Here Mild stands for no season.
 - *Worth knowing:* all five How answers and the wedding's time are now in the engine. They reach the screen with the result.
 
-**Still to come:**
-- The other new screens, one at a time: the result, Complete, Check, then the rest. Their desktop designs are all approved.
-- Phones, after the desktop build.
-- The engine's preferences, test-first: jacket and colours to avoid are done (13k), and so are the garment and colour leans per event (sessions 17 and 18), the look and the colour approach (session 19), and the weather (session 20).
-- Your wardrobe: every outfit your clothes make, and where to wear each.
-- 14b: "Nothing fits", built to its design (N7, then N2b).
-- 15: theme transitions.
-- 16–17: the outfit card's renderer (its layout is done) and sharing.
-- 18: the Lookbook.
-- 19: shortcuts and phone sheets.
-- 20: the accessibility audit.
-- 21: Storybook polish.
-- 22: launch polish and the README case study.
+**Session 21 (20 Dec): the spec catches up with the redesign.**
+- *Why:* `CLAUDE.md` still defined v1 as the first app (three steps, See all, the editor), behind a note saying it would change. The definition of done, the screens, the fonts and the roadmap now describe the redesign, and what only the first app does is marked as such (D62).
+- *The roadmap* is one ordered list of what's left, instead of 25 numbered sessions with later ones squeezed between them. What became of the first plan is in section 9.
+
+**Still to come,** in order:
+1. The result.
+2. Complete my outfit.
+3. Check my outfit.
+4. Nothing fits, and How outfits are judged.
+5. Saved.
+6. Share, with the outfit card's drawing.
+7. Shortcuts, and the theme's colour transitions.
+8. The cutover: the new app goes live and the first one is deleted.
+9. The accessibility audit and Storybook polish.
+10. Phones: design, then build.
+11. Launch polish and the README case study.
+
+Later: your wardrobe (every outfit your clothes make, and where to wear each), going without shoes at home, a leather jacket and a roll-neck.

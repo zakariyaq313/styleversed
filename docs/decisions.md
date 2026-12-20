@@ -569,3 +569,6 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 - **What the weather leans away from carries its reason** (D42), unlike a mild event lean. Suede's says the sources disagree; leather soles have their own.
 - **The overcoat joins the Classic and Minimal looks when it's cold** (left open in D60).
 - **"Any" is unchanged,** and so is every look and colour approach without a weather answer.
+
+**2026-12-20 · D62 The spec describes the redesign (owner, session 21).** `CLAUDE.md` now defines v1 as the redesign: the definition of done, the screens (with their boards), the fonts and the roadmap. Until now it described the first app, with a note saying it would be rewritten screen by screen. What only the first app does is marked "(first app)" and goes at the cutover (D49). The roadmap is one ordered list of what's left, not numbered sessions.
+- *Why:* the owner asked whether the older documents were current, and the definition of done wasn't.
