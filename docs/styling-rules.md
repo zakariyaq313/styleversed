@@ -305,7 +305,7 @@ Two events at the same formality can want different clothes: an interview and a 
 | canvas-sneaker | ✗w | ✗w | ✗w | ++ | ✗w | ✗w | − | + | − | + | ○ | ○ |
 | running-sneaker | ✗w | ✗w | ✗w | − | ✗w | ✗w | ✗ | ✗ | − | + | + | ○ |
 
-- **++** leads, **+** leans in, **○** neutral, **−** leans out. **✗** is never suggested there; one the visitor owns is scored and Check mentions it. **✗w** is already outside the event's formality window. **W** waits for the weather question (neutral until then).
+- **++** leads, **+** leans in, **○** neutral, **−** leans out. **✗** is never suggested there; one the visitor owns is scored and Check mentions it. **✗w** is already outside the event's formality window. **W** follows the weather ("Weather", below) and is neutral otherwise.
 - **A suit counts twice,** since it fills the jacket and the trousers; otherwise separates would always collect one lean more.
 - **A classic pair counts only where its garments belong:** the event leans towards each of them (+ or ++). Neutral isn't enough (D58): a soft blazer is neutral among friends, and would still bring the navy-blazer pairs to the top. The same goes for the jacket in N4 and N5.
 - **A mild lean only ranks.** It is never the evidence for a pick, and Check never holds it against an outfit; only ✗ is mentioned.
@@ -345,6 +345,8 @@ Two events at the same formality can want different clothes: an interview and a 
 | dinner | + | sweaters | camel, cream |
 | dinner | + | shoes | oxblood |
 | friends | + | clothing | black, washed-black, charcoal, navy, dark-wash, indigo-rinse, mid-grey, olive, rust, ecru |
+| family, cold | + | clothing | navy, charcoal, mid-grey, chocolate, tobacco, saddle, camel, olive, forest, burgundy, oxblood, rust, terracotta, mustard, ochre |
+| family, hot | + | clothing | light-blue, sky-blue, cream, ecru, stone, sand, khaki, sage, pale-pink, chambray |
 | weekend | + | clothing | optic-white, light-grey, mid-grey, black, navy, cream, ecru, stone, sand, khaki, olive, sage, mid-blue, light-wash, mid-wash, dark-wash, indigo-rinse, washed-black, sky-blue, dusty-pink |
 | weekend | + | tops | red, coral |
 | travel | + | layers | navy, charcoal, black, dark-wash, indigo-rinse, washed-black, olive, forest, chocolate, espresso |
@@ -392,7 +394,7 @@ Two events at the same formality can want different clothes: an interview and a 
 - **Going without a jacket** gets the point a jacket in the event's colours would earn, or every event would drift towards jackets.
 - **Not sure when the wedding is** leaves both palettes out, so the safe suits lead (navy, charcoal, mid grey).
 - **White, cream and ecru jackets at a wedding** are never suggested, whatever the time, and Check names them. The sources agree on this one (Gentleman's Gazette, Suitsupply): white is left to the couple.
-- **Left out,** because they need more than one piece or an answer we don't ask for: black or white from head to toe, and the family gathering's two palettes, which follow the season and so wait for the weather question.
+- **Left out,** because they need more than one piece: black or white from head to toe.
 
 Implemented in `src/data/eventLeans.ts` and `src/data/eventColours.ts` (the tables) and `src/engine/events.ts`.
 
@@ -407,6 +409,7 @@ Two optional answers on the How screen (D46). They only rank: nothing is removed
 |---|---|---|
 | classic | wears | suit, sport-coat, dress-shirt, ocbd, crew-knit, wool-trousers, chinos, oxford, derby, penny-loafer |
 | classic | avoids | sweatpants, shorts, canvas-sneaker, running-sneaker, bomber |
+| classic | wears when cold | overcoat |
 | classic | colours | navy, light-grey, mid-grey, charcoal, optic-white, light-blue, tobacco, chocolate, espresso, dark-wash, indigo-rinse |
 | classic | avoids colours | — |
 | smart-casual | wears | sport-coat, unstructured-blazer, ocbd, crew-knit, jeans, chinos, penny-loafer, suede-loafer, chukka, suede-chelsea, leather-sneaker |
@@ -419,6 +422,7 @@ Two optional answers on the How screen (D46). They only rank: nothing is removed
 | rugged | avoids colours | red, coral, salmon, dusty-pink, teal, cornflower, mid-blue |
 | minimal | wears | crew-tee, crew-knit, wool-trousers, chinos, jeans, leather-sneaker, chelsea-boot |
 | minimal | avoids | polo, canvas-sneaker, running-sneaker |
+| minimal | wears when cold | overcoat |
 | minimal | colours | black, washed-black, optic-white, light-grey, mid-grey, charcoal, navy, dark-wash, indigo-rinse |
 | minimal | avoids colours | red, coral, salmon, dusty-pink, teal, cornflower, mid-blue, mustard, ochre, rust, brick, terracotta |
 | relaxed | wears | bomber, denim-jacket, crew-tee, sweatshirt, polo, sweatpants, shorts, jeans, leather-sneaker, canvas-sneaker, running-sneaker |
@@ -432,7 +436,7 @@ Two optional answers on the How screen (D46). They only rank: nothing is removed
 - **Elsewhere a classic pair counts only where the look wears both garments,** on top of the event's own condition (D58). A rugged look has none: the pairs are about dress trousers, dress shoes and white sneakers, and their bonus put grey jeans and stone chinos before blue denim.
 - **Smart-casual and Relaxed have no palette:** the first is "a neutral base", the second takes any colour.
 - **Widened by hand:** dark denim counts as navy for Classic and Minimal; khaki and stone count as tan for Rugged.
-- **The overcoat** belongs to Classic and Minimal but waits for the weather question, or it would be worn in summer. Relaxed avoids it.
+- **The overcoat** belongs to Classic and Minimal only when it's cold ("Weather", below), or it would be worn in summer. Relaxed avoids it.
 - **Neutrals:** every piece of clothing that isn't a neutral (R1) costs points, pastels included.
 - **Earthy:** every piece in an earthy colour earns points, shoes too. *Earthy* is "camel, olive, cream and chocolate" in the report, widened to the colours beside them.
 - **A pop of colour:** the one accent R1 allows earns points on any clothing but a tailored jacket, which would be more than a pop.
@@ -440,6 +444,75 @@ Two optional answers on the How screen (D46). They only rank: nothing is removed
 - **Tailored jackets among the first six:** where an event only welcomes some (at least 2 or 3), a look that wears none may show none.
 
 Implemented in `src/data/looks.ts` (the tables), `src/engine/looks.ts` and `src/engine/score.ts`.
+
+---
+
+## Weather
+One optional answer on the How screen: Any, Hot, Mild, Cold or Rainy (D46). It asks about today, not the calendar season.
+
+**Mostly heuristic.** The fabric and layering authorities agree at the extremes: linen for heat (Gentleman's Gazette, Moss, Men's Wearhouse), sweaters and overcoats for cold (Real Men Real Style, Harry Rosen), and leather soles do poorly in rain (Put This On, Shoegazing). They say little about casual clothes, so the rest is the synthesis in `docs/reports/Menswear events weather and looks.md`. No authority publishes temperature bands: Hot is 24 °C and up, Mild 16–23 °C, Cold under 16 °C (D46), shown nowhere.
+
+| Garment | Hot | Mild | Cold | Rainy |
+|---|---|---|---|---|
+| none | + | ○ | − | − |
+| suit | − | ○ | ○ | ○ |
+| sport-coat | − | ○ | ○ | ○ |
+| unstructured-blazer | ○ | ○ | − | − |
+| chore-jacket | − | ○ | − | − |
+| denim-jacket | −− | ○ | − | − |
+| bomber | −− | ○ | − | ○ |
+| overcoat | ✗ | − | + | ○ |
+| crew-tee | ○ | ○ | − | ○ |
+| sweatshirt | − | ○ | + | ○ |
+| polo | + | ○ | − | ○ |
+| ocbd | ○ | ○ | ○ | ○ |
+| dress-shirt | ○ | ○ | ○ | ○ |
+| crew-knit | −− | ○ | + | ○ |
+| sweatpants | − | ○ | ○ | − |
+| shorts | + | − | ✗ | − |
+| jeans | − | ○ | ○ | − |
+| chinos | ○ | ○ | ○ | ○ |
+| linen-trousers | + | ○ | ✗ | − |
+| wool-trousers | − | ○ | ○ | ○ |
+| oxford | ○ | ○ | ○ | − |
+| derby | ○ | ○ | ○ | − |
+| penny-loafer | ○ | ○ | − | − |
+| chelsea-boot | − | ○ | + | ○ |
+| suede-loafer | + | ○ | − | − |
+| suede-chelsea | − | ○ | ○ | − |
+| chukka | − | ○ | ○ | − |
+| leather-sneaker | ○ | ○ | − | ○ |
+| canvas-sneaker | + | ○ | − | − |
+| running-sneaker | ○ | ○ | − | − |
+
+- **+** is made for it, **○** fine, **−** leans out a little, **−−** a lot. **✗** is never suggested; one the visitor owns is scored, and Check mentions it. Only three garments are (D42).
+- **Where the marks come from:** the report's table. Its Cool and Cold are one answer here, so Cold takes the colder mark; chinos stay fine, as they are down to 8 °C. A **+** is a garment the report lists for that season (linen trousers for summer, a sweater for winter) where it also suits the weather. Going without a jacket is one on a hot day (ours).
+- **Suede in the rain** is contested. Crockett & Jones treat theirs to shed water, and Permanent Style names dark suede on rubber soles a rain shoe; Clarks says water stains are "generally irreparable". So it costs little, and the note says the sources disagree.
+
+**Colours by season** (Gentleman's Gazette, Ape to Gentleman; strengths from the report). A hot day stands for summer and a cold one for winter. Colours the report calls weak or year-round are left out.
+
+| Weather | Strength | Colours |
+|---|---|---|
+| hot | strong | pale-pink, lavender, salmon, sage |
+| hot | moderate | sky-blue, cornflower, coral |
+| cold | strong | burgundy, oxblood, rust, forest, moss |
+| cold | moderate | olive, brick, terracotta, mustard, ochre, chocolate, espresso, tobacco, snuff, saddle |
+
+- **A colour of the season** earns points on the clothing, and one of the other season costs the same.
+- **Mild and Rainy** stand for no season.
+- **The family gathering** has a palette for each season, and **a wedding** takes its daytime colours on a hot day and its evening ones on a cold day, unless the visitor says when it is ("Colours per event", above).
+
+**Where the weather gives way:**
+- **Where the event expects a tailored jacket** (a client, an interview, a wedding, a party), only the shirt and shoes follow the weather. It never loosens an interview's or a wedding's jacket.
+- **On a travel day** a layer stays welcome in any heat: cabins are cold.
+- **At home** only the top and trousers count, and rain doesn't.
+
+**Elsewhere:**
+- **A classic pair counts only where the weather doesn't lean away from its garments.** Otherwise white sneakers with jeans would lead in the cold. On a hot day no pair counts through its jacket, and once the weather is given, grey jeans don't stand in for grey trousers: they led nearly every casual outfit in the cold.
+- **The first six** need no jacket on a hot day, and may all have one when it's cold.
+- **The overcoat** ranks up when it's cold, as the one layer the figure can wear, and joins the Classic and Minimal looks then.
+
+Implemented in `src/data/weather.ts` (the tables), `src/engine/weather.ts` and `src/engine/score.ts`.
 
 ---
 
@@ -509,6 +582,10 @@ Implemented in `src/engine/score.ts` (`WEIGHTS`). Tuned against the golden fixtu
 | Neutrals: clothing that isn't a neutral | −4 |
 | Earthy: a piece in an earthy colour, shoes included | +3 |
 | A pop of colour: the accent, unless it is a tailored jacket | +3 |
+| Weather: a garment made for it, or no jacket when hot (D61; a suit counts twice) | +2 |
+| Weather: leans out a little / a lot; no jacket when cold or rainy | −1 / −4 |
+| Weather: wrong for it, when the visitor owns it | −4 |
+| Weather: a colour of the season, strong / moderate (the other season costs the same) | +1 / +0.5 |
 
 ---
 

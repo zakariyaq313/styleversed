@@ -35,10 +35,11 @@ describe('the colour table', () => {
     const doc = rows
       .filter((r) => r.length === 4 && MARK[r[1] ?? ''])
       .map(([when = '', mark = '', pieces, colours = '']) => {
-        const [event, time] = when.split(', ');
+        const [event, only] = when.split(', ');
+        const timed = only === 'day' || only === 'evening';
         return {
           event,
-          ...(time ? { time } : {}),
+          ...(only ? { [timed ? 'time' : 'weather']: only } : {}),
           lean: MARK[mark],
           pieces,
           colours: colours.split(', '),

@@ -4,6 +4,7 @@ import { colourLeanAt } from '../data/eventColours.ts';
 import { leanAt } from '../data/eventLeans.ts';
 import { EVENTS } from '../data/occasions.ts';
 import type { ColorId } from '../data/colors.ts';
+import { weatherLeanAt, type Weather } from '../data/weather.ts';
 import { HOW_OPTIONS } from '../state/how.ts';
 import { rankAll } from './enumerate.ts';
 import type { RankRequest, SlotChoice } from './enumerate.ts';
@@ -30,13 +31,17 @@ function naiveCandidates(
   slot: Slot,
   choice: SlotChoice | undefined,
   event?: string,
+  weather: Weather = 'any',
 ): (PieceIds | null)[] {
   if (choice === 'none') return [null];
   if (choice?.colorId) return [[choice.garmentId, choice.colorId]];
   const garments = GARMENTS.filter((g) =>
     choice
       ? g.id === choice.garmentId
-      : g.slot === slot && !(slot === 'bottom' && isSuit(g.id)) && leanAt(g.id, event) !== 'never',
+      : g.slot === slot &&
+        !(slot === 'bottom' && isSuit(g.id)) &&
+        leanAt(g.id, event) !== 'never' &&
+        weatherLeanAt(g.id, weather) !== 'never',
   );
   const pieces = garments.flatMap((g) =>
     suggestedColors(g)
@@ -50,7 +55,7 @@ function naiveCandidates(
 /** The reference: every combination, resolved, gated and scored one by one, then sorted. */
 function naiveRanking({ chosen, ctx }: RankRequest): Scored[] {
   const [layers, tops, bottoms, shoes] = SLOT_IDS.map((s) =>
-    naiveCandidates(s, chosen[s], ctx.event),
+    naiveCandidates(s, chosen[s], ctx.event, ctx.prefs?.weather),
   );
   const out: Scored[] = [];
   for (const layer of layers ?? []) {
@@ -133,7 +138,9 @@ const REQUESTS: [string, RankRequest][] = [
   ...[
     ...HOW_OPTIONS.look.map(({ value }) => ({ look: value })),
     ...HOW_OPTIONS.colour.map(({ value }) => ({ colour: value })),
+    ...HOW_OPTIONS.weather.map(({ value }) => ({ weather: value })),
     { look: 'rugged', colour: 'earthy' } as const,
+    { look: 'classic', weather: 'cold' } as const,
   ].flatMap((answer): [string, RankRequest][] => {
     const prefs = { ...DEFAULT_PREFS, ...answer };
     const said = Object.values(answer).join(' and ');

@@ -6,6 +6,7 @@
  */
 import type { ColorId } from './colors';
 import type { Lean } from './eventLeans';
+import type { Season } from './weather';
 import { coveredSlots, type GarmentDef } from './garments';
 
 /** When a wedding is. Left out when the visitor isn't sure: then neither palette applies. */
@@ -30,6 +31,8 @@ export type ColourLean = Exclude<Lean, 'outside'>;
 export interface ColourRow {
   event: string;
   time?: WeddingTime;
+  /** Only in this weather (D61). */
+  weather?: Season;
   lean: Exclude<ColourLean, 'neutral'>;
   pieces: keyof typeof KINDS;
   colours: readonly ColorId[];
@@ -66,6 +69,8 @@ export const COLOUR_ROWS: readonly ColourRow[] = [
   { event: 'dinner', lean: 'in', pieces: 'sweaters', colours: ['camel', 'cream'] },
   { event: 'dinner', lean: 'in', pieces: 'shoes', colours: ['oxblood'] },
   { event: 'friends', lean: 'in', pieces: 'clothing', colours: ['black', 'washed-black', 'charcoal', 'navy', 'dark-wash', 'indigo-rinse', 'mid-grey', 'olive', 'rust', 'ecru'] },
+  { event: 'family', weather: 'cold', lean: 'in', pieces: 'clothing', colours: ['navy', 'charcoal', 'mid-grey', 'chocolate', 'tobacco', 'saddle', 'camel', 'olive', 'forest', 'burgundy', 'oxblood', 'rust', 'terracotta', 'mustard', 'ochre'] },
+  { event: 'family', weather: 'hot', lean: 'in', pieces: 'clothing', colours: ['light-blue', 'sky-blue', 'cream', 'ecru', 'stone', 'sand', 'khaki', 'sage', 'pale-pink', 'chambray'] },
   { event: 'weekend', lean: 'in', pieces: 'clothing', colours: ['optic-white', 'light-grey', 'mid-grey', 'black', 'navy', 'cream', 'ecru', 'stone', 'sand', 'khaki', 'olive', 'sage', 'mid-blue', 'light-wash', 'mid-wash', 'dark-wash', 'indigo-rinse', 'washed-black', 'sky-blue', 'dusty-pink'] },
   { event: 'weekend', lean: 'in', pieces: 'tops', colours: ['red', 'coral'] },
   { event: 'travel', lean: 'in', pieces: 'layers', colours: ['navy', 'charcoal', 'black', 'dark-wash', 'indigo-rinse', 'washed-black', 'olive', 'forest', 'chocolate', 'espresso'] },
@@ -108,11 +113,13 @@ export function colourLeanAt(
   color: string,
   event: string | undefined,
   time?: WeddingTime,
+  season?: Season | null,
 ): ColourLean {
   const leans = COLOUR_ROWS.filter(
     (r) =>
       r.event === event &&
       (!r.time || r.time === time) &&
+      (!r.weather || r.weather === season) &&
       KINDS[r.pieces](garment) &&
       r.colours.includes(color as ColorId),
   ).map((r) => r.lean);
@@ -120,8 +127,11 @@ export function colourLeanAt(
 }
 
 /** Does the event lean towards some colours for any jacket or coat, whatever the time? */
-export const coloursLayers = (event: string | undefined): boolean =>
+export const coloursLayers = (event: string | undefined, season?: Season | null): boolean =>
   COLOUR_ROWS.some(
     (r) =>
-      r.event === event && r.lean === 'in' && (r.pieces === 'clothing' || r.pieces === 'layers'),
+      r.event === event &&
+      (!r.weather || r.weather === season) &&
+      r.lean === 'in' &&
+      (r.pieces === 'clothing' || r.pieces === 'layers'),
   );

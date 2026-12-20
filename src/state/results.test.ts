@@ -498,6 +498,8 @@ const NEVER_REPORTED = [
   'event-accent',
   'look',
   'colour-approach',
+  'weather-suits',
+  'weather-colour',
   'look-no-jacket',
   'restraint',
   'R11-oxblood-with-navy',

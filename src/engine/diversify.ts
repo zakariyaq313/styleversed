@@ -4,6 +4,7 @@ import { jacketsShown } from './looks';
 import type { ResolvedOutfit } from './resolve';
 import type { EvalContext } from './rules';
 import { strategyOf, type StrategyId } from './strategies';
+import { weatherOf } from './weather';
 
 /** The first screen: the top pick and five alternatives (CLAUDE.md §7.5). */
 export const FIRST_SCREEN = 6;
@@ -81,14 +82,14 @@ interface Mix {
 }
 
 /**
- * Two with a jacket and two without, where the event welcomes both (D40); and the event's own share
+ * Two with a jacket and two without, where the event and the weather welcome both (D40, D61); and the event's own share
  * of tailored jackets (D41).
  */
 function mixesFor(ctx: EvalContext, want: number): Mix[] {
   const layered: Mix = {
     kind: (o) => !!o.layer,
-    least: welcomesJackets(ctx) ? MIX : 0,
-    most: welcomesNone(ctx) ? want - MIX : want,
+    least: welcomesJackets(ctx) && weatherOf(ctx) !== 'hot' ? MIX : 0,
+    most: welcomesNone(ctx) && weatherOf(ctx) !== 'cold' ? want - MIX : want,
   };
   const shown = jacketsShown(ctx);
   return shown ? [layered, { kind: tailored, least: shown[0], most: shown[1] }] : [layered];

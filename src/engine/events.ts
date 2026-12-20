@@ -3,9 +3,10 @@
  * lean, which are never suggested there, and where a classic pair belongs. Without a particular
  * event none of it applies. Pure; no React.
  */
-import { colourLeanAt, type ColourLean } from '../data/eventColours';
+import { colourLeanAt, type ColourLean, type WeddingTime } from '../data/eventColours';
 import { JACKETS_SHOWN, leanAt, type Lean } from '../data/eventLeans';
 import { GARMENTS } from '../data/garments';
+import type { Season } from '../data/weather';
 import type { Piece, ResolvedOutfit } from './resolve';
 import { hasTag, type EvalContext } from './rules';
 
@@ -15,9 +16,20 @@ const LAYERS = GARMENTS.filter((g) => g.slot === 'layer').map((g) => g.id);
 export const leanOf = (p: Piece | null, ctx: EvalContext): Lean | null =>
   leanAt(p?.garment.id ?? 'none', ctx.event);
 
+/** The season the weather stands for: hot days take summer's colours, cold ones winter's. */
+export function seasonOf(ctx: EvalContext): Season | null {
+  const weather = ctx.prefs?.weather;
+  return weather === 'hot' || weather === 'cold' ? weather : null;
+}
+
+/** When a wedding is. Unsaid, a hot day takes the daytime colours and a cold one the evening's. */
+const timeOf = (ctx: EvalContext): WeddingTime | undefined =>
+  ctx.time ??
+  { hot: 'day' as const, cold: 'evening' as const, any: undefined }[seasonOf(ctx) ?? 'any'];
+
 /** How the event leans towards the piece's colour, on that garment. */
 export const colourLeanOf = (p: Piece, ctx: EvalContext): ColourLean =>
-  colourLeanAt(p.garment, p.color.id, ctx.event, ctx.time);
+  colourLeanAt(p.garment, p.color.id, ctx.event, timeOf(ctx), seasonOf(ctx));
 
 const welcome = (lean: Lean | null): boolean =>
   lean === 'leads' || lean === 'in' || lean === 'neutral';
