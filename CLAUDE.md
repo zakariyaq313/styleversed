@@ -2,7 +2,7 @@
 
 An outfit colour-matching studio for Western menswear. **It suggests an outfit** (D45–D47): you say where you're going and, optionally, how you'd like it (jacket, weather, look, colour, colours to avoid), and it ranks every outfit that fits using researched menswear conventions (not colour-wheel maths): the best one, varied alternatives, and any piece changeable, each explained in plain English. Two tools sit beside it: **Complete my outfit** (some pieces you have; it fills in the rest) and **Check my outfit** (everything you have on; a verdict, the rule behind each point, and the smallest fix). Any outfit can be shared as a link or downloaded as a collectible **outfit card**. A later feature works out every outfit your own wardrobe makes.
 
-> **Two apps until the cutover (D49).** This file describes the redesign: what v1 ships. It is built screen by screen at `next.html` (`NextApp`). The live site still runs the first app (`App`: three steps, results with See all, own colours) until one PR swaps them and deletes it. What only the first app does is marked **(first app)**. It gets fixes only, no features. How it works: `docs/how-it-works.md` §6.
+> **Two apps until the cutover (D49).** This file describes the redesign: what v1 ships. It is built screen by screen at `next.html` (`NextApp`). It is online at `/styleversed/next.html`, with what isn't built yet left out (D64), while the site's own address still runs the first app (`App`: three steps, results with See all, own colours) until one PR swaps them and deletes it. What only the first app does is marked **(first app)**. It gets fixes only, no features. How it works: `docs/how-it-works.md` §6.
 
 It is a flagship portfolio project. It must (1) make sense to a non-technical visitor within 15 seconds, and (2) show staff engineers serious frontend architecture, colour science, CSS craft, design systems and accessibility. The owner builds it with an AI coding agent (you) at about 2 hours a day.
 
@@ -83,7 +83,7 @@ src/
                  engine by its test), suggestion.ts (what the redesign's result says, and changing a piece), url.ts, store.ts, persistence.ts
   bench/         main.ts: the phone benchmark behind bench.html (built only with BENCH=1)
   next.tsx       the redesign's entry (next.html, NextApp.tsx), built screen by screen beside App until the cutover (D49).
-                 `pnpm dev` serves it at /styleversed/next.html; NEXT=1 builds it (e2e); it never deploys
+                 It deploys beside App, at /styleversed/next.html, without the buttons of unbuilt screens (D64)
   ui/            components (one folder each: Component.tsx, Component.module.css, Component.stories.tsx)
   ui/parts/      the redesign's shared pieces (D54, canvas FD3–FD4), beside the old components until the cutover
   docs/          Storybook MDX: foundations (tokens, type, colour library, focus, accessibility)

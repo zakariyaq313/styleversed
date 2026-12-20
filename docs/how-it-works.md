@@ -22,7 +22,7 @@ Two tools sit beside it:
 
 Any outfit can be shared as a link or saved as a designed image (the outfit card). The colours of the page itself come from the outfit on screen.
 
-**Two apps for now.** This is the redesign, which is being built screen by screen at `next.html`. The live site still runs the first app: three questions (what do you need, where, what do you have), then a results screen. Both use the same engine. When the last new screen is done, one pull request swaps them and deletes the first app (D49). Section 6 covers both, and the list at the end of this file says which screens are left.
+**Two apps for now.** This is the redesign, which is being built screen by screen at `next.html`. You can open it on the live site at `/styleversed/next.html`; the site's own address still runs the first app: three questions (what do you need, where, what do you have), then a results screen. Both use the same engine. When the last new screen is done, one pull request swaps them and deletes the first app (D49). Section 6 covers both, and the list at the end of this file says which screens are left.
 
 There is no server, no AI model and no randomness. The styling knowledge was researched ahead of time and turned into data plus numeric rules that run in the browser. The same answers always give the same results.
 
@@ -190,7 +190,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - *Unavailable* is `aria-disabled`, not `disabled`: the control stays in the tab order and is announced as unavailable, so a keyboard or screen-reader user can still find it.
 - They sit beside the old components until the cutover (D49), when the screens move onto them and the old ones go.
 
-**The redesign's screens** are built one at a time beside the current app, on their own page: `next.html` starts `NextApp`, as `index.html` starts `App`. The live site keeps the old app until every screen is ready; then one PR swaps them (D49). `pnpm dev` serves the new page at `/styleversed/next.html`. A normal build leaves it out, and CI, which builds it to test it, deletes it before deploying.
+**The redesign's screens** are built one at a time beside the current app, on their own page: `next.html` starts `NextApp`, as `index.html` starts `App`. The site's own address keeps the old app until every screen is ready; then one PR swaps them (D49). Until then the new one is online beside it, and a button shows only once the screen it opens exists (D64). `pnpm dev` serves the new page at `/styleversed/next.html`. A normal build leaves it out, and CI, which builds it to test it, deletes it before deploying.
 - `SiteHeader` is the top of every new screen: the name, How outfits are judged, Saved, and the switch between light and dark (a moon or a sun, D56). The page follows the device's setting until the visitor uses the switch.
 - `Landing` is the front door (canvas L4): the promise, the main button, the two tools, and an outfit with its reason. That outfit is the engine's real first pick for the everyday office. It ships as data (`state/landing.ts`), so the page doesn't wait for a ranking, and a test asks the engine the same question: if the engine ever changes its mind, the test fails.
 - `Where` is the first question (canvas S1f and S1d). The events are radio buttons in three groups, drawn as tiles; beside them is what the chosen one means. Those texts live in `data/eventGuide.ts`, each condensed from the events report. A wedding also asks for the time of day, through the shared `Segmented` control.
@@ -654,6 +654,11 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Found by looking at the screen, too:* opening a link put a focus box round the outfit's name. The name now takes the focus only when the waiting message had it, which is what a screen reader needs.
 - *Found in review:* if the engine crashed, "Try again" kept asking the crashed one. It now starts a new engine and opens the outfit you had. Four smaller cases were fixed too, such as "Show all" doing nothing on a list of six.
 - *Not shown yet:* Save, Share, "Build an outfit around these" and "Where these rules come from". Each appears with the screen it opens.
+
+**Session 23 (20 Dec): the new app goes online, at its own address.**
+- *Built:* the live site now includes `next.html`. The buttons for Complete, Check, Saved and How outfits are judged are hidden until their screens exist, so nothing on the page is a dead end.
+- *Owner's call:* friends try it tonight on a desktop, and it doesn't have to be perfect first.
+- *Worth knowing:* every merge to `main` updates the same link.
 
 **Still to come,** in order:
 1. Complete my outfit.
