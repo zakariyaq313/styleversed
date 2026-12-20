@@ -90,7 +90,7 @@ describe('strategyOf: otherwise the top against the bottom (R2)', () => {
       null,
       ['ocbd', 'optic-white'],
       ['chinos', 'khaki'],
-      ['penny-loafer', 'cognac'],
+      ['penny-loafer', 'saddle'],
     );
     expect(name(o)).toBe('Balanced Neutrals');
   });

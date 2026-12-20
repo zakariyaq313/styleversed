@@ -103,7 +103,7 @@ export const COLORS = [
   { id: 'tan', name: 'Tan', oklch: [0.592, 0.085, 58], hex: '#a47149', family: 'earth', roles: ['earth', 'leather', 'suede'], temperature: 'warm', formalityBias: -1, aliases: ['caramel', 'light brown'], shopperFamily: 'beige-brown' },
   { id: 'snuff', name: 'Snuff', oklch: [0.55, 0.058, 60], hex: '#8b6a4f', family: 'earth', roles: ['earth', 'suede'], temperature: 'warm', formalityBias: -1, aliases: [], shopperFamily: 'beige-brown' },
   { id: 'taupe', name: 'Taupe', oklch: [0.529, 0.029, 36], hex: '#7b6660', family: 'earth', roles: ['neutral', 'earth', 'suede'], temperature: 'warm', formalityBias: 0, aliases: ['grey-brown', 'mushroom', 'mole'], shopperFamily: 'beige-brown' },
-  { id: 'cognac', name: 'Cognac', oklch: [0.522, 0.103, 53], hex: '#97572b', family: 'earth', roles: ['earth', 'leather'], temperature: 'warm', formalityBias: 0, aliases: [], shopperFamily: 'beige-brown' },
+  { id: 'saddle', name: 'Saddle', oklch: [0.522, 0.103, 53], hex: '#97572b', family: 'earth', roles: ['earth', 'leather'], temperature: 'warm', formalityBias: 0, aliases: ['cognac'], shopperFamily: 'beige-brown' },
   { id: 'tobacco', name: 'Tobacco', oklch: [0.468, 0.061, 54], hex: '#755139', family: 'earth', roles: ['neutral', 'earth', 'leather', 'suede'], temperature: 'warm', formalityBias: 0, aliases: ['mid brown', 'walnut', 'chili', 'chestnut', 'medium brown', 'teak'], shopperFamily: 'beige-brown' },
   { id: 'chocolate', name: 'Chocolate', oklch: [0.395, 0.045, 37], hex: '#5c3e35', family: 'earth', roles: ['neutral', 'earth', 'leather', 'suede'], temperature: 'warm', formalityBias: 0, aliases: ['dark brown', 'mahogany', 'cocoa', 'mocha', 'bitter chocolate', 'cola', 'cigar', 'brown'], shopperFamily: 'beige-brown' },
   { id: 'espresso', name: 'Espresso', oklch: [0.329, 0.022, 27], hex: '#40312f', family: 'earth', roles: ['neutral', 'earth', 'leather', 'suede'], temperature: 'warm', formalityBias: 0, aliases: ['coffee', 'very dark brown'], shopperFamily: 'beige-brown' },
@@ -154,3 +154,11 @@ const BY_NAME: ReadonlyMap<string, ColorId> = new Map(
 export function resolveColorName(name: string): ColorId | undefined {
   return BY_NAME.get(normalise(name));
 }
+
+/** Names a visitor may type that the app itself never shows (D57): they only lead to the colour. */
+export const SEARCH_ONLY_NAMES: ReadonlySet<string> = new Set([
+  'cognac',
+  'wine',
+  'wine red',
+  'bordeaux',
+]);

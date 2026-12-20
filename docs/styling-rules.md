@@ -24,7 +24,7 @@ Menswear colour "rules" are **conventions, not science**. The strongest sources 
 | Hue family | Chromatic colours whose hues are within 25° of each other. All achromatic colours form one family. |
 | Clothing | The filled top, bottom and layer slots. A suit fills two slots and counts twice. Footwear is not clothing. |
 | Dark tailoring | `wool-trousers` or `suit` in a colour with L < 0.40 |
-| Brown shoe | Footwear in tan, snuff, cognac, tobacco, chocolate or espresso |
+| Brown shoe | Footwear in tan, snuff, saddle, tobacco, chocolate or espresso |
 | Dark brown | Chocolate or espresso |
 | Gate | The find and whole-outfit paths never suggest an outfit that fails it. The check path reports it, with a fix. |
 | Score | Adds to or subtracts from the outfit's score (weights below) |
@@ -90,7 +90,7 @@ Sources: Bespoke Unit; Art of Manliness; Put This On; Gentleman's Gazette; Derek
 - Flusser confirms the orders the ranges encode: the Oxford above the open-laced Derby, "a step down in dressiness" (p. 195); the wing-tip slightly below the plain cap-toe (p. 194); the monk strap between a slip-on and a lace-up (p. 198). Odd trousers run grey worsted, then tan ("a slight drop in relative dressiness"), then corduroy and olive chinos, then jeans (p. 114). Dark trousers dress a blazer up (p. 110). Shirt colours run white, blue, pink, yellow or gold, tan, green (p. 137).
 - **Gate (`formality-gap`):** every pair of pieces must have overlapping ranges, or ranges one level apart. Two or more levels apart is blocked. *Owner decision 2026-12-09:* one level of give, so an ecru tee with indigo jeans and espresso loafers is allowed.
 - Outfit formality = the median of each piece's level nearest the occasion's target (with no target, nearest the median of the pieces' midpoints). Gates, and the level conditions of score terms ("at level 5"), read this *base* level. The occasion score term reads it *nudged* by half the mean `formalityBias` (±0.5 at most), clamped to 1–5.
-- **Score (shoe colour):** the consensus order black > dark brown > cordovan > … > tan also holds for colour. At base level 4 and above, the lightest browns (tan, snuff, cognac) lose a point. Flusser p. 190 quotes *Apparel Arts* (1936): with a dark blue suit, dark brown is "correct and satisfactory" and "light tan shoes are not considered appropriate".
+- **Score (shoe colour):** the consensus order black > dark brown > cordovan > … > tan also holds for colour. At base level 4 and above, the lightest browns (tan, snuff, saddle) lose a point. Flusser p. 190 quotes *Apparel Arts* (1936): with a dark blue suit, dark brown is "correct and satisfactory" and "light tan shoes are not considered appropriate".
 - The event's occasion (below) gates and scores against it.
 
 ## R8 · Darker trousers → darker shoes: Consensus
@@ -98,7 +98,7 @@ Shoes "should be darker than the trousers really". Choose brown shoes darker tha
 Sources: Permanent Style 2011 *(excerpt)*; Gentleman's Gazette; Ape to Gentleman.
 **Engine (score; the hard case is N6):**
 - Penalise `L(shoe) − L(bottom) > 0.13`, growing with the excess. Sneakers in white, ecru or light grey are exempt (casual exception).
-- Checked against: navy/chocolate 0.107 and navy/oxblood 0.128 pass; charcoal/cognac 0.135 is penalised.
+- Checked against: navy/chocolate 0.107 and navy/oxblood 0.128 pass; charcoal/saddle 0.135 is penalised.
 - *Re-tuned* from 0.10, which failed navy + chocolate, a canon pairing.
 - **One school** (Permanent Style 2025 *(excerpt)*): with pale trousers, shoes a shade lighter than the trousers are fine. That is already covered, since nothing in the library is lighter than cream.
 
@@ -117,7 +117,7 @@ No authority calls it a colour clash. Black shoes read business; khaki, stone an
 - **One school:** oxblood with navy and with indigo denim (Ape to Gentleman: "excellent, go-to"; Gentleman's Gazette "cordovan"). Small bonus with navy; with indigo jeans it is canon. It is soft-penalised with light grey (Ape to Gentleman; Bespoke Unit disagrees).
 - **Avoid:** tan with a navy suit; it "has never been considered traditional or in good taste" (Derek Guy). Enforced by N6.
 - The "oxblood bridge" and the *Navy Bridge* strategy are dropped (D4): no authority supports them.
-- **Navy at level 5 (D16):** black ≈ dark brown, broken by the shoe-school option; oxblood next; cognac last.
+- **Navy at level 5 (D16):** black ≈ dark brown, broken by the shoe-school option; oxblood next; saddle last.
 - **Navy below level 5:** dark brown first, then oxblood, then black (ranking test 5). Navy with black counts as canon only at level 5 or under the English school.
 
 ## R12 · Layer separation: Consensus core
@@ -175,7 +175,7 @@ Permanent Style ranks mid grey, light grey and charcoal first *(excerpt)*; an ol
 ## N6 · No tan or light shoes with dark tailoring: Consensus
 "Tan shoes look cheap with dark suits" (Permanent Style); "tan should be avoided at all costs" with a navy suit (MR PORTER *(excerpt)*); Derek Guy; Flusser p. 190 (light tan "not considered appropriate" with a dark blue suit, after *Apparel Arts*).
 **Engine (gate):** with dark tailoring (L < 0.40), a dress shoe needs `L ≤ 0.42`. When the outfit's base level is 4 or below, mid brown up to `L ≤ 0.48` is allowed as one school. Sneakers are left to the vetoes and D10 scores.
-- Checked against: navy + chocolate (0.395) and navy + oxblood (0.416) pass; tobacco (0.468) passes only at ≤ 4; cognac (0.522) and tan (0.592) always fail.
+- Checked against: navy + chocolate (0.395) and navy + oxblood (0.416) pass; tobacco (0.468) passes only at ≤ 4; saddle (0.522) and tan (0.592) always fail.
 
 ## N7 · Charcoal and black take black shoes: One school (English); brown with mid and light grey is consensus
 Permanent Style: charcoal "demands black calf" *(excerpt)*. Gentleman's Gazette accepts dark brown "with reddish or burgundy undertones" with charcoal.
@@ -238,7 +238,7 @@ Each event the user picks maps to an occasion, and each occasion to a formality 
 | Casual | 2 | 1–3 | White sneakers rank high; loafers allowed at the top edge |
 | Smart casual | 3 | 2–4 | Jeans allowed but rank below chinos; black leather shoes soft-penalised |
 | Business casual | 4 | 3–5 | No tees, sneakers or shorts; dark jeans only as a low-ranked fringe; a full suit ranks below separates (YouGov: 59% say a suit and tie isn't smart casual) |
-| Business formal | 5 | 4–5 | Suit in navy, charcoal or mid grey; white or light-blue shirt first; black or dark-brown smooth shoes; no cognac with charcoal |
+| Business formal | 5 | 4–5 | Suit in navy, charcoal or mid grey; white or light-blue shirt first; black or dark-brown smooth shoes; no saddle with charcoal |
 | Any | — | 1–5 | No occasion term; the outfit is ranked on everything else |
 
 **Events** (from the approved design; product mapping, not sourced):
@@ -252,7 +252,7 @@ Each event the user picks maps to an occasion, and each occasion to a formality 
 | Social | Wedding guest | Business formal |
 | Social | Evening party | Business casual |
 | Social | Dinner out | Smart casual |
-| Social | Drinks with friends | Smart casual |
+| Social | Meeting friends | Smart casual |
 | Everyday | Family gathering | Casual |
 | Everyday | Weekend out | Casual |
 | Everyday | Travel day | Casual |
@@ -286,7 +286,7 @@ Sources say "navy and grey are the kings of colour", "navy blazer and grey trous
 | Navy bottom or suit + dark-brown shoe; black counts at level 5 or under the English school | Permanent Style; Derek Guy |
 | Mid- or light-grey bottom or suit + mid or dark brown shoe (tobacco, chocolate, espresso) | Permanent Style 2009 *(excerpt)* |
 | Charcoal bottom or suit + black shoe | Permanent Style 2010 *(excerpt)* |
-| Khaki, stone or sand trousers + tan, cognac or tobacco shoe | Ape to Gentleman |
+| Khaki, stone or sand trousers + tan, saddle or tobacco shoe | Ape to Gentleman |
 | Indigo or dark-wash jeans + dark-brown or oxblood loafer, or a white leather sneaker | Ape to Gentleman |
 | The N2 business-formal template at level 5 | Gentleman's Gazette; Derek Guy |
 | Whitelisted high-low | R14 |
@@ -351,7 +351,7 @@ An outfit takes the first matching strategy in this order: the specific names fi
 **Good** (must pass every gate and score above the threshold):
 1. Navy unstructured blazer + white OCBD + mid-wash jeans + white leather sneakers
 2. Ecru tee + indigo-rinse jeans + espresso penny loafers
-3. Light-blue OCBD + khaki chinos + cognac penny loafers
+3. Light-blue OCBD + khaki chinos + saddle penny loafers
 4. Charcoal crewneck + stone chinos + oxblood penny loafers
 5. Navy suit + white dress shirt + black Oxfords (level 5)
 6. Charcoal suit + light-blue dress shirt + black Oxfords (level 5)
@@ -366,7 +366,7 @@ An outfit takes the first matching strategy in this order: the specific names fi
 3. Stone chinos + black loafers + black chore jacket (R10, R12)
 4. Mustard tee + forest chinos + oxblood loafers (two accents)
 5. Sport coat over sweatpants (veto)
-6. Navy suit + white dress shirt + cognac Oxfords (N6)
+6. Navy suit + white dress shirt + saddle Oxfords (N6)
 7. Black suit + white dress shirt + espresso Oxfords (black-suit gates)
 8. Mid-wash denim jacket + mid-wash jeans (R5)
 9. Navy suit + canvas sneakers (veto)
@@ -378,11 +378,11 @@ Inference assembled from sourced pieces. Default options (Continental, Temperatu
 |---|---|---|
 | 1 | Coral dress shirt, level 4, choose bottom | navy wool > mid-grey wool > stone chinos and olive chinos (either order) |
 | 2 | White OCBD, level 4, choose bottom | mid-grey ≈ navy wool > stone chinos > olive chinos > burgundy chinos |
-| 3 | Mid-grey wool trousers, level 4, choose shoes | espresso Derby > oxblood Derby ≈ black Derby > cognac loafer |
-| 4 | Charcoal wool trousers, level 5, choose shoes | black > espresso > oxblood > cognac (cognac gated) |
-| 5 | Navy wool trousers, level 4, choose shoes | espresso > oxblood > black > cognac (cognac gated); English: black > espresso |
-| 6 | Khaki chinos, level 3, choose shoes | cognac or tobacco loafer > espresso loafer > white sneaker > black loafer |
-| 7 | Indigo jeans, level 3, choose shoes | espresso or oxblood loafer ≈ white leather sneaker > cognac loafer > black loafer |
+| 3 | Mid-grey wool trousers, level 4, choose shoes | espresso Derby > oxblood Derby ≈ black Derby > saddle loafer |
+| 4 | Charcoal wool trousers, level 5, choose shoes | black > espresso > oxblood > saddle (saddle gated) |
+| 5 | Navy wool trousers, level 4, choose shoes | espresso > oxblood > black > saddle (saddle gated); English: black > espresso |
+| 6 | Khaki chinos, level 3, choose shoes | saddle or tobacco loafer > espresso loafer > white sneaker > black loafer |
+| 7 | Indigo jeans, level 3, choose shoes | espresso or oxblood loafer ≈ white leather sneaker > saddle loafer > black loafer |
 | 8 | Navy sport coat + white OCBD, level 4, choose bottom | mid-grey > charcoal > stone > navy |
 | 9 | Light-blue OCBD + espresso loafers, choose bottom | navy chinos > burgundy chinos |
 | 10 | Level 4 | OCBD + wool trousers + Derby > OCBD + jeans + loafer |

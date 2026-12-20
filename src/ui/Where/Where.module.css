@@ -1,0 +1,217 @@
+/* Canvas S1f and S1d: the question, and beside it what the chosen event means. */
+
+.where {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  align-content: center;
+  align-items: center;
+  gap: var(--space-32) 40px;
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: var(--space-16) var(--space-48) 60px;
+  color: var(--ink);
+}
+
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.title {
+  font: var(--type-d1);
+  letter-spacing: var(--tracking-d1);
+}
+
+/* The groups share their rows, so a hint that wraps keeps the three columns in line. */
+.groups {
+  display: grid;
+  grid-template-rows: repeat(5, auto);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8) 14px;
+}
+
+.group {
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+}
+
+.caps {
+  padding-left: 4px;
+  color: var(--ink-muted);
+  font: var(--type-caps);
+  letter-spacing: var(--tracking-group);
+  text-transform: uppercase;
+}
+
+/* The radio sits inside, hidden, so the tile wears its states. */
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 62px;
+  padding: 10px var(--space-16);
+  border-radius: var(--corner-toast);
+  background: var(--chip);
+  cursor: pointer;
+}
+
+.tile:hover {
+  background: var(--surface-raised);
+}
+
+.tile:has(input:checked) {
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.tile:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+/* On the name's line and out of the flow, so a tick never rewraps the hint and moves the list. */
+.tick {
+  position: absolute;
+  top: 13px;
+  right: var(--space-16);
+  display: flex;
+}
+
+.tileText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.name {
+  font: var(--type-interface);
+}
+
+.hint {
+  color: var(--ink-muted);
+  font: var(--type-meta);
+  font-weight: 400;
+}
+
+.anywhere {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: 52px;
+  padding: 14px 18px;
+  border-radius: var(--corner-toast);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 16%, transparent);
+}
+
+.anywhere:hover {
+  background: var(--chip);
+}
+
+.anywhere:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: 0 var(--space-8);
+}
+
+.panel[data-chosen] {
+  padding: 28px;
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+.meaning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.label {
+  color: var(--ink-muted);
+  font: var(--type-meta);
+  letter-spacing: var(--tracking-group);
+  text-transform: uppercase;
+}
+
+.event {
+  font: var(--type-d2);
+  letter-spacing: var(--tracking-d1);
+}
+
+.text {
+  font: var(--type-body);
+  line-height: 1.5;
+}
+
+.lead {
+  font: var(--type-lead);
+}
+
+.time {
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--line);
+}
+
+.after {
+  color: var(--ink-muted);
+  font: var(--type-meta);
+  font-weight: 400;
+}
+
+@media (max-width: 1199px) {
+  .where {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    column-gap: var(--space-32);
+  }
+}
+
+/* One column until phones and tablets get their own design. */
+@media (max-width: 899px) {
+  .where {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    padding-bottom: var(--space-32);
+  }
+}
+
+@media (max-width: 767px) {
+  .where {
+    padding-inline: var(--space-20);
+  }
+
+  .title {
+    font-size: 42px;
+  }
+
+  .groups {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Forced colours drop the fills and rings. */
+@media (forced-colors: active) {
+  .tile,
+  .anywhere,
+  .panel[data-chosen] {
+    border: 1px solid CanvasText;
+  }
+
+  .tile:has(input:checked) {
+    outline: 2px solid Highlight;
+  }
+
+  .tile:has(input:focus-visible) {
+    outline: 3px solid CanvasText;
+    outline-offset: 2px;
+  }
+}

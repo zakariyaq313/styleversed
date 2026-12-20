@@ -38,7 +38,7 @@ test('it says what the app does and offers the three ways in', async ({ page }) 
     /^Complete my outfit/,
     /^Check my outfit/,
   ]);
-  await expect(page.getByRole('figure')).toContainText('For drinks with friends:');
+  await expect(page.getByRole('figure')).toContainText('For meeting friends:');
   await expect(
     page.getByRole('img', { name: /soft blazer, olive; casual shirt, light blue/i }),
   ).toBeVisible();

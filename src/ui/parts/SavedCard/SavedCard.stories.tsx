@@ -19,7 +19,7 @@ const meta = {
     figure: <OutfitView outfit={BLAZER} height={225} decorative ground="stage" />,
     name: 'Balanced Neutrals',
     colors: [swatch('navy'), swatch('optic-white'), swatch('mid-grey'), swatch('tobacco')],
-    meta: 'Drinks with friends · 16 Dec',
+    meta: 'Meeting friends · 16 Dec',
     onOpen: fn(),
   },
 } satisfies Meta<typeof SavedCard>;

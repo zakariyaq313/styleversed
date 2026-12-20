@@ -128,6 +128,7 @@ describe('resolveColorName', () => {
     expect(resolveColorName('mid blue')).toBe('mid-blue');
     expect(resolveColorName('medium wash')).toBe('mid-wash');
     expect(resolveColorName('Bordeaux')).toBe('burgundy');
+    expect(resolveColorName('cognac')).toBe('saddle'); // renamed (D57); old links still open
     expect(resolveColorName('mahogany')).toBe('chocolate');
     expect(resolveColorName('navy blue')).toBe('navy');
     expect(resolveColorName('off white')).toBe('cream');

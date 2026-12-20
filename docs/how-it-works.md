@@ -50,7 +50,7 @@ public/figure/  the garment photos, baked small for the browser
 
 ## 3. The data
 
-**Colours** (`data/colors.ts`). Each of the 50 colours has an exact value in OKLCH, a colour space where equal number steps look like equal steps to the eye. Each also has a role (neutral, earth, accent…), a shopper family ("blues", "greens") and aliases ("wine" finds Burgundy). The values are checked against their hex codes by tests.
+**Colours** (`data/colors.ts`). Each of the 50 colours has an exact value in OKLCH, a colour space where equal number steps look like equal steps to the eye. Each also has a role (neutral, earth, accent…), a shopper family ("blues", "greens") and aliases ("maroon" finds Burgundy). The values are checked against their hex codes by tests.
 
 **Garments** (`data/garments.ts`). Each of the 29 garments has:
 - A slot: layer, top, bottom or footwear. A suit is one garment covering both layer and bottom.
@@ -164,7 +164,9 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 
 **The redesign's screens** are built one at a time beside the current app, on their own page: `next.html` starts `NextApp`, as `index.html` starts `App`. The live site keeps the old app until every screen is ready; then one PR swaps them (D49). `pnpm dev` serves the new page at `/styleversed/next.html`. A normal build leaves it out, and CI, which builds it to test it, deletes it before deploying.
 - `SiteHeader` is the top of every new screen: the name, How outfits are judged, Saved, and the switch between light and dark (a moon or a sun, D56). The page follows the device's setting until the visitor uses the switch.
-- `Landing` is the front door (canvas L4): the promise, the main button, the two tools, and an outfit with its reason. That outfit is the engine's real first pick for drinks with friends. It ships as data (`state/landing.ts`), so the page doesn't wait for a ranking, and a test asks the engine the same question: if the engine ever changes its mind, the test fails.
+- `Landing` is the front door (canvas L4): the promise, the main button, the two tools, and an outfit with its reason. That outfit is the engine's real first pick for meeting friends. It ships as data (`state/landing.ts`), so the page doesn't wait for a ranking, and a test asks the engine the same question: if the engine ever changes its mind, the test fails.
+- `Where` is the first question (canvas S1f and S1d). The events are radio buttons in three groups, drawn as tiles; beside them is what the chosen one means. Those texts live in `data/eventGuide.ts`, each condensed from the events report. A wedding also asks for the time of day, through the shared `Segmented` control.
+- `state/flow.ts` holds which screen is open and what was answered, as a pure reducer, and writes it to the address (`?s=where&ev=wedding&t=evening`). `useFlow` connects that to the browser: a new screen adds a history entry, so Back works, and an answer updates the current one, so a reload keeps it. On a new screen, focus moves to its heading.
 - `useOutfitTheme` colours the page from an outfit. `applyTheme` writes the theme's tokens on `<html>` as custom properties, before the browser paints, and the CSS picks them up. No component re-renders for a colour. Its undo removes them, which brings back the neutral first-load values.
 - `useBoxHeight` measures the stage, because the figure is drawn at a height in pixels and the stage follows the window.
 
@@ -447,7 +449,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Owner's calls:*
   - Vary what you see: the jacket's colour changes, no jacket colour more than twice, and a mix with and without a jacket where the event allows.
   - Two paths instead of three: "Build me an outfit" (it absorbs "find what goes") and "Check my outfit". Build asks more: jacket or not, a look, colours you like or avoid, and the weather. Not built yet.
-  - Research each of the twelve events (what people really wear to it) before changing the ranking, so each event ranks differently. Today they share five formality levels, so the office and a party, or dinner and drinks, give the same list.
+  - Research each of the twelve events (what people really wear to it) before changing the ranking, so each event ranks differently. Today they share five formality levels, so the office and a party, or dinner and meeting friends, give the same list.
   - Redesign the whole app once those two are settled.
 - *Found along the way:*
   - Outfits without a jacket rank far down every casual list (2,900th at casual), because the classic pairs and three other rules can only be earned with a jacket. Changing the first screen fixes what you see; changing who ranks first waits for the event research.
@@ -484,7 +486,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - Then a step back (D47). Adding your own pieces on stage 2 felt wrong for the main flow, so the main path takes none of yours, and two tools sit beside it, each named by what it takes and gives: "Complete my outfit" (the piece picker drawn as P1, then where and how) and "Check my outfit" (everything you have on, then where). "Check", not "Rate", because it gives a verdict, not a score. On the result, what you touch changes and nothing else moves; "Build around this" rebuilds the rest on purpose.
 - *Found along the way:*
   - The catalogue has a tell only for garments people confuse (chinos, formal trousers, linen trousers…), not for jeans, shorts or joggers. A tell drafted for jeans was removed from the canvas, because it wasn't the data's.
-  - A twelve-piece wardrobe (a navy soft blazer, five tops, three trousers, three shoes) makes 90 combinations, but only 48 pass every rule at one event or more: 40 for drinks or dinner, 30 for the office, 5 for a client meeting or wedding. The rest fail everywhere, for example a navy blazer with indigo jeans (too close), a navy T-shirt under the navy blazer, black derbies with khaki chinos. That gap is the wardrobe feature's whole point.
+  - A twelve-piece wardrobe (a navy soft blazer, five tops, three trousers, three shoes) makes 90 combinations, but only 48 pass every rule at one event or more: 40 for meeting friends or dinner, 30 for the office, 5 for a client meeting or wedding. The rest fail everywhere, for example a navy blazer with indigo jeans (too close), a navy T-shirt under the navy blazer, black derbies with khaki chinos. That gap is the wardrobe feature's whole point.
 
 **Session 13i (18 Dec): the result and "Nothing fits", designed.**
 - *Designed:* the result screen in three variants plus two states, and "Nothing fits" in seven variants, on the canvas's page 5. Every outfit is the engine's real output, drawn by the app's own figure compositor.
@@ -493,7 +495,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - "Nothing fits" is N7, then N2b. Your pieces show on the figure in full colour; the pieces nobody picked yet are greyed; a "Not for the office." stamp sits where "Classic." goes on a normal result. The card names the piece at fault, with "Swap it for me" and "Change it", and a quiet line of the events the outfit still works for. "Swap it for me" shows the fixed outfit with Undo, so your piece changes only when you say so.
 - *Found along the way:*
   - In Suggest an outfit, nothing fitting is almost impossible: even no jacket at a client meeting leaves 14,000–118,000 outfits for every collared top and the sweater, and stage 2 can't avoid whites, greys or blues. It happens in Complete my outfit, where your pieces are fixed.
-  - The real case drawn: a navy T-shirt under a navy structured blazer for the office. The engine's reason is formality, not colour: "The navy T-shirt is too casual for business casual." A T-shirt never fits the office, whatever its colour. The same pair has 4,287 outfits for drinks, and changing the T-shirt brings back 300,275.
+  - The real case drawn: a navy T-shirt under a navy structured blazer for the office. The engine's reason is formality, not colour: "The navy T-shirt is too casual for business casual." A T-shirt never fits the office, whatever its colour. The same pair has 4,287 outfits for meeting friends, and changing the T-shirt brings back 300,275.
   - Two small engine additions follow from the design: which events your pieces still work for, and a washed-colour mode for the figure's unpicked pieces.
 
 **Session 13j (18 Dec): the last screens, listed (D48).**
@@ -530,7 +532,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Built:* the controls and pieces from the foundations (FD3, FD4) in `ui/parts/`, fifteen in all, with 53 stories. Axe passes on every story in light and dark, and each was screenshot in both modes and compared with the boards.
 - *Changed from the boards, on purpose:*
   - The switch's off track is a darker grey than on FD3, so the track and its knob reach 3:1 (SC 1.4.11).
-  - The summary line is named by what it shows ("Drinks with friends Change"), not "Change: Drinks with friends". Axe flagged the first version: a voice user says what they see, so the visible words must be in the name (SC 2.5.3).
+  - The summary line is named by what it shows ("Meeting friends Change"), not "Change: Meeting friends". Axe flagged the first version: a voice user says what they see, so the visible words must be in the name (SC 2.5.3).
   - In dark mode the plain round button, the swatch edges and the step outlines take DK1's light edges.
 - *Left out:* FD4's name tooltip belonged to MC3, which wasn't chosen; MC1 shows names under the tiles.
 - *Found along the way:* the figure was always composed on the old inverted panel, so on a saved card it stood in a dark box. `OutfitView` now takes the colour to compose on (`ground="stage"`).
@@ -545,8 +547,16 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Found by looking at the screenshots:* on a 1920 px window the words and the figure drifted apart, and on narrow ones the stamp covered the jacket. The page now stops widening at 1600 px, the figure grows with the window up to its photos' height, and the stamp gets its own space on a narrow stage. Each has a browser test.
 - *Owner's call (D56):* the approved header had no way to change between light and dark, though the spec asks for one. A small icon after Saved, approved on the canvas (L4 and DK1).
 
+**Session 15 (20 Dec): Where, the first question.**
+- *Built, test-first:* the screen, the flow with its address, and the texts for the eleven events the board didn't write. Each text comes from that event's section of the events report.
+- *Found by the tests:* the tick on a chosen tile squeezed "Client meeting" onto a third line and moved the whole list by 7 px. The tick now sits on the name's line, out of the flow.
+- *Found by looking at the screenshots:* at 1280 px some hints wrap, which put the three columns out of line. They now share their rows (CSS subgrid).
+- *Worth knowing:* the engine doesn't follow these texts yet. Day or evening changes nothing so far, and meeting friends still leads with a soft blazer while the text suggests a casual jacket. The per-event leans (D41, D42) fix both, before the cutover.
+- *Owner's call (D57):* nothing in the app refers to alcohol. One event is now "Meeting friends" and one brown leather is now Saddle. A test checks every event, colour and garment name, and the event texts.
+- *Reworded after review:* "one step above the restaurant" meant nothing to a reader. It now says "a little smarter than the place needs".
+
 **Still to come:**
-- The other new screens, one at a time: Where, How, the result, Complete, Check, then the rest. Their desktop designs are all approved.
+- The other new screens, one at a time: How, the result, Complete, Check, then the rest. Their desktop designs are all approved.
 - Phones, after the desktop build.
 - The engine's preferences, test-first: jacket and colours to avoid are done (13k); next the lean table and scoped canon, with ranking tests per event; then colour approach, look, weather, and a wedding's day or evening.
 - Your wardrobe: every outfit your clothes make, and where to wear each.

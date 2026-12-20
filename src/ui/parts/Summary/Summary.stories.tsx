@@ -13,7 +13,7 @@ const meta = {
       </div>
     ),
   ],
-  args: { text: 'Drinks with friends', onChange: fn() },
+  args: { text: 'Meeting friends', onChange: fn() },
 } satisfies Meta<typeof Summary>;
 
 export default meta;
@@ -23,6 +23,8 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 /** With preferences: everything asked, in one line. */
-export const WithPreferences: Story = { args: { text: 'For drinks · Rugged · no greens' } };
+export const WithPreferences: Story = {
+  args: { text: 'For meeting friends · Rugged · no greens' },
+};
 
 export const Focused: Story = { play: focusFirst('button') };

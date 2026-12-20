@@ -78,20 +78,20 @@ const TESTS: readonly RankingTest[] = (() => {
       order: [
         [t3(['derby', 'espresso'])],
         [t3(['derby', 'oxblood']), t3(['derby', 'black'])],
-        [t3(['penny-loafer', 'cognac'])],
+        [t3(['penny-loafer', 'saddle'])],
       ],
     },
     {
       name: '4 charcoal wool trousers at level 5, choose shoes',
       occasion: 'business-formal',
       order: [[t4(['oxford', 'black'])], [t4(['oxford', 'espresso'])], [t4(['oxford', 'oxblood'])]],
-      gated: [t4(['oxford', 'cognac'])],
+      gated: [t4(['oxford', 'saddle'])],
     },
     {
       name: '5 navy wool trousers, choose shoes (Continental)',
       occasion: 'business-casual',
       order: [[t5(['derby', 'espresso'])], [t5(['derby', 'oxblood'])], [t5(['derby', 'black'])]],
-      gated: [t5(['derby', 'cognac'])],
+      gated: [t5(['derby', 'saddle'])],
     },
     {
       name: '5 navy wool trousers, choose shoes (English)',
@@ -103,7 +103,7 @@ const TESTS: readonly RankingTest[] = (() => {
       name: '6 khaki chinos, choose shoes',
       occasion: 'smart-casual',
       order: [
-        [t6(['penny-loafer', 'cognac']), t6(['penny-loafer', 'tobacco'])],
+        [t6(['penny-loafer', 'saddle']), t6(['penny-loafer', 'tobacco'])],
         [t6(['penny-loafer', 'espresso'])],
         [t6(['leather-sneaker', 'optic-white'])],
         [t6(['penny-loafer', 'black'])],
@@ -118,7 +118,7 @@ const TESTS: readonly RankingTest[] = (() => {
           t7(['penny-loafer', 'oxblood']),
           t7(['leather-sneaker', 'optic-white']),
         ],
-        [t7(['penny-loafer', 'cognac'])],
+        [t7(['penny-loafer', 'saddle'])],
         [t7(['penny-loafer', 'black'])],
       ],
     },

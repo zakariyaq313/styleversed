@@ -102,7 +102,7 @@ describe('gates', () => {
     expect(fails(tee, 'business-formal')).toContain('outside-event');
   });
 
-  it('N6: blocks tan and cognac under dark tailoring, allows mid brown only up to level 4', () => {
+  it('N6: blocks tan and saddle under dark tailoring, allows mid brown only up to level 4', () => {
     const wool = (shoe: string) =>
       ({
         top: ['dress-shirt', 'optic-white'],
@@ -113,7 +113,7 @@ describe('gates', () => {
     expect(fails(wool('oxblood'), 'business-formal')).toEqual([]);
     expect(fails(wool('tobacco'), 'business-casual')).toEqual([]);
     expect(fails(wool('tobacco'), 'business-formal')).toContain('light-shoe-dark-tailoring');
-    expect(fails(wool('cognac'), 'business-casual')).toContain('light-shoe-dark-tailoring');
+    expect(fails(wool('saddle'), 'business-casual')).toContain('light-shoe-dark-tailoring');
   });
 
   it('N6: leaves sneakers to the vetoes and scores', () => {

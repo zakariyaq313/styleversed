@@ -11,7 +11,7 @@ export interface SavedCardProps {
   name: string;
   /** Its colours outside in, as small dots; the figure's pieces are named elsewhere. */
   colors: readonly string[];
-  /** Where and when: "Drinks with friends · 16 Dec". */
+  /** Where and when: "Meeting friends · 16 Dec". */
   meta: string;
   onOpen: () => void;
 }

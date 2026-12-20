@@ -30,13 +30,13 @@ describe('slotsApart', () => {
       layer: null,
       top: ['ocbd', 'optic-white'],
       bottom: ['chinos', 'khaki'],
-      footwear: ['penny-loafer', 'cognac'],
+      footwear: ['penny-loafer', 'saddle'],
     });
     const b = resolve({
       layer: ['unstructured-blazer', 'navy'],
       top: ['ocbd', 'optic-white'],
       bottom: ['chinos', 'stone'],
-      footwear: ['penny-loafer', 'cognac'],
+      footwear: ['penny-loafer', 'saddle'],
     });
     expect(slotsApart(a, a)).toBe(0);
     expect(slotsApart(a, b)).toBe(2);
@@ -137,10 +137,10 @@ describe('diversify', () => {
   });
 
   // The owner's screenshot (2026-12-16): six navy blazers over the same grey trousers for the
-  // office, drinks and the weekend, told apart only by the shirt and the shoes.
+  // office, meeting friends and the weekend, told apart only by the shirt and the shoes.
   describe.each([
     ['business-casual', 'the office'],
-    ['smart-casual', 'drinks with friends'],
+    ['smart-casual', 'meeting friends'],
     ['casual', 'the weekend'],
   ] as const)('whole outfits at %s (%s)', (occasion, event: string) => {
     const ctx: EvalContext = { occasion };

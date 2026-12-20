@@ -91,7 +91,7 @@ const STATES: Record<string, (page: Page, phone: boolean) => Promise<void>> = {
       await page.getByRole('button', { name: 'Done' }).click();
       await page.getByRole('button', { name: /^Top colour/ }).click();
     }
-    await page.getByRole('searchbox').fill('wine');
+    await page.getByRole('searchbox').fill('maroon');
   },
   chooser: async (page, phone) => {
     await toStep(page, 'Find what goes', 'Dinner out');
@@ -191,7 +191,7 @@ const RESULTS: Record<string, (page: Page, phone: boolean) => Promise<void>> = {
   'result-light': (page, phone) =>
     findAround(page, phone, 'Dinner out', 'Casual shirt', 'Optic White'),
   'result-saturated': (page, phone) =>
-    findAround(page, phone, 'Drinks with friends', 'Polo shirt', 'Coral'),
+    findAround(page, phone, 'Meeting friends', 'Polo shirt', 'Coral'),
   'result-dark': async (page) => {
     await toStep(page, 'whole outfit');
     await pick(page, 'Job interview');
@@ -209,7 +209,7 @@ const RESULTS: Record<string, (page: Page, phone: boolean) => Promise<void>> = {
     await page.getByRole('listbox').getByRole('option').first().waitFor();
   },
   'swap-all': async (page, phone) => {
-    await findAround(page, phone, 'Drinks with friends', 'Polo shirt', 'Coral');
+    await findAround(page, phone, 'Meeting friends', 'Polo shirt', 'Coral');
     await page.getByRole('button', { name: 'Swap the jacket' }).click();
     await page.getByRole('button', { name: /^Show all/ }).click();
     await page.getByRole('option', { name: 'No jacket' }).waitFor();
@@ -249,7 +249,7 @@ const RESULTS: Record<string, (page: Page, phone: boolean) => Promise<void>> = {
       ['Shoes', 'Running shoe', 'Black'],
     ]),
   swapped: async (page, phone) => {
-    await findAround(page, phone, 'Drinks with friends', 'Polo shirt', 'Coral');
+    await findAround(page, phone, 'Meeting friends', 'Polo shirt', 'Coral');
     await page.getByRole('button', { name: 'Swap the bottom' }).click();
     await page.getByRole('listbox').getByRole('option').nth(2).click();
     await page.getByText(/^YOUR SWAP · FROM/).waitFor();

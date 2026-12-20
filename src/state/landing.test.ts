@@ -27,7 +27,7 @@ describe('the landing’s example', () => {
 
   it('captions it with the event first', () => {
     expect(exampleCaption()).toEqual({
-      event: 'For drinks with friends:',
+      event: 'For meeting friends:',
       reason: `${EXAMPLE.detail}.`,
     });
   });

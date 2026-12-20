@@ -6,13 +6,13 @@ describe('resolve', () => {
     const o = resolve({
       top: ['ocbd', 'optic-white'],
       bottom: ['chinos', 'khaki'],
-      footwear: ['penny-loafer', 'cognac'],
+      footwear: ['penny-loafer', 'saddle'],
     });
     expect(o.layer).toBeNull();
     expect(o.top.garment.id).toBe('ocbd');
     expect(o.bottom.color.id).toBe('khaki');
     expect(o.key).toBe(
-      'layer:none~top:ocbd.optic-white~bottom:chinos.khaki~footwear:penny-loafer.cognac',
+      'layer:none~top:ocbd.optic-white~bottom:chinos.khaki~footwear:penny-loafer.saddle',
     );
   });
 

@@ -29,11 +29,11 @@ describe('searchFor (the picker’s search, design v2.1)', () => {
   });
 
   it('selects the colour a shop name means, and says which word it came from', () => {
-    expect(searchFor(shirt, 'wine')).toEqual({
+    expect(searchFor(shirt, 'maroon')).toEqual({
       kind: 'pick',
       colorId: 'burgundy',
       offered: true,
-      typed: 'wine',
+      typed: 'maroon',
     });
     expect(searchFor(garment('chinos'), 'Oat ')).toEqual({
       kind: 'pick',

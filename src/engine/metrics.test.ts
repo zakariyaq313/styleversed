@@ -68,7 +68,7 @@ describe('formality', () => {
 
   it('drops a colour outside peakColors one level below the garment max', () => {
     expect(pieceRange(piece('oxford', 'black'))).toEqual({ min: 4, max: 5 });
-    expect(pieceRange(piece('oxford', 'cognac'))).toEqual({ min: 4, max: 4 });
+    expect(pieceRange(piece('oxford', 'saddle'))).toEqual({ min: 4, max: 4 });
     expect(pieceRange(piece('chukka', 'sand'))).toEqual({ min: 2, max: 3 });
     expect(pieceRange(piece('penny-loafer', 'tan'))).toEqual({ min: 3, max: 4 });
   });

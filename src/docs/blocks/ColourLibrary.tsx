@@ -1,5 +1,11 @@
 import { contrastRatio } from '../../color/contrast.ts';
-import { COLORS, SHOPPER_FAMILIES, type ShopperFamily } from '../../data/colors.ts';
+import {
+  COLORS,
+  SEARCH_ONLY_NAMES,
+  SHOPPER_FAMILIES,
+  type FabricColor,
+  type ShopperFamily,
+} from '../../data/colors.ts';
 import styles from './docs.module.css';
 
 const FAMILY_NAMES: Record<ShopperFamily, string> = {
@@ -14,6 +20,8 @@ const FAMILY_NAMES: Record<ShopperFamily, string> = {
 };
 
 const WHITE = [1, 0, 0] as const;
+
+const shownAliases = (c: FabricColor) => c.aliases.filter((name) => !SEARCH_ONLY_NAMES.has(name));
 
 /** The 50 library colours from src/data/colors.ts, by shopper family, light to dark. */
 export function ColourLibrary() {
@@ -42,8 +50,8 @@ export function ColourLibrary() {
                   <span className={styles.colourMeta}>
                     {c.hex} · {c.roles.join(', ')}
                   </span>
-                  {c.aliases.length > 0 ? (
-                    <span className={styles.colourMeta}>also: {c.aliases.join(', ')}</span>
+                  {shownAliases(c).length > 0 ? (
+                    <span className={styles.colourMeta}>also: {shownAliases(c).join(', ')}</span>
                   ) : null}
                 </li>
               ))}

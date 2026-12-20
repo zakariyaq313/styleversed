@@ -108,8 +108,8 @@ test('choosing a garment opens the colour picker, and search selects a colour', 
   await expect(picker.getByRole('radiogroup', { name: 'Usual for a casual shirt' })).toBeVisible();
   await noViolations(page);
 
-  await search.fill('wine');
-  await expect(picker.getByRole('status')).toHaveText('“wine” is called Burgundy here.');
+  await search.fill('maroon');
+  await expect(picker.getByRole('status')).toHaveText('“maroon” is called Burgundy here.');
   await expect(picker.getByRole('radio', { name: 'Burgundy' })).toHaveAttribute(
     'aria-checked',
     'true',

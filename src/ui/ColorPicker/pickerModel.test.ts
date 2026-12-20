@@ -59,9 +59,9 @@ describe('pickerModel', () => {
   });
 
   it('says what a shop name is called here', () => {
-    const m = pickerModel(g('ocbd'), 'wine', null, false);
+    const m = pickerModel(g('ocbd'), 'maroon', null, false);
     expect(m.searchPick).toBe('burgundy');
-    expect(m.note).toBe('“wine” is called Burgundy here.');
+    expect(m.note).toBe('“maroon” is called Burgundy here.');
   });
 
   it('still selects a colour the garment isn’t usually made in, under "Not usual for …"', () => {

@@ -524,3 +524,9 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 - *Replaces:* the wording, not the layout, of D44, D47, D48 and D54.
 
 **2026-12-20 · D56 The light and dark switch sits in the header (owner).** The approved boards had none, though §2.9 asks for a toggle. It is a plain line icon after Saved on every screen: a moon in light, a sun in dark (canvas L4, DK1). The page follows the device's setting until it is used. Over a keyboard shortcut alone, which phones can't use and few people would find, and over no switch at all.
+
+**2026-12-20 · D57 No references to alcohol (owner).** The owner doesn't align with alcohol, morally and religiously, and doesn't want the app to point to it or cater to it.
+- **"Drinks with friends" is now "Meeting friends"** (id `friends`, "for meeting friends"), with the hint "A film, a game, a casual get-together". It keeps its level and its place in the research, where it is the "drinks" column. "Evening party" loses "Cocktails" from its hint.
+- **The colour Cognac is now Saddle** (id `saddle`, same value). "Cognac", "wine" and "bordeaux" still lead to their colours when a visitor types them or an old link holds them, but the app never shows them (`SEARCH_ONLY_NAMES`).
+- `noAlcohol.test.ts` checks every event, colour and garment name, and the event texts.
+- Sourced research and earlier entries in this log keep their words, as history.

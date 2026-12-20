@@ -17,7 +17,7 @@ import { sourceLine } from './sources';
 export const LARGE_PENALTY = -1;
 
 /** Brown shoes for black ones with country colours, most suggested first (CLAUDE.md §7.10). */
-const BROWNS: readonly ColorId[] = ['tobacco', 'chocolate', 'espresso', 'cognac'];
+const BROWNS: readonly ColorId[] = ['tobacco', 'chocolate', 'espresso', 'saddle'];
 
 export interface Issue {
   ruleId: string;

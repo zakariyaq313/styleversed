@@ -37,7 +37,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Empty: Story = {};
 
-export const Typed: Story = { args: { value: 'wine' } };
+export const Typed: Story = { args: { value: 'maroon' } };
 
 export const Focused: Story = { play: focusFirst('input') };
 
