@@ -6,21 +6,21 @@ import { EVENT_BY_ID } from '../data/occasions';
 import type { Ask } from '../engine/service';
 import { AVOIDABLE } from '../engine/prefs';
 import type { OutfitIds, PieceIds } from '../engine/resolve';
-import type { SlotRead } from '../engine/rules';
+import type { EvalContext, SlotRead } from '../engine/rules';
 import { HOW_OPTIONS, NO_PREFERENCE, ONE_ANSWER, type How } from './how';
-import { chosenOf, readiness, withMine, type Mine } from './pieces';
+import { chosenOf, dressed, readiness, withMine, type Mine } from './pieces';
 import { readOutfit, readPieces, writeOutfit, writePieces } from './url';
 
 export type Screen = 'landing' | 'pieces' | 'where' | 'how' | 'result';
-/** Suggest an outfit, or Complete my outfit, which starts from the visitor's own pieces (D47). */
-export type Tool = 'suggest' | 'complete';
+/** Suggest an outfit, or one of the two tools, which start from the visitor's own pieces (D47). */
+export type Tool = 'suggest' | 'complete' | 'check';
 /** When a wedding is (D42). 'any': not sure, which changes nothing. */
 export type TimeOfDay = 'any' | 'day' | 'evening';
 
 export interface Flow {
   screen: Screen;
   tool: Tool;
-  /** What the visitor has, in Complete my outfit. */
+  /** What the visitor has, in Complete my outfit, or has on, in Check my outfit. */
   pieces: Mine;
   event: string | null;
   time: TimeOfDay;
@@ -43,6 +43,11 @@ export type FlowAction =
   | { type: 'home' }
   | { type: 'suggest' }
   | { type: 'complete' }
+  | { type: 'check' }
+  /** A whole outfit in Complete: nothing to add, so check it. */
+  | { type: 'checkThese' }
+  /** A fix put on, or undone. */
+  | { type: 'wear'; pieces: Mine }
   | { type: 'piece'; slot: SlotRead; piece: PieceIds | null }
   /** "Build an outfit around these": Complete, with a piece from the result added. */
   | { type: 'build'; slot: SlotRead; piece: PieceIds }
@@ -62,9 +67,12 @@ export type FlowAction =
 /** Only a wedding's colours follow the time of day, so only it asks. */
 export const asksTime = (event: string | null): boolean => event === 'wedding';
 
-/** Complete's questions need a piece to build around and one left to pick. */
+/** Complete needs a piece to build around and one left to pick; Check needs a whole outfit. */
 const canAsk = ({ tool, pieces }: Pick<Flow, 'tool' | 'pieces'>): boolean =>
-  tool === 'suggest' || readiness(pieces) === 'ready';
+  tool === 'suggest' || (tool === 'check' ? dressed(pieces) : readiness(pieces) === 'ready');
+
+/** Check doesn't ask How: what's on is already on. */
+const afterWhere = ({ tool }: Flow): Screen => (tool === 'check' ? 'result' : 'how');
 
 /** New pieces start the outfit again. With a jacket of their own, How doesn't ask about one. */
 const withPieces = (flow: Flow, pieces: Mine, outfit: OutfitIds | null = null): Flow => ({
@@ -82,6 +90,14 @@ export function flowReducer(flow: Flow, action: FlowAction): Flow {
       return { ...START, screen: 'where' };
     case 'complete':
       return { ...START, screen: 'pieces', tool: 'complete' };
+    case 'check':
+      return { ...START, screen: 'pieces', tool: 'check' };
+    case 'checkThese':
+      return dressed(flow.pieces)
+        ? { ...flow, screen: 'where', tool: 'check', how: NO_PREFERENCE, outfit: null }
+        : flow;
+    case 'wear':
+      return withPieces(flow, action.pieces);
     case 'piece':
       return withPieces(flow, withMine(flow.pieces, action.slot, action.piece));
     case 'build':
@@ -90,7 +106,7 @@ export function flowReducer(flow: Flow, action: FlowAction): Flow {
         withMine(flow.pieces, action.slot, action.piece),
       );
     case 'pieces':
-      return flow.tool === 'complete' ? { ...flow, screen: 'pieces' } : flow;
+      return flow.tool === 'suggest' ? flow : { ...flow, screen: 'pieces' };
     case 'event':
       return {
         ...flow,
@@ -102,9 +118,9 @@ export function flowReducer(flow: Flow, action: FlowAction): Flow {
       return { ...flow, time: action.time, outfit: null };
     case 'next':
       if (flow.screen === 'pieces') return canAsk(flow) ? { ...flow, screen: 'where' } : flow;
-      return flow.event ? { ...flow, screen: 'how' } : flow;
+      return flow.event ? { ...flow, screen: afterWhere(flow) } : flow;
     case 'anywhere':
-      return { ...flow, screen: 'how', event: 'none', time: 'any', outfit: null };
+      return { ...flow, screen: afterWhere(flow), event: 'none', time: 'any', outfit: null };
     case 'how':
       return { ...flow, how: { ...flow.how, ...action.change }, outfit: null };
     case 'result':
@@ -112,9 +128,11 @@ export function flowReducer(flow: Flow, action: FlowAction): Flow {
     case 'outfit':
       return { ...flow, outfit: action.outfit };
     case 'back':
-      if (flow.screen === 'result') return { ...flow, screen: 'how' };
+      if (flow.screen === 'result') {
+        return { ...flow, screen: flow.tool === 'check' ? 'where' : 'how' };
+      }
       if (flow.screen === 'how') return { ...flow, screen: 'where' };
-      return flow.screen === 'where' && flow.tool === 'complete'
+      return flow.screen === 'where' && flow.tool !== 'suggest'
         ? { ...flow, screen: 'pieces' }
         : START;
   }
@@ -123,12 +141,13 @@ export function flowReducer(flow: Flow, action: FlowAction): Flow {
 /**
  * `s` the screen, `ev` the event, `t` a wedding's time of day, then How's answers under their own
  * names, and `o` the outfit when it isn't the best one. Defaults are left out, and the landing
- * needs none. Complete my outfit adds `pa=f` and the visitor's pieces in `c`.
+ * needs none. Complete my outfit adds `pa=f` and Check my outfit
+ * `pa=c`, with the visitor's pieces in `c`.
  */
 export function writeFlow({ screen, tool, pieces, event, time, how, outfit }: Flow): string {
   if (screen === 'landing') return '';
   const query = new URLSearchParams({ s: screen });
-  if (tool === 'complete') query.set('pa', 'f');
+  if (tool !== 'suggest') query.set('pa', tool === 'check' ? 'c' : 'f');
   if (event) query.set('ev', event);
   if (time !== 'any') query.set('t', time);
   for (const question of ONE_ANSWER) {
@@ -147,15 +166,18 @@ export function readFlow(search: string): Flow {
   if (screen !== 'pieces' && screen !== 'where' && screen !== 'how' && screen !== 'result') {
     return START;
   }
-  const tool = screen === 'pieces' || query.get('pa') === 'f' ? 'complete' : 'suggest';
-  const pieces = tool === 'complete' ? (readPieces(query.get('c') ?? '') ?? {}) : {};
+  const pa = query.get('pa');
+  const tool =
+    pa === 'c' ? 'check' : screen === 'pieces' || pa === 'f' ? 'complete' : ('suggest' as const);
+  const pieces = tool === 'suggest' ? {} : (readPieces(query.get('c') ?? '') ?? {});
   const ev = query.get('ev');
   const event = ev && EVENT_BY_ID.has(ev) ? ev : null;
   const t = query.get('t');
   const time = asksTime(event) && (t === 'day' || t === 'evening') ? t : 'any';
-  const o = event ? query.get('o') : null;
+  const o = event && tool !== 'check' ? query.get('o') : null;
   // A link that skips an answer it needs asks for that first.
-  const asked = canAsk({ tool, pieces }) ? (event ? screen : 'where') : 'pieces';
+  const known = screen === 'how' && tool === 'check' ? 'where' : screen;
+  const asked = canAsk({ tool, pieces }) ? (event ? known : 'where') : 'pieces';
   return withPieces(
     {
       screen: screen === 'pieces' ? screen : asked,
@@ -163,7 +185,7 @@ export function readFlow(search: string): Flow {
       pieces,
       event,
       time,
-      how: readHow(query),
+      how: tool === 'check' ? NO_PREFERENCE : readHow(query),
       outfit: null,
     },
     pieces,
@@ -196,15 +218,22 @@ export function goTo(now: Flow, entry: Flow, entryIsNewer: boolean): Flow {
   if (now.tool !== entry.tool) return entry;
   const answered =
     entry.screen === 'pieces' ||
-    (canAsk(now) && (!!now.event || (entry.screen === 'where' && now.tool === 'complete')));
+    (canAsk(now) && (!!now.event || (entry.screen === 'where' && now.tool !== 'suggest')));
   return answered ? { ...now, screen: entry.screen } : entry;
 }
 
-/** What to ask the engine for these answers, or null before there's an event. */
-export function askOf({ tool, pieces, event, time, how }: Flow): Ask | null {
+/** What the engine judges by: the event and How's answers. Null before there's an event. */
+export function contextOf({ event, time, how }: Flow): EvalContext | null {
   const occasion = event ? EVENT_BY_ID.get(event)?.occasion : undefined;
   if (!event || !occasion) return null;
-  const ctx = { occasion, event, ...(time === 'any' ? {} : { time }), prefs: how };
+  return { occasion, event, ...(time === 'any' ? {} : { time }), prefs: how };
+}
+
+/** What to rank for these answers, or null before there's an event. Check ranks nothing. */
+export function askOf(flow: Flow): Ask | null {
+  const { tool, pieces } = flow;
+  const ctx = contextOf(flow);
+  if (!ctx || tool === 'check') return null;
   if (tool === 'suggest') return { path: 'whole', ctx };
   return canAsk({ tool, pieces }) ? { path: 'find', chosen: chosenOf(pieces), ctx } : null;
 }

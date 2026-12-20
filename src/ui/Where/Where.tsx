@@ -21,6 +21,8 @@ export interface WhereProps {
   onAnywhere: () => void;
   /** Back to the question before, when there is one. */
   onBack?: (() => void) | undefined;
+  /** Check my outfit: the last question, and the outfit is the visitor's own. */
+  check?: boolean;
 }
 
 const GROUPS = ['Work', 'Social', 'Everyday'] as const;
@@ -43,6 +45,7 @@ export function Where({
   onNext,
   onAnywhere,
   onBack,
+  check = false,
 }: WhereProps) {
   const id = useId();
   const chosen = event ? EVENT_BY_ID.get(event) : undefined;
@@ -111,7 +114,7 @@ export function Where({
           ) : (
             <p className={styles.lead}>
               Choose where you’re going. You’ll see what people usually wear there, and anything
-              worth knowing, before we pick the outfit.
+              worth knowing, before we {check ? 'check your' : 'pick the'} outfit.
             </p>
           )}
         </div>
@@ -123,11 +126,13 @@ export function Where({
               </div>
             ) : null}
             <Button iconEnd="arrow-right" onClick={onNext}>
-              Next
+              {check ? 'Check my outfit' : 'Next'}
             </Button>
-            <p className={styles.after}>
-              Next, tell us more if you like, or go straight to the outfit.
-            </p>
+            {check ? null : (
+              <p className={styles.after}>
+                Next, tell us more if you like, or go straight to the outfit.
+              </p>
+            )}
           </>
         ) : null}
       </section>

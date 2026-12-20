@@ -22,7 +22,7 @@
   text-align: start;
 }
 
-.row:hover .main {
+button.row:hover .main {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

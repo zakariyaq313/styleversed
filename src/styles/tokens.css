@@ -50,6 +50,9 @@
   --note: #f6f5f0; /* tells, switches */
   --stamp: #f2e7cc;
   --on-stamp: #5e430f;
+  --warn: #8c2f14; /* what Check points at (canvas KV7) */
+  --warn-stamp: #f6e2d8;
+  --on-warn-stamp: #8c2f14;
   --veil: rgb(23 24 26 / 42%); /* behind a dialog */
 }
 
@@ -85,6 +88,9 @@
   --note: rgb(255 255 255 / 6%);
   --stamp: #f2e7cc; /* the stamp keeps its colours in both modes */
   --on-stamp: #5e430f;
+  --warn: #f2b49c;
+  --warn-stamp: #f6e2d8;
+  --on-warn-stamp: #8c2f14;
   --veil: rgb(0 0 0 / 55%);
 }
 

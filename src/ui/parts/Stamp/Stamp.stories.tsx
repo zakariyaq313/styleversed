@@ -26,6 +26,9 @@ export const Large: Story = {};
 /** On cards. */
 export const Small: Story = { args: { size: 'small' } };
 
+/** On the verdict, when there is something to look at. */
+export const Warn: Story = { args: { children: 'One thing.', tone: 'warn', size: 'small' } };
+
 export const Both: Story = {
   render: () => (
     <>

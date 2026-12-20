@@ -45,6 +45,26 @@ export const readiness = (mine: Mine): 'none' | 'ready' | 'whole' => {
   return n === 0 ? 'none' : n < OUTSIDE_IN.length ? 'ready' : 'whole';
 };
 
+/** Enough on to check: a top, something below it and shoes. A jacket is optional. */
+export const dressed = (mine: Mine): boolean =>
+  !!mine.top && !!mine.footwear && (!!mine.bottom || isSuit(mine.layer));
+
+/** The outfit the visitor has on, or null while a piece is missing. */
+export function wornIds(mine: Mine): OutfitIds | null {
+  const { layer = null, top, bottom = null, footwear } = mine;
+  return top && footwear && dressed(mine) ? { layer, top, bottom, footwear } : null;
+}
+
+/** "Still to add: a top and shoes.", or nothing when the outfit can be checked. */
+export function stillToAdd(mine: Mine): string {
+  const missing = [
+    ...(mine.top ? [] : ['a top']),
+    ...(mine.bottom || isSuit(mine.layer) ? [] : ['a bottom']),
+    ...(mine.footwear ? [] : ['shoes']),
+  ];
+  return missing.length > 0 ? `Still to add: ${listed(missing)}.` : '';
+}
+
 export const chosenOf = (mine: Mine): RankRequest['chosen'] =>
   Object.fromEntries(
     Object.entries(mine).map(([slot, [garmentId, colorId]]) => [
@@ -107,15 +127,16 @@ const listed = (words: readonly string[]): string =>
   words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1) ?? ''}`;
 
 /** The figure in words: "Your olive chinos. The grey pieces are ours to pick." */
-export function mineLabel(mine: Mine): string {
+export function mineLabel(mine: Mine, tool: 'complete' | 'check' = 'complete'): string {
   const o = standIn(mine);
   const names = OUTSIDE_IN.flatMap((slot) => {
     const p = mine[slot] ? o[slot] : null;
     return p ? [pieceName(p, { plural: slot === 'footwear' })] : [];
   });
-  const grey = 'The grey pieces are ours to pick.';
+  const check = tool === 'check';
+  const grey = check ? 'The grey pieces aren’t added yet.' : 'The grey pieces are ours to pick.';
   if (names.length === 0) return grey;
-  return `Your ${listed(names)}.${readiness(mine) === 'whole' ? '' : ` ${grey}`}`;
+  return `Your ${listed(names)}.${(check ? dressed(mine) : readiness(mine) === 'whole') ? '' : ` ${grey}`}`;
 }
 
 /** Whether a slot on the result still holds the visitor's own piece. */
