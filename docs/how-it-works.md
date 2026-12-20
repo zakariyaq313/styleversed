@@ -165,6 +165,8 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 **The redesign's screens** are built one at a time beside the current app, on their own page: `next.html` starts `NextApp`, as `index.html` starts `App`. The live site keeps the old app until every screen is ready; then one PR swaps them (D49). `pnpm dev` serves the new page at `/styleversed/next.html`. A normal build leaves it out, and CI, which builds it to test it, deletes it before deploying.
 - `SiteHeader` is the top of every new screen: the name, How outfits are judged, Saved, and the switch between light and dark (a moon or a sun, D56). The page follows the device's setting until the visitor uses the switch.
 - `Landing` is the front door (canvas L4): the promise, the main button, the two tools, and an outfit with its reason. That outfit is the engine's real first pick for drinks with friends. It ships as data (`state/landing.ts`), so the page doesn't wait for a ranking, and a test asks the engine the same question: if the engine ever changes its mind, the test fails.
+- `Where` is the first question (canvas S1f and S1d). The events are radio buttons in three groups, drawn as tiles; beside them is what the chosen one means. Those texts live in `data/eventGuide.ts`, each condensed from the events report. A wedding also asks for the time of day, through the shared `Segmented` control.
+- `state/flow.ts` holds which screen is open and what was answered, as a pure reducer, and writes it to the address (`?s=where&ev=wedding&t=evening`). `useFlow` connects that to the browser: a new screen adds a history entry, so Back works, and an answer updates the current one, so a reload keeps it. On a new screen, focus moves to its heading.
 - `useOutfitTheme` colours the page from an outfit. `applyTheme` writes the theme's tokens on `<html>` as custom properties, before the browser paints, and the CSS picks them up. No component re-renders for a colour. Its undo removes them, which brings back the neutral first-load values.
 - `useBoxHeight` measures the stage, because the figure is drawn at a height in pixels and the stage follows the window.
 
@@ -545,8 +547,14 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Found by looking at the screenshots:* on a 1920 px window the words and the figure drifted apart, and on narrow ones the stamp covered the jacket. The page now stops widening at 1600 px, the figure grows with the window up to its photos' height, and the stamp gets its own space on a narrow stage. Each has a browser test.
 - *Owner's call (D56):* the approved header had no way to change between light and dark, though the spec asks for one. A small icon after Saved, approved on the canvas (L4 and DK1).
 
+**Session 15 (20 Dec): Where, the first question.**
+- *Built, test-first:* the screen, the flow with its address, and the texts for the eleven events the board didn't write. Each text comes from that event's section of the events report.
+- *Found by the tests:* the tick on a chosen tile squeezed "Client meeting" onto a third line and moved the whole list by 7 px. The tick now sits on the name's line, out of the flow.
+- *Found by looking at the screenshots:* at 1280 px some hints wrap, which put the three columns out of line. They now share their rows (CSS subgrid).
+- *Worth knowing:* the engine doesn't follow these texts yet. Day or evening changes nothing so far, and drinks still leads with a soft blazer while the text suggests a casual jacket. The per-event leans (D41, D42) fix both, before the cutover.
+
 **Still to come:**
-- The other new screens, one at a time: Where, How, the result, Complete, Check, then the rest. Their desktop designs are all approved.
+- The other new screens, one at a time: How, the result, Complete, Check, then the rest. Their desktop designs are all approved.
 - Phones, after the desktop build.
 - The engine's preferences, test-first: jacket and colours to avoid are done (13k); next the lean table and scoped canon, with ranking tests per event; then colour approach, look, weather, and a wedding's day or evening.
 - Your wardrobe: every outfit your clothes make, and where to wear each.

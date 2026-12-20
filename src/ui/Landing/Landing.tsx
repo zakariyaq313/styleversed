@@ -25,7 +25,9 @@ export function Landing({ onSuggest, onComplete, onCheck }: LandingProps) {
   return (
     <main className={styles.landing}>
       <div className={styles.pitch}>
-        <h1 className={styles.promise}>Say where you’re going. We’ll pick the outfit.</h1>
+        <h1 tabIndex={-1} className={styles.promise}>
+          Say where you’re going. We’ll pick the outfit.
+        </h1>
         <p className={styles.how}>
           Every outfit is checked against menswear’s colour rules and explained in plain English.
         </p>

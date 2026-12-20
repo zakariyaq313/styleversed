@@ -1,0 +1,49 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
+import { fn } from 'storybook/test';
+import type { TimeOfDay } from '../../state/flow.ts';
+import { Where, type WhereProps } from './Where.tsx';
+
+/** The question with its answers kept, as the app keeps them. */
+function Answering({ event: first, time: firstTime, ...props }: WhereProps) {
+  const [event, setEvent] = useState(first);
+  const [time, setTime] = useState<TimeOfDay>(firstTime);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
+      <Where {...props} event={event} time={time} onEvent={setEvent} onTime={setTime} />
+    </div>
+  );
+}
+
+const meta = {
+  title: 'Screens/Where',
+  component: Where,
+  render: (args) => <Answering {...args} />,
+  args: {
+    event: null,
+    time: 'any',
+    onEvent: fn(),
+    onTime: fn(),
+    onNext: fn(),
+    onAnywhere: fn(),
+  },
+} satisfies Meta<typeof Where>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** On arrival: nothing chosen, and no Next yet. */
+export const Arrival: Story = {};
+
+/** Most events: what people wear there, then Next. */
+export const Chosen: Story = { args: { event: 'drinks' } };
+
+/** A wedding also asks for the time of day, because its colours follow it. */
+export const Wedding: Story = { args: { event: 'wedding' } };
+
+/** Phones: one column. A phone design comes after the desktop build. */
+export const Phone: Story = {
+  args: { event: 'wedding' },
+  tags: ['phone'],
+  globals: { viewport: { value: 'phone', isRotated: false } },
+};
