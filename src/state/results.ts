@@ -554,6 +554,8 @@ const FORMALITY_RULES = new Set([
   'suit-at-business-casual',
   'D10-structured-coat-with-sneakers',
   'D10-polo-under-blazer',
+  'event-out-of-place',
+  'event-no-jacket',
 ]);
 const aboutFormality = (ruleId: string): boolean =>
   FORMALITY_RULES.has(ruleId) || ruleId.startsWith('veto:');
@@ -599,6 +601,8 @@ const ISSUE_TITLE: Record<string, (o: ResolvedOutfit) => string> = {
   'D10-polo-under-blazer': () => 'A polo under a tailored jacket',
   'D10-black-shoes-at-smart-casual': () => 'Black shoes at smart casual',
   'suit-at-business-casual': () => 'A full suit for business casual',
+  'event-out-of-place': () => 'Out of place at this event',
+  'event-no-jacket': () => 'No jacket',
 };
 
 /** "The joggers are more casual than Everyday office": the pieces outside the event's window. */
@@ -665,7 +669,9 @@ export function checkView(v: Verdict, o: ResolvedOutfit, a: Answers, fixed: bool
           ? `a small change below fixes ${fixable === 1 ? 'one' : 'some'} of ${them}.`
           : 'no single change fixes this, so try changing a piece.';
     if (!any && v.issues.every((i) => aboutFormality(i.ruleId))) {
-      const pull = n === 1 ? 'One piece pulls' : n === 2 ? 'Two things pull' : 'A few things pull';
+      const missing = v.issues.some((i) => i.ruleId === 'event-no-jacket');
+      const one = missing ? 'One thing pulls' : 'One piece pulls';
+      const pull = n === 1 ? one : n === 2 ? 'Two things pull' : 'A few things pull';
       reason = `The colours sit well together. ${pull} against ${eventName}; ${fix}`;
     } else {
       reason = capital(fix);

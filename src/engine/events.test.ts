@@ -261,6 +261,20 @@ describe('what the visitor reads', () => {
     ]);
   });
 
+  it('and offers the nearest garment that is right there', () => {
+    const runners: OutfitIds = {
+      layer: null,
+      top: ['crew-tee', 'ecru'],
+      bottom: ['jeans', 'indigo-rinse'],
+      footwear: ['running-sneaker', 'optic-white'],
+    };
+    const { fixes } = checkOutfit(runners, at('friends'));
+    expect(fixes.map((f) => f.resolves)).toEqual([['event-out-of-place']]);
+    const fixed = fixes[0]?.outfit ?? runners;
+    expect(leanAt(fixed.footwear[0], 'friends')).not.toBe('never');
+    expect(eventIssues(fixed, 'friends')).toEqual([]);
+  });
+
   it('but a mild lean only ranks: it is never held against an outfit', () => {
     expect(leanAt('dress-shirt', 'family')).toBe('out');
     expect(eventIssues(ids, 'family')).toEqual([]);

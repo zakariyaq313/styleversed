@@ -578,6 +578,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Changed from the research, on purpose (D58):* the report counted a classic pair wherever its garments were at least neutral. A soft blazer is neutral among friends, so it still led there. Now the event has to lean towards both pieces.
 - *Found by looking at the picks:* whole outfits grew only from classic pairs, so a T-shirt with joggers could never be suggested at home. And once T-shirts did lead, all six suggestions were T-shirts with the same jeans, so the mix now limits the trousers too.
 - *Found by measuring:* the first answer for an event had become two to three times slower. The search was trying classic pairs that can no longer count there. Dropping those pieces first gives the same seeds (compared over 135 combinations of event and preferences) at about the old speed.
+- *Found in review:* Check could say a piece is out of place, but under a blank heading and without a way out. It now has a heading and offers a swap, and a test fails if any rule Check can report has no heading.
 - *Worth knowing:* the landing's outfit is the approved one, but the engine now picks it for the everyday office, so the caption says so.
 
 **Still to come:**

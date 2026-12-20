@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ColorId } from '../data/colors';
+import { GATES } from '../engine/gates';
+import { SCORE_TERMS } from '../engine/score';
 import { createService, type Shown } from '../engine/service';
 import { resolve } from '../engine/resolve';
 import { INITIAL_ANSWERS, type Answers, type PieceSlot } from './answers';
@@ -488,6 +490,16 @@ function verdictFor(a: Answers) {
   return { ids, verdict: reply.verdict };
 }
 
+/** These only ever add to a score, or (event-lean) only rank, so Check has nothing to say. */
+const NEVER_REPORTED = [
+  'canon',
+  'event-lean',
+  'restraint',
+  'R11-oxblood-with-navy',
+  'N4-dark-over-light',
+  'N5-grey-odd-trouser',
+];
+
 describe('the check result', () => {
   it('reads the outfit you entered, a suit once', () => {
     expect(checkIds(teeOutfit)).toEqual({
@@ -539,6 +551,56 @@ describe('the check result', () => {
     expect(checkView(verdict, resolve(ids), fine, true).reason).toBe(
       'Nothing here pulls against Dinner out. That change did it.',
     );
+  });
+
+  it('names a piece that is never right at the event, and offers a swap', () => {
+    const dressy = checkOf(
+      {
+        top: lib('dress-shirt', 'light-blue'),
+        bottom: lib('chinos', 'khaki'),
+        footwear: lib('suede-loafer', 'tobacco'),
+      },
+      'weekend',
+    );
+    const { ids, verdict } = verdictFor(dressy);
+    const view = checkView(verdict, resolve(ids), dressy, false);
+    expect(view.items.map((i) => i.title)).toContain('Out of place at this event');
+    expect(view.reason).toBe(
+      'The colours sit well together. One piece pulls against Weekend out; a small change below fixes it.',
+    );
+  });
+
+  it('names a missing jacket where the event needs one', () => {
+    const bare = checkOf(
+      {
+        top: lib('dress-shirt', 'light-blue'),
+        bottom: lib('wool-trousers', 'navy'),
+        footwear: lib('oxford', 'espresso'),
+      },
+      'wedding',
+    );
+    const { ids, verdict } = verdictFor(bare);
+    const view = checkView(verdict, resolve(ids), bare, false);
+    expect(view.items.map((i) => i.title)).toContain('No jacket');
+    expect(view.reason).toMatch(/^The colours sit well together\. One thing pulls against Wedding/);
+  });
+
+  it('has a heading for every rule Check can report', () => {
+    const { ids, verdict } = verdictFor(teeOutfit);
+    const unnamed = [...GATES, ...SCORE_TERMS]
+      .map((r) => r.id)
+      .filter((ruleId) => {
+        const issue = {
+          ruleId,
+          kind: 'penalty',
+          note: 'x',
+          school: 'heuristic',
+          source: 'x',
+        } as const;
+        const view = checkView({ ...verdict, issues: [issue] }, resolve(ids), teeOutfit, false);
+        return view.items[1]?.title === 'Something to look at';
+      });
+    expect(unnamed).toEqual(NEVER_REPORTED);
   });
 
   it('names the pieces outside the event’s range, as the design does', () => {

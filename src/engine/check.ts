@@ -6,6 +6,7 @@
 import type { ColorId } from '../data/colors';
 import { GARMENTS, coveredSlots, suggestedColors } from '../data/garments';
 import { OCCASIONS } from '../data/occasions';
+import { leanOf } from './events';
 import { GATES } from './gates';
 import { contrastBand, pieceRange, type ContrastBand } from './metrics';
 import { resolve, type OutfitIds, type Piece, type PieceIds } from './resolve';
@@ -64,6 +65,12 @@ const OUTSIDE = GATES.find((g) => g.id === 'outside-event');
 const outside = (p: Piece, ctx: EvalContext): boolean =>
   !!OUTSIDE?.perPiece && OUTSIDE.perPiece.value(p, ctx) !== 0;
 
+/** The rule that says the piece is wrong for the event, if any: its formality, or the piece itself. */
+const wrongHere = (p: Piece, ctx: EvalContext): string | null => {
+  if (outside(p, ctx)) return 'outside-event';
+  return leanOf(p, ctx) === 'never' ? 'event-out-of-place' : null;
+};
+
 const withPiece = (ids: OutfitIds, slot: SlotRead, piece: PieceIds): OutfitIds => ({
   ...ids,
   [slot]: piece,
@@ -82,7 +89,7 @@ function holds(
 }
 
 /** The nearest garment in the slot that fits the event: your colour if it's suggested, else its first usual one. */
-function formalityFix(ids: OutfitIds, slot: SlotRead, p: Piece, before: Issue[], ctx: EvalContext) {
+function eventFix(ids: OutfitIds, slot: SlotRead, p: Piece, before: Issue[], ctx: EvalContext) {
   const target = OCCASIONS[ctx.occasion].target;
   if (target === null || coveredSlots(p.garment).length > 1) return null; // a suit is two pieces
   const candidates = GARMENTS.filter((g) => g.slot === slot && coveredSlots(g).length === 1)
@@ -105,7 +112,7 @@ function formalityFix(ids: OutfitIds, slot: SlotRead, p: Piece, before: Issue[],
     const outfit = withPiece(ids, slot, piece);
     const fits = () => {
       const q = resolve(outfit)[slot];
-      return !!q && !outside(q, ctx);
+      return !!q && !wrongHere(q, ctx);
     };
     if (holds(outfit, before, ctx, fits)) return { slot, piece };
   }
@@ -159,13 +166,12 @@ export function checkOutfit(ids: OutfitIds, ctx: EvalContext): Verdict {
   const issues = issuesOf(ids, ctx);
   const singles: Single[] = [];
 
-  if (issues.some((i) => i.ruleId === 'outside-event')) {
-    for (const slot of ['layer', 'top', 'bottom', 'footwear'] as const) {
-      const p = o[slot];
-      if (!p || (slot === 'bottom' && o.layer?.garment === p.garment) || !outside(p, ctx)) continue;
-      const fix = formalityFix(ids, slot, p, issues, ctx);
-      if (fix) singles.push({ ...fix, resolves: 'outside-event' });
-    }
+  for (const slot of ['layer', 'top', 'bottom', 'footwear'] as const) {
+    const p = o[slot];
+    if (!p || (slot === 'bottom' && o.layer?.garment === p.garment)) continue;
+    const resolves = wrongHere(p, ctx);
+    const fix = resolves && eventFix(ids, slot, p, issues, ctx);
+    if (fix) singles.push({ ...fix, resolves });
   }
 
   if (issues.some((i) => i.ruleId === 'R10-black-with-country')) {

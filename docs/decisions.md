@@ -533,7 +533,7 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 
 **2026-12-20 · D58 How an event leans the ranking (session 17).** D41's per-event leans, built. The table and shares are the report's; these are the choices it left open.
 - **A classic pair counts only where the event leans towards each of its garments.** D41 said "neutral or better". Tried that way, the soft blazer (neutral among friends, family and on a travel day) still brought the navy-blazer pairs and their bonus to the top. N4 and N5, which reward a jacket, follow the same rule.
-- **Leans only rank.** A mild one is never a reason shown, nor held against an outfit in Check: "neutral at dinner" isn't a fault. Only a garment that is never right at the event is mentioned.
+- **Leans only rank.** A mild one is never a reason shown, nor held against an outfit in Check: "neutral at dinner" isn't a fault. Only a garment that is never right at the event is mentioned, with a swap.
 - **What is never right is never suggested,** but stays when the visitor chose it.
 - **Whole outfits also start from what leads at the event,** in any colour, because the classic pairs alone never include a T-shirt with joggers.
 - **D40's mix stays** (two with a jacket, two without) wherever the event welcomes both, beside D41's share of tailored jackets. Without it, six T-shirts with jeans led meeting friends. For the same reason no trouser colour shows more than twice among outfits without a jacket.
