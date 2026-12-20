@@ -204,6 +204,9 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `Pieces` is the first question of Complete my outfit (canvas CP4, MC1): "What have you got?". Each slot is a row that opens to a picker. The figure wears your pieces in their colours and the rest in grey. One to three pieces lead on to Where and How, and the result keeps yours in every outfit, marked "yours".
   - **The picker** shows the garments, then every library colour in one list: usual, less common, not usual (D53). Search chooses the colour you name. Its rules come from the first app's picker, and `ColourGroups` draws the list here and on the result.
   - **"Build an outfit around these"** on a result opens this screen with that piece in it and your answers kept.
+- `Verdict` answers Check my outfit (canvas KV7). Check starts on the same `Pieces` screen ("What are you wearing?"), asks Where, and skips How. Each point sits under the piece it is about, with the change that settles it; a point no small change settles sits above the list.
+  - **The words** come from `state/verdict.ts`. It says "Change the shoes and it works." only when the engine has checked the changed outfit and found nothing left.
+  - **The compare handle** (`CompareStage`) draws the changed outfit over yours and uncovers it from the left. It is a slider, so the arrow keys move it too.
 - `state/pieces.ts` holds what your pieces mean, as pure functions: a suit takes the trousers' place, whether there is enough to build around, and the grey stand-ins.
 - `state/flow.ts` holds which screen is open and what was answered, as a pure reducer, and writes it to the address (`?s=where&ev=wedding&t=evening`). `useFlow` connects that to the browser: a new screen adds a history entry, so Back works, and an answer updates the current one, so a reload keeps it. On a new screen, focus moves to its heading.
 - **Back keeps your answers.** An address is only as new as the visit to it, so going back from How to change the event would lose what was said on How. `goTo` settles it: between the questions, Back and Forward change the screen and the latest answers stay. Each history entry also remembers two things. One is when its answers were given, so after a jump through the history menu the newest answers win, wherever they are. The other is the screen it was opened from, so the Back button on the page goes back in the history instead of adding to it. A link straight to How has nothing to go back to, so there it opens Where.
@@ -672,15 +675,21 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Found in review:* Back on the page, after "Build an outfit around these", went to the landing and lost the outfit. It now returns to the result, as the browser's Back did.
 - *Plain for now:* when nothing goes with your pieces, the result says why in one sentence. The designed screen for that is still to come.
 
+**Session 25 (20 Dec): Check my outfit.**
+- *Built:* the verdict screen, the compare handle, and Undo after a change. All three ways in on the landing now work.
+- *Reused:* the pieces screen from Complete, the Where screen, and the engine's check with its fixes, which dates from the first app.
+- *Added to the engine:* a verdict now has points, each about one piece, with its own sentence and its fix if there is one (`Verdict.points`). Before, two pieces that were both too casual shared one sentence that named only the first. Each fix also says whether anything is left to look at after it.
+- *Found in review:* a piece with no small fix was never mentioned, shoes wrong in two ways got an empty note, and pressing a change twice lost what Undo goes back to. A test now walks every top with every bottom at every event and checks that each point is said once, about the right piece.
+- *Decided while building (D65):* a jacket is optional. In Complete, choosing all four pieces now offers "Check it instead".
+
 **Still to come,** in order:
-1. Check my outfit.
-2. Nothing fits, and How outfits are judged.
-3. Saved.
-4. Share, with the outfit card's drawing.
-5. Shortcuts, and the theme's colour transitions.
-6. The cutover: the new app goes live and the first one is deleted.
-7. The accessibility audit and Storybook polish.
-8. Phones: design, then build.
-9. Launch polish and the README case study.
+1. Nothing fits, and How outfits are judged.
+2. Saved.
+3. Share, with the outfit card's drawing.
+4. Shortcuts, and the theme's colour transitions.
+5. The cutover: the new app goes live and the first one is deleted.
+6. The accessibility audit and Storybook polish.
+7. Phones: design, then build.
+8. Launch polish and the README case study.
 
 Later: your wardrobe (every outfit your clothes make, and where to wear each), going without shoes at home, a leather jacket and a roll-neck.

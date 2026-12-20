@@ -578,3 +578,6 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 
 **2026-12-20 · D64 The new app is online beside the first one (owner, session 23).** `next.html` deploys with the site, so friends can try the redesign before the cutover (D49). The site's own address keeps the first app. A button or link shows only once the screen it opens is built. The page asks search engines not to list it.
 - *Why:* the main path works from end to end on desktop, and the owner wants to share it without waiting for the rest. At the cutover, `next.html` should send visitors on to the site's address with their answers kept, so links shared now still open.
+
+**2026-12-20 · D65 Check works without a jacket, and a change can be undone (Claude, session 25; for the owner's review).** Check my outfit needs a top, a bottom (or a suit) and shoes. The jacket's row says "Optional". A change the verdict suggests goes on at once, the new outfit is checked again, and a toast offers Undo. A whole outfit in Complete can be handed to Check.
+- *Why:* the board (KP) shows all four rows filled, but many outfits have no jacket and the engine judges them as they are. Undo is the "way back" §2 asks for, in the toast already approved (ST2).
