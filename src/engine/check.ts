@@ -9,8 +9,9 @@ import { OCCASIONS } from '../data/occasions';
 import { colourLeanOf, leanOf } from './events';
 import { GATES } from './gates';
 import { contrastBand, pieceRange, type ContrastBand } from './metrics';
+import { prefsOf, suggestable } from './prefs';
 import { resolve, type OutfitIds, type Piece, type PieceIds } from './resolve';
-import type { EvalContext, School, SlotRead } from './rules';
+import { ALL_SLOTS, type EvalContext, type School, type SlotRead } from './rules';
 import { SCORE_TERMS, scoreOutfit } from './score';
 import { sourceLine } from './sources';
 import { weatherLean } from './weather';
@@ -60,6 +61,22 @@ function issuesOf(ids: OutfitIds, ctx: EvalContext): Issue[] {
     .sort((a, b) => a.score - b.score)
     .map((t) => issueOf(t.ruleId, 'penalty', t.note ?? ''));
   return [...gates, ...penalties];
+}
+
+/**
+ * What to say about an outfit the visitor put together on the result: nothing if the app could have
+ * suggested it, since it would be odd to question our own suggestions; otherwise what Check says.
+ * A colour they asked to avoid, or a jacket they said they didn't want, is theirs to put on.
+ */
+export function objections(ids: OutfitIds, ctx: EvalContext): Issue[] {
+  const o = resolve(ids);
+  const prefs = prefsOf(ctx);
+  const jacket = prefs.jacket === 'none' && !o.layer ? 'none' : 'either';
+  const free: EvalContext = { ...ctx, prefs: { ...prefs, avoid: [], jacket } };
+  const ours =
+    GATES.every((g) => g.evaluate(o, ctx).pass) &&
+    ALL_SLOTS.every((slot) => suggestable(slot, undefined, o[slot], free));
+  return ours ? [] : issuesOf(ids, ctx);
 }
 
 const OUTSIDE = GATES.find((g) => g.id === 'outside-event');

@@ -6,7 +6,13 @@ export interface PieceRowProps {
   /** The slot: "Jacket", "Top", "Bottom", "Shoes". */
   slot: string;
   /** A piece you are wearing: its colour, then its name ("Olive soft blazer"). None: the app picks. */
-  piece?: { name: string; color: string } | undefined;
+  piece?:
+    | {
+        name: string;
+        /** null: nothing is worn there, on purpose ("No jacket"). */
+        color: string | null;
+      }
+    | undefined;
   onOpen: () => void;
 }
 
@@ -31,7 +37,13 @@ export function PieceRow({ slot, piece, onOpen }: PieceRowProps) {
   }
   return (
     <button type="button" className={styles.row} onClick={onOpen}>
-      <span className={styles.swatch} style={{ background: piece.color }} />
+      {piece.color ? (
+        <span className={styles.swatch} style={{ background: piece.color }} />
+      ) : (
+        <span className={styles.add} aria-hidden="true">
+          <Icon name="plus" size={18} weight={2} />
+        </span>
+      )}
       <span className={styles.text}>
         <span className={styles.sub}>{slot}</span>
         <span className={styles.main}>{piece.name}</span>

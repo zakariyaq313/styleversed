@@ -24,6 +24,8 @@ export interface Explanation {
   detail: string;
   /** The best positive score term's note, as its rule wrote it: the evidence behind the pick. */
   note?: string;
+  /** Every reason in the outfit's favour, strongest first: "Why this works" (canvas R6). */
+  notes: string[];
   tags: Tags;
 }
 
@@ -110,6 +112,10 @@ export function explain(scored: Scored, ctx: EvalContext): Explanation {
       (a, t) => (a && a.score >= t.score ? a : t),
       undefined,
     );
+  const notes = scored.terms
+    .filter((t) => t.score > 0 && t.note)
+    .sort((a, b) => b.score - a.score)
+    .map((t) => t.note ?? '');
   const [effect, detail] = parts(strategy.id, o);
   return {
     strategy,
@@ -117,6 +123,7 @@ export function explain(scored: Scored, ctx: EvalContext): Explanation {
     effect,
     detail,
     ...(best?.note ? { note: best.note } : {}),
+    notes: [...new Set(notes)],
     tags: {
       contrast: contrastBand(o.top.color, o.bottom.color),
       level: Math.round(outfitLevel(o, ctx.occasion).base),

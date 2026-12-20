@@ -29,6 +29,8 @@ type ReplyOf<K extends Reply['kind']> = Extract<Reply, { kind: K }>;
 type MessageBody = Message extends infer M ? (M extends Message ? Omit<M, 'id'> : never) : never;
 
 export interface EngineClient {
+  /** It was closed or has crashed: every request rejects, so only a new engine can answer. */
+  readonly stopped: boolean;
   results(ask: Ask): Promise<ReplyOf<'results'>>;
   page(listId: number, query: PageQuery): Promise<ReplyOf<'page'>>;
   swaps(
@@ -38,6 +40,8 @@ export interface EngineClient {
     limit?: number,
   ): Promise<ReplyOf<'swaps'>>;
   check(outfit: OutfitIds, ctx: EvalContext): Promise<ReplyOf<'check'>>;
+  /** Any outfit, explained; its issues if the app wouldn't have suggested it. */
+  wear(outfit: OutfitIds, ctx: EvalContext): Promise<ReplyOf<'wear'>>;
   close(): void;
 }
 
@@ -86,6 +90,9 @@ export function createClient(worker: WorkerLike): EngineClient {
   }
 
   return {
+    get stopped() {
+      return stopped !== null;
+    },
     results: (ask) => send<'results'>({ kind: 'results', ask }),
     page: (listId, query) => send<'page'>({ kind: 'page', listId, query }),
     swaps: (listId, stage, slot, limit) =>
@@ -97,6 +104,7 @@ export function createClient(worker: WorkerLike): EngineClient {
         ...(limit === undefined ? {} : { limit }),
       }),
     check: (outfit, ctx) => send<'check'>({ kind: 'check', outfit, ctx }),
+    wear: (outfit, ctx) => send<'wear'>({ kind: 'wear', outfit, ctx }),
     close() {
       stop('The engine was closed.');
     },

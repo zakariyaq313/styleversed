@@ -572,3 +572,6 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 
 **2026-12-20 · D62 The spec describes the redesign (owner, session 21).** `CLAUDE.md` now defines v1 as the redesign: the definition of done, the screens (with their boards), the fonts and the roadmap. Until now it described the first app, with a note saying it would be rewritten screen by screen. What only the first app does is marked "(first app)" and goes at the cutover (D49). The roadmap is one ordered list of what's left, not numbered sessions.
 - *Why:* the owner asked whether the older documents were current, and the definition of done wasn't.
+
+**2026-12-20 · D63 On the result, a change we wouldn't suggest still goes on, with Check's points (Claude, session 22; for the owner's review).** "Any shoes, any colour" lets the visitor put on running shoes for a dinner. The outfit goes on, and the name and reason give way to "One thing to look at." and Check's own sentences, without the "Classic." stamp. An outfit the app could have suggested never gets them.
+- *Why:* praising that outfit would contradict Check, and refusing it would break "nothing valid is ever unreachable". The words and layout are KV7's, approved for Check; the result has no board of its own for this.

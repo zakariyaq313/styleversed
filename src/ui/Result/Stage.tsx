@@ -1,0 +1,88 @@
+import type { ResolvedOutfit } from '../../engine/resolve.ts';
+import { Icon } from '../icons/Icon.tsx';
+import { OutfitView } from '../OutfitView/OutfitView.tsx';
+import { RoundButton } from '../parts/RoundButton/RoundButton.tsx';
+import { Stamp } from '../parts/Stamp/Stamp.tsx';
+import { useBoxHeight } from '../useBoxHeight.ts';
+import styles from './Stage.module.css';
+
+export interface StageProps {
+  /** null: nothing to show yet. */
+  outfit: ResolvedOutfit | null;
+  /** "Ranking for the office…", once the wait is worth mentioning (canvas ST1). */
+  pending?: string | null;
+  stamp?: string | null;
+  /** Which outfit is on, and of how many. */
+  at?: number;
+  count?: number;
+  onFlip?: (to: number) => void;
+}
+
+/** The photos' own height: any taller and they blur. */
+const TALLEST = 880;
+
+/** The figure's panel on the result: previous and next, and a dot for each outfit. */
+export function Stage({
+  outfit,
+  pending = null,
+  stamp = null,
+  at = 0,
+  count = 0,
+  onFlip,
+}: StageProps) {
+  const [room, height] = useBoxHeight<HTMLDivElement>();
+  return (
+    <section className={styles.stage} aria-label="The outfit on the figure">
+      <div ref={room} className={styles.room} data-dimmed={pending ? true : undefined}>
+        {outfit && height > 0 ? (
+          <OutfitView outfit={outfit} height={Math.min(height, TALLEST)} ground="stage" />
+        ) : null}
+      </div>
+      {stamp && !pending ? (
+        <span className={styles.stamp}>
+          <Stamp size="small">{stamp}</Stamp>
+        </span>
+      ) : null}
+      {pending ? (
+        <span role="status" className={styles.pending}>
+          <Icon name="turning" size={18} weight={2.6} className={styles.turning} />
+          {pending}
+        </span>
+      ) : null}
+      {onFlip && count > 1 ? (
+        <>
+          <span className={styles.previous}>
+            <RoundButton
+              label="Previous outfit"
+              direction="previous"
+              unavailable={at === 0}
+              onClick={() => {
+                onFlip(at - 1);
+              }}
+            />
+          </span>
+          <span className={styles.next}>
+            <RoundButton
+              label="Next outfit"
+              direction="next"
+              tone="accent"
+              unavailable={at === count - 1}
+              onClick={() => {
+                onFlip(at + 1);
+              }}
+            />
+          </span>
+          <span
+            className={styles.dots}
+            role="img"
+            aria-label={`Outfit ${String(at + 1)} of ${String(count)}`}
+          >
+            {Array.from({ length: count }, (_, i) => (
+              <span key={i} className={styles.dot} data-on={i === at || undefined} />
+            ))}
+          </span>
+        </>
+      ) : null}
+    </section>
+  );
+}

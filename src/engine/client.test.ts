@@ -86,6 +86,7 @@ describe('the engine client', () => {
     const waiting = client.results(find);
     worker.onerror?.(new Event('error'));
     await expect(waiting).rejects.toThrow(/engine stopped/);
+    expect(client.stopped).toBe(true);
     expect(worker.terminated).toBe(true);
     const posted = worker.posted;
     await expect(client.check(OUTFIT, find.ctx)).rejects.toThrow(/engine stopped/);

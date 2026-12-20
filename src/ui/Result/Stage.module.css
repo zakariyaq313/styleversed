@@ -1,0 +1,127 @@
+/* As tall as the window leaves it, whatever is open beside it, so the figure never changes size. */
+.stage {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  align-self: start;
+  height: calc(100dvh - 104px);
+  min-height: 520px;
+  max-height: 960px;
+  padding: 22px 18px 36px;
+  border-radius: var(--corner-stage);
+  background: var(--stage);
+}
+
+.room {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+}
+
+.room > * {
+  position: absolute;
+  bottom: 0;
+}
+
+.room[data-dimmed] {
+  opacity: 0.35;
+}
+
+.stamp {
+  position: absolute;
+  top: 24px;
+  right: 22px;
+}
+
+.previous,
+.next {
+  position: absolute;
+  top: 50%;
+}
+
+.previous {
+  left: 18px;
+}
+
+.next {
+  right: 18px;
+}
+
+.dots {
+  position: absolute;
+  right: 0;
+  bottom: 14px;
+  left: 0;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ink-muted);
+  opacity: 0.4;
+}
+
+.dot[data-on] {
+  width: 22px;
+  background: var(--stage-accent);
+  opacity: 1;
+}
+
+.pending {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-radius: var(--corner-pill);
+  background: var(--surface-raised);
+  box-shadow: 0 10px 30px rgb(20 20 10 / 14%);
+  font: var(--type-interface);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.turning {
+  animation: turn 0.9s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turning {
+    animation: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .stage {
+    position: relative;
+    top: auto;
+    height: 600px;
+  }
+}
+
+/* Forced colours drop the fills. */
+@media (forced-colors: active) {
+  .dot {
+    border: 1px solid CanvasText;
+  }
+
+  .dot[data-on] {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
