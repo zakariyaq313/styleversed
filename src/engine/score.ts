@@ -9,7 +9,8 @@ import { WHITELIST, coveredSlots, pickerColors, suggestedColors } from '../data/
 import { EVENT_BY_ID, OCCASIONS } from '../data/occasions';
 import { isPluralName, lowerName } from '../data/wording';
 import type { Lean } from '../data/eventLeans';
-import { belongs, leanOf } from './events';
+import { accentsAt, coloursLayers } from '../data/eventColours';
+import { belongs, colourLeanOf, leanOf } from './events';
 import { BROWN_SHOES } from './gates';
 import {
   chroma,
@@ -90,6 +91,10 @@ export const WEIGHTS = {
   leansIn: 1,
   leansOut: -2,
   neverThere: -4,
+  // How welcome the one accent is at the event (D59); restraint above already favours none.
+  accentUnwelcome: -2,
+  accentEncouraged: 1,
+  accentLeads: 2,
 } as const;
 
 /**
@@ -436,6 +441,22 @@ const LEAN_SCORE: Readonly<Record<Lean, number>> = {
   never: 0, // its own term, which says so
   outside: 0, // the outside-event gate's
 };
+/** What the event makes of the outfit's one accent, worn as clothing. */
+function accentScore(p: Piece, ctx: EvalContext): number {
+  if (p.slot === 'footwear' || !hasRole(p, 'accent')) return 0;
+  switch (accentsAt(ctx.event)) {
+    case 'unwelcome':
+      return W.accentUnwelcome;
+    case 'only a dark one':
+      return is(p, DARK_ACCENTS) ? 0 : W.accentUnwelcome;
+    case 'welcome':
+      return 0;
+    case 'encouraged':
+      return W.accentEncouraged;
+    case 'leads':
+      return is(p, DARK_ACCENTS) ? W.accentLeads : W.accentEncouraged;
+  }
+}
 const phraseOf = (ctx: EvalContext): string => EVENT_BY_ID.get(ctx.event ?? '')?.phrase ?? '';
 
 const canonScore = (held: number): number => Math.min(W.canonCap, held * W.canonPair);
@@ -461,12 +482,26 @@ const TERMS: readonly Term[] = [
     if (!lean) return null;
     return [LEAN_SCORE[lean] * coveredSlots(p.garment).length, name(p)];
   }),
+  pieceTerm('event-colour', 'heuristic', 'Events', (p, ctx) => [
+    LEAN_SCORE[colourLeanOf(p, ctx)] * coveredSlots(p.garment).length,
+    name(p),
+  ]),
+  pieceTerm('event-accent', 'heuristic', 'Events', (p, ctx) => [accentScore(p, ctx), name(p)]),
+  // The one colour rule every source agrees on, so it is said out loud. Never suggested either.
+  pieceTerm(
+    'event-white-jacket',
+    'consensus',
+    'Events',
+    (p, ctx) => (colourLeanOf(p, ctx) === 'never' ? [W.neverThere, name(p)] : null),
+    () => 'Guests leave white, cream and ecru jackets to the couple.',
+  ),
+  // A jacket in one of the event's colours earns a point that no jacket can't, so it gets it here.
   term('event-no-jacket', 'heuristic', 'Events', ['layer'], (o, { ctx }) => {
     const lean = o.layer ? null : leanOf(null, ctx);
     if (!lean) return null;
     return lean === 'never'
       ? [W.neverThere, () => `Going without a jacket looks out of place ${phraseOf(ctx)}.`]
-      : [LEAN_SCORE[lean]];
+      : [LEAN_SCORE[lean] + (coloursLayers(ctx.event) ? W.leansIn : 0)];
   }),
   // Never suggested at the event (prefs.ts), so only a piece the visitor owns gets here.
   pieceTerm(
@@ -719,6 +754,9 @@ const TERMS: readonly Term[] = [
       level >= 4 &&
       o.layer &&
       hasTag(o.layer, 'tailored-jacket') &&
+      // The rule is about shirts, not knits, and no shirt is lighter than a white one.
+      hasTag(o.top, 'woven') &&
+      !is(o.top, ['optic-white']) &&
       lightness(o.top.color) - lightness(o.layer.color) < SHIRT_LIGHTER
         ? [
             W.shirtLighter,

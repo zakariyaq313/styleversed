@@ -539,3 +539,12 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 - **D40's mix stays** (two with a jacket, two without) wherever the event welcomes both, beside D41's share of tailored jackets. Without it, six T-shirts with jeans led meeting friends. For the same reason no trouser colour shows more than twice among outfits without a jacket.
 - **"No particular event" is unchanged.** No lean applies, and a test compares the two rankings.
 - **The landing's example is now the everyday office.** Its outfit is as approved (L4); the engine's first pick for meeting friends is now a T-shirt, jeans and white sneakers.
+
+**2026-12-20 · D59 Each event's colours, and a wedding's day or evening (session 18).** The report's colour table, built, with D42's wedding decisions. These are the choices it left open.
+- **The table is kept by kind of piece,** because the report is: "dark below the waist", "pastel shirts", "stone suits". It ranks, like the garment leans, and is never a reason shown.
+- **A colour budget becomes how welcome one accent is:** unwelcome at an interview; only a dark one at a client meeting or on a travel day; encouraged at a relaxed workplace and with friends; leading at a party, where a dark one counts most. Elsewhere nothing changes.
+- **A wedding by day** leads with a light grey suit and brown shoes, **by evening** with a navy one and black shoes. Not sure changes nothing.
+- **A white, cream or ecru jacket is never suggested at a wedding,** and Check says why and offers the same jacket in another colour. The report only leans it out, but calls the rule consensus.
+- **The wedding accepts levels 3–5 (D42),** so five garments needed a lean there: jeans, leather sneakers and the chore jacket are never right (the sources rule out denim, trainers and casual jackets), the polo leans out, linen trousers are neutral.
+- **N1 is limited to shirts, and a white shirt always passes.** It had penalised a white shirt under a light grey suit, which Suitsupply and Proper Cloth recommend, and dark sweaters under a blazer, though its sources are about shirts.
+- **Not built yet:** the family gathering's winter and summer colours, which follow the weather question.

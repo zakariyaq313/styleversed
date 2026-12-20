@@ -42,6 +42,8 @@ export interface EventDef {
   /** The event in the middle of a sentence: "Easy contrast for dinner out: …" (D39). Null for
    * "No particular event", which the sentence leaves out. */
   phrase: string | null;
+  /** Accepts more than its occasion does (D42). */
+  window?: readonly [lo: Formality, hi: Formality];
 }
 
 export const EVENTS: readonly EventDef[] = [
@@ -49,7 +51,7 @@ export const EVENTS: readonly EventDef[] = [
   { id: 'client', name: 'Client meeting', hint: 'Presenting, pitching, important visitors', group: 'Work', occasion: 'business-formal', phrase: 'for a client meeting' },
   { id: 'interview', name: 'Job interview', hint: 'A careful first impression', group: 'Work', occasion: 'business-formal', phrase: 'for a job interview' },
   { id: 'creative', name: 'Relaxed workplace', hint: 'Studios, start-ups, casual offices', group: 'Work', occasion: 'smart-casual', phrase: 'for a relaxed workplace' },
-  { id: 'wedding', name: 'Wedding guest', hint: 'Ceremony and reception', group: 'Social', occasion: 'business-formal', phrase: 'as a wedding guest' },
+  { id: 'wedding', name: 'Wedding guest', hint: 'Ceremony and reception', group: 'Social', occasion: 'business-formal', phrase: 'as a wedding guest', window: [3, 5] },
   { id: 'party', name: 'Evening party', hint: 'A celebration, a dressed-up night', group: 'Social', occasion: 'business-casual', phrase: 'for an evening party' },
   { id: 'dinner', name: 'Dinner out', hint: 'A good restaurant, a date', group: 'Social', occasion: 'smart-casual', phrase: 'for dinner out' },
   { id: 'friends', name: 'Meeting friends', hint: 'A film, a game, a casual get-together', group: 'Social', occasion: 'smart-casual', phrase: 'for meeting friends' },
@@ -61,3 +63,10 @@ export const EVENTS: readonly EventDef[] = [
 ];
 
 export const EVENT_BY_ID: ReadonlyMap<string, EventDef> = new Map(EVENTS.map((e) => [e.id, e]));
+
+/** The formality levels accepted: the occasion's, unless the event has its own. */
+export const windowAt = (
+  occasion: Occasion,
+  event: string | undefined,
+): readonly [lo: Formality, hi: Formality] =>
+  EVENT_BY_ID.get(event ?? '')?.window ?? OCCASIONS[occasion].window;

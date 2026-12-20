@@ -430,6 +430,29 @@ describe('layer terms', () => {
     expect(term(ids, 'N1-shirt-lighter-than-jacket', ctx('smart-casual'))).toBe(0);
   });
 
+  it('N1 passes a white shirt under any jacket: no shirt is lighter', () => {
+    const suit = (shirt: string) => ({
+      layer: ['suit', 'light-grey'] as const,
+      top: ['dress-shirt', shirt] as const,
+      bottom: null,
+      footwear: ['oxford', 'espresso'] as const,
+    });
+    const n1 = (shirt: string) =>
+      term(suit(shirt), 'N1-shirt-lighter-than-jacket', ctx('business-formal'));
+    expect(n1('optic-white')).toBe(0); // 0.142
+    expect(n1('pale-pink')).toBe(W.shirtLighter); // 0.082
+  });
+
+  it('N1 is about shirts: a dark sweater under a jacket isn’t one', () => {
+    const ids = outfit(
+      ['crew-knit', 'forest'],
+      ['wool-trousers', 'light-grey'],
+      ['penny-loafer', 'espresso'],
+      ['sport-coat', 'navy'],
+    );
+    expect(term(ids, 'N1-shirt-lighter-than-jacket', ctx('business-casual'))).toBe(0);
+  });
+
   it('N3: an odd jacket must not match its trousers', () => {
     const coat = (jacket: string, trousers: string) =>
       outfit(

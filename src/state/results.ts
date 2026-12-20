@@ -8,7 +8,7 @@ import { describeColor } from '../color/describe';
 import { COLOR_BY_ID, resolveColorName } from '../data/colors';
 import { GARMENTS, coveredSlots } from '../data/garments';
 import { pairColor } from '../data/lookup';
-import { EVENTS, EVENT_BY_ID, OCCASIONS, type Occasion } from '../data/occasions';
+import { EVENTS, EVENT_BY_ID, OCCASIONS, windowAt, type EventDef } from '../data/occasions';
 import { isPluralName, lowerName } from '../data/wording';
 import type { SlotChoice } from '../engine/enumerate';
 import type { Fix, Verdict } from '../engine/check';
@@ -603,11 +603,13 @@ const ISSUE_TITLE: Record<string, (o: ResolvedOutfit) => string> = {
   'suit-at-business-casual': () => 'A full suit for business casual',
   'event-out-of-place': () => 'Out of place at this event',
   'event-no-jacket': () => 'No jacket',
+  'event-white-jacket': (o) =>
+    `A ${o.layer ? lowerName(o.layer.garment) : 'jacket'} in white or cream`,
 };
 
 /** "The joggers are more casual than Everyday office": the pieces outside the event's window. */
-function outsideTitle(o: ResolvedOutfit, occasion: Occasion, eventName: string): string {
-  const { window } = OCCASIONS[occasion];
+function outsideTitle(o: ResolvedOutfit, { id, occasion, name: eventName }: EventDef): string {
+  const window = windowAt(occasion, id);
   const out = OUTSIDE_IN.flatMap((slot) => {
     const p = pieceOf(o, slot);
     if (!p) return [];
@@ -646,7 +648,7 @@ export function checkView(v: Verdict, o: ResolvedOutfit, a: Answers, fixed: bool
     pass: false,
     title:
       issue.ruleId === 'outside-event' && event
-        ? outsideTitle(o, event.occasion, eventName)
+        ? outsideTitle(o, event)
         : issue.ruleId === 'occasion' && event
           ? `Not quite the level for ${eventName}`
           : (ISSUE_TITLE[issue.ruleId]?.(o) ?? 'Something to look at'),

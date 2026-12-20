@@ -93,7 +93,7 @@ Before any piece is chosen, the theme comes from a neutral grey; that result is 
    - A piece outside the event's window.
    - Two accent colours.
    - Specific clashes ("vetoes"), such as Oxfords with jeans.
-3. **Score** (`score.ts`, 31 terms): soft preferences, each worth a few points either way. The biggest bonuses are the 9 **canon pairs**, classic combinations most sources agree on, such as a navy jacket with grey trousers or grey with brown shoes.
+3. **Score** (`score.ts`, 34 terms): soft preferences, each worth a few points either way. The biggest bonuses are the 9 **canon pairs**, classic combinations most sources agree on, such as a navy jacket with grey trousers or grey with brown shoes.
 4. **Rank** (`rank.ts`): by score, then a fixed tie-break (non-tonal first, darker shoes, common colours before rare, catalogue order). There is no randomness, so the order is reproducible.
 
 ### What the event changes
@@ -102,6 +102,8 @@ Two events can be equally smart and still want different clothes: a job intervie
 - **In the score,** a garment that leads adds 3 points, one that leans in adds 1, and one that leans out costs 2. A suit counts twice, because it fills two slots; otherwise a jacket with separate trousers would always collect one mark more.
 - **Never means never suggested.** If you picked such a piece yourself it stays, and Check mentions it.
 - **Classic pairs are scoped.** "A navy jacket with grey trousers" earns its bonus only where the event leans towards both pieces. Before this, that bonus put a navy blazer first almost everywhere.
+- **Colours lean as well** (`data/eventColours.ts`). One row says, for example, that light trousers lean out on a travel day, or that a navy suit leads at an evening wedding. Rows name a kind of piece because the same colour can suit a shirt and not a suit. Each event also says how welcome one accent colour is, from unwelcome at an interview to leading at a party.
+- **A wedding has two palettes,** by day and by evening. If you aren't sure, neither applies and the safe suits lead.
 - **A mild lean never reaches the visitor.** It changes the order, but isn't given as a reason or held against an outfit.
 
 With "No particular event" none of this applies, and a test checks that its ranking didn't move.
@@ -581,10 +583,16 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Found in review:* Check could say a piece is out of place, but under a blank heading and without a way out. It now has a heading and offers a swap, and a test fails if any rule Check can report has no heading.
 - *Worth knowing:* the landing's outfit is the approved one, but the engine now picks it for the everyday office, so the caption says so.
 
+**Session 18 (20 Dec): each event gets its own colours.**
+- *Built, test-first:* the report's colour table, how welcome an accent is per event, and a wedding's two palettes. An evening party now leads with a forest green sweater under a navy blazer, and dinner with a camel one.
+- *Found by looking at the picks:* a light grey suit, the report's first choice for a daytime wedding, was held back by our own rule N1, "the shirt should be well lighter than the jacket". A white shirt under light grey fell short of the threshold, though nothing is lighter than white. The rule was also judging sweaters. It now judges shirts only, and white always passes.
+- *Found by looking at the picks, too:* a jacket could earn a colour point and going without one couldn't, so a relaxed workplace suddenly led with a jacket. Going without now gets the same point.
+- *Worth knowing:* the screen already asks day or evening, but the answer reaches the engine with the result screen. The engine's side is tested.
+
 **Still to come:**
-- The rest of the per-event engine work (colours per event with the wedding's day or evening, look and colour approach, weather), then the other new screens, one at a time: the result, Complete, Check, then the rest. Their desktop designs are all approved.
+- The rest of the per-event engine work (look and colour approach, weather), then the other new screens, one at a time: the result, Complete, Check, then the rest. Their desktop designs are all approved.
 - Phones, after the desktop build.
-- The engine's preferences, test-first: jacket and colours to avoid are done (13k), and so are the garment leans per event (session 17); colour approach, look, weather and a wedding's day or evening are next.
+- The engine's preferences, test-first: jacket and colours to avoid are done (13k), and so are the garment and colour leans per event (sessions 17 and 18); colour approach, look and weather are next.
 - Your wardrobe: every outfit your clothes make, and where to wear each.
 - 14b: "Nothing fits", built to its design (N7, then N2b).
 - 15: theme transitions.

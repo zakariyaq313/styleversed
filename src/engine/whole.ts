@@ -10,7 +10,7 @@
 import { COLORS, type ColorId } from '../data/colors';
 import { GARMENTS, coveredSlots } from '../data/garments';
 import type { Lean } from '../data/eventLeans';
-import { OCCASIONS } from '../data/occasions';
+import { OCCASIONS, windowAt } from '../data/occasions';
 import { rankAll, slotCandidates, type RankedList, type SlotChoice } from './enumerate';
 import { belongs, leanOf } from './events';
 import { GATES } from './gates';
@@ -98,7 +98,7 @@ function canHold(
   fill: Record<SlotRead, Piece>,
   ctx: EvalContext,
 ): boolean {
-  const [lo, hi] = OCCASIONS[ctx.occasion].window;
+  const [lo, hi] = windowAt(ctx.occasion, ctx.event);
   const tryWith = (pieces: Partial<Record<SlotRead, Piece | null>>, i: number): boolean => {
     if (i === others.length) {
       const o = outfitOf(pieces, fill);
@@ -162,6 +162,7 @@ function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
   const key = [
     ctx.occasion,
     ctx.event ?? 'none',
+    ctx.time ?? 'any',
     options.shoeSchool,
     String(options.temperatureMatched),
     prefs.jacket,
@@ -177,7 +178,7 @@ function seedLists(ctx: EvalContext): { seed: Seed; list: RankedList }[] {
     ALL_SLOTS.map((s) => [s, cands[s][0] ?? slotCandidates(s, undefined)[0]]),
   ) as Record<SlotRead, Piece>;
   const out: { seed: Seed; list: RankedList }[] = [];
-  const [lo, hi] = OCCASIONS[ctx.occasion].window;
+  const [lo, hi] = windowAt(ctx.occasion, ctx.event);
   for (const pair of CANON) {
     // A pair defined piece by piece holds only at its level, and only with pieces that meet it.
     const every = pair.everyPiece;
