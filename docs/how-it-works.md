@@ -190,7 +190,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `Toast` confirms a change, with Undo where it can be undone, such as "Wear separate trousers". It stays until dismissed.
 
 **The redesign's shared pieces** (`ui/parts/`, session 13m) are the controls and small parts every new screen will use, built from the approved foundations (canvas FD3 and FD4) before any screen. Each is drawn only with the D54 tokens, so it follows the outfit's theme and both modes, and each has its stories under Parts in Storybook:
-- *Controls:* `Button` (the ink main button and the quiet one), `RoundButton` (the stage's arrows, and Back beside a title), `Choices` (a row of answers as chips, built on native radios or checkboxes), `Chip` (a toggle with a tick when on), `ColourTile` (one colour in the picker: a radio, chosen by a ring, a badge and a bold name), `Switch`, `SearchField` and `LinkButton`.
+- *Controls:* `Button` (the ink main button and the quiet one), `RoundButton` (the stage's arrows, and Back beside a title), `Choices` (answers as chips that press and let go), `Question` (one optional question: a row that opens), `Chip` (a toggle with a tick when on), `ColourTile` (one colour in the picker: a radio, chosen by a ring, a badge and a bold name), `Switch`, `SearchField` and `LinkButton`.
 - *Pieces:* `PieceRow` in a `PieceList` (a piece you wear, or a slot the app picks), `Tell`, `Summary` (where and how, with Change), `SavedCard`, `Steps`, `Stamp`, `Toast` and `Keys`.
 - *Unavailable* is `aria-disabled`, not `disabled`: the control stays in the tab order and is announced as unavailable, so a keyboard or screen-reader user can still find it.
 - They sit beside the old components until the cutover (D49), when the screens move onto them and the old ones go.
@@ -199,7 +199,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `SiteHeader` is the top of every new screen: the name, How outfits are judged, Saved, and the switch between light and dark (a moon or a sun, D56). The page follows the device's setting until the visitor uses the switch.
 - `Landing` is the front door (canvas L4): the promise, the main button, the two tools, and an outfit with its reason. That outfit is the engine's real first pick for the everyday office. It ships as data (`state/landing.ts`), so the page doesn't wait for a ranking, and a test asks the engine the same question: if the engine ever changes its mind, the test fails.
 - `Where` is the first question (canvas S1f and S1d). The events are radio buttons in three groups, drawn as tiles; beside them is what the chosen one means. Those texts live in `data/eventGuide.ts`, each condensed from the events report. A wedding also asks for the time of day, through the shared `Segmented` control.
-- `How` is the second question (canvas S2f): jacket, weather, look, colour, and colours to avoid. Every row starts on the answer that changes nothing, so the outfit is one press away. The card beside it repeats in words what was asked for and leaves the rest to the app. The answers, their labels and those words live in `state/how.ts`, tested without a browser.
+- `How` is the second question (D69): jacket, weather, look, colour, and colours to avoid, as five closed rows with nothing chosen, so the outfit is one press away. A row opens only when pressed; an answer closes it and shows on it. The card beside it repeats in words what was asked for and leaves the rest to the app. The answers, their labels and those words live in `state/how.ts`, tested without a browser.
 - `Result` is the answer (canvas R3, R5–R9). The stage on the left holds the figure, with previous, next and a dot for each of the six outfits. On the right are the outfit's name, its reason, "Why this works" and its pieces.
   - **Changing a piece** opens its options in place of the list: our five best, then all of them, then any garment in any colour. A choice goes on at once and only that piece changes. The rows keep their order and the card keeps its place, so the next choice is always where you left it.
   - **Your changes are kept** while you flip through the six, and in the address, so a reload or a shared link opens the same outfit. A new answer on How starts again from the best one.
@@ -712,6 +712,12 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Then the owner asked for directions:* not everything should fade. A piece on the result now opens from the right and Back returns from the left, the questions follow one another the same way, and a row on Complete and Check unfolds downwards and folds back up. The two halves of a sliding card travel side by side; a test measures the gap.
 - *Found in review:* a second press on Back while the screen was leaving added a step to the history, and a long list that arrived after its piece was closed started a movement of its own. Both have a test.
 - *For tests:* every other end-to-end test asks for reduced motion and sees the page at rest.
+
+**Session 27, third part (21 Dec): How asks nothing until you open it (D69).**
+- *From the owner:* the first answers on "How do you like it?" differed row by row (Either, Any, None) and had to be read. They wanted it to look neutral and safe, and were open to hiding the options until a question is opened.
+- *How it was chosen:* a comparison page with today's screen and three ideas, each working. The owner chose rows that open.
+- *Built:* five closed rows, each with a hint of what it holds. Pressed, a row unfolds its answers; an answer folds it up again and shows on it, with Clear. The answers became toggle buttons: arrow keys on radios choose as they move, which would close the row on the first press.
+- *Found by a test:* five chosen colour groups made the row's answer wrap to a second line and pushed the chips down while they were being pressed. Each row now keeps its words on one line, and the card beside it says them in full.
 
 **Still to come,** in order:
 1. Nothing fits, and How outfits are judged.

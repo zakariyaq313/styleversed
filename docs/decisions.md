@@ -593,3 +593,10 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 - **The direction says where you went** (owner). Opening a piece on the result goes further in, so its options come from the right and Back brings the list from the left. A row on Complete and Check unfolds downwards and folds back up. The questions follow one another from the right. Only what is replaced in place fades.
 - **No `@property` colours.** §8.2 planned to fade every colour token. Only the backdrop and its accent change with the outfit now (D67), so those fade where they're used, and light to dark fades as one picture of the page.
 - **Reduced motion** turns all of it off, and a browser without View Transitions makes the change at once.
+
+**2026-12-21 · D69 How asks nothing until you open a question (owner, session 27).** "How do you like it?" no longer starts each row on an answer (Either, Any, None), which read differently on every row and asked to be read. Chosen from a comparison page of three ideas, beside today's version.
+- **Five closed rows, nothing chosen.** Each says what it's about and what it holds ("Weather · Hot, mild, cold or rainy"). A row opens only when pressed, one at a time, and unfolds like the pieces' rows (D68).
+- **An answer closes its row and shows on it,** with the disc filled and Clear beside it. Pressing the chosen answer again lets it go. Colours to avoid take several, so that row stays open until Done.
+- **The answers are toggle buttons,** not radios: nothing needs choosing, and arrow keys on radios would choose, and so close the row, while moving.
+- **Unchanged:** the questions, their answers and the address (D46, D51); the card beside them that says what was asked for.
+- **Not chosen:** the same rows of chips with nothing selected (quicker, but every option still shows), and five pills that each open one panel (the least on screen, but unlike the app's other screens).
