@@ -1,9 +1,11 @@
 /**
  * The visitor's preferences (D45, stage 2): how they'd like the outfit. Every default changes
- * nothing. Preferences narrow what is suggested; they never remove a piece the visitor is wearing,
- * and they never change a score, so what is left keeps its order. Pure; no React.
+ * nothing. The jacket and the colours to avoid narrow what is suggested: they never remove a piece
+ * the visitor is wearing and never change a score, so what is left keeps its order. The look and
+ * the colour approach do the opposite: they only lean the ranking (looks.ts). Pure; no React.
  */
 import type { ShopperFamily } from '../data/colors';
+import type { ColourApproach, Look } from '../data/looks';
 import type { SlotChoice } from './enumerate';
 import { colourLeanOf, leanOf } from './events';
 import type { Piece } from './resolve';
@@ -14,9 +16,16 @@ export interface Prefs {
   jacket: 'either' | 'jacket' | 'none';
   /** Shopper families never suggested (pieces the visitor wears are kept). */
   avoid: readonly ShopperFamily[];
+  look: Look;
+  colour: ColourApproach;
 }
 
-export const DEFAULT_PREFS: Prefs = { jacket: 'either', avoid: [] };
+export const DEFAULT_PREFS: Prefs = {
+  jacket: 'either',
+  avoid: [],
+  look: 'any',
+  colour: 'any',
+};
 
 /**
  * The families the visitor is offered to avoid (D46: Browns, Greens, Reds and pinks, Yellows,

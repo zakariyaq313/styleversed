@@ -234,13 +234,13 @@ describe('Nothing fits names the preference to release', () => {
     // Its count is what releasing it gives, and no other single release gives more.
     const released = (p: NonNullable<typeof pref>): Prefs =>
       p.what === 'jacket'
-        ? { jacket: 'either', avoid: EVERY }
-        : { jacket: 'jacket', avoid: EVERY.filter((f) => f !== p.family) };
+        ? { ...DEFAULT_PREFS, avoid: EVERY }
+        : { ...DEFAULT_PREFS, jacket: 'jacket', avoid: EVERY.filter((f) => f !== p.family) };
     expect(rankWhole({ occasion: 'smart-casual', prefs: released(pref) }).size).toBe(pref.restores);
     for (const family of EVERY) {
       const other = rankWhole({
         occasion: 'smart-casual',
-        prefs: { jacket: 'jacket', avoid: EVERY.filter((f) => f !== family) },
+        prefs: { ...DEFAULT_PREFS, jacket: 'jacket', avoid: EVERY.filter((f) => f !== family) },
       });
       expect(other.size).toBeLessThanOrEqual(pref.restores);
     }

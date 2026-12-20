@@ -10,8 +10,9 @@ import { EVENT_BY_ID, OCCASIONS } from '../data/occasions';
 import { isPluralName, lowerName } from '../data/wording';
 import type { Lean } from '../data/eventLeans';
 import { accentsAt, coloursLayers } from '../data/eventColours';
-import { belongs, colourLeanOf, leanOf } from './events';
+import { colourLeanOf, expectsJacket, leanOf } from './events';
 import { BROWN_SHOES } from './gates';
+import { belongs, approachFit, approachOf, hasPalette, lookColour, lookLean } from './looks';
 import {
   chroma,
   colorDistance,
@@ -95,6 +96,14 @@ export const WEIGHTS = {
   accentUnwelcome: -2,
   accentEncouraged: 1,
   accentLeads: 2,
+  // The visitor's look and colour approach (D60); a suit counts twice for the look.
+  lookWears: 2,
+  lookAvoids: -2,
+  lookColour: 1,
+  lookAvoidsColour: -2,
+  notNeutral: -4,
+  earthy: 3,
+  pop: 3,
 } as const;
 
 /**
@@ -457,6 +466,19 @@ function accentScore(p: Piece, ctx: EvalContext): number {
       return is(p, DARK_ACCENTS) ? W.accentLeads : W.accentEncouraged;
   }
 }
+const LOOKS_REF = 'Looks and colour approach';
+function lookScore(p: Piece, ctx: EvalContext): number {
+  const lean = lookLean(p, ctx);
+  const garment = lean === 'wears' ? W.lookWears : lean === 'avoids' ? W.lookAvoids : 0;
+  const colour = { in: W.lookColour, avoided: W.lookAvoidsColour, none: 0 };
+  return (garment + colour[lookColour(p, ctx) ?? 'none']) * coveredSlots(p.garment).length;
+}
+function approachScore(p: Piece, ctx: EvalContext): number {
+  const fit = approachFit(p, ctx);
+  if (!fit) return 0;
+  if (fit === 'breaks') return W.notNeutral;
+  return approachOf(ctx) === 'pop' ? W.pop : W.earthy;
+}
 const phraseOf = (ctx: EvalContext): string => EVENT_BY_ID.get(ctx.event ?? '')?.phrase ?? '';
 
 const canonScore = (held: number): number => Math.min(W.canonCap, held * W.canonPair);
@@ -494,6 +516,19 @@ const TERMS: readonly Term[] = [
     'Events',
     (p, ctx) => (colourLeanOf(p, ctx) === 'never' ? [W.neverThere, name(p)] : null),
     () => 'Guests leave white, cream and ecru jackets to the couple.',
+  ),
+  // What the visitor asked for on the How screen. It only ranks, as the event's leans do.
+  pieceTerm('look', 'heuristic', LOOKS_REF, (p, ctx) => [lookScore(p, ctx), name(p)]),
+  pieceTerm('colour-approach', 'heuristic', LOOKS_REF, (p, ctx) => [
+    approachScore(p, ctx),
+    name(p),
+  ]),
+  // No jacket earns what one in the asked-for colours would (as event-no-jacket does), unless
+  // the event expects one.
+  term('look-no-jacket', 'heuristic', LOOKS_REF, ['layer'], (o, { ctx }) =>
+    o.layer || expectsJacket(ctx)
+      ? null
+      : [(hasPalette(ctx) ? W.lookColour : 0) + (approachOf(ctx) === 'earthy' ? W.earthy : 0)],
   ),
   // A jacket in one of the event's colours earns a point that no jacket can't, so it gets it here.
   term('event-no-jacket', 'heuristic', 'Events', ['layer'], (o, { ctx }) => {

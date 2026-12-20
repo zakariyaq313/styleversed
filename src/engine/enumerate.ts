@@ -28,7 +28,7 @@ import { COLORS } from '../data/colors';
 import type { ColorId } from '../data/colors';
 import { GARMENTS, coveredSlots, suggestedColors } from '../data/garments';
 import type { GarmentDef } from '../data/garments';
-import { belongs } from './events';
+import { belongs } from './looks';
 import { GATES } from './gates';
 import {
   contrastBand,

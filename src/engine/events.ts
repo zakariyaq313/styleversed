@@ -19,16 +19,6 @@ export const leanOf = (p: Piece | null, ctx: EvalContext): Lean | null =>
 export const colourLeanOf = (p: Piece, ctx: EvalContext): ColourLean =>
   colourLeanAt(p.garment, p.color.id, ctx.event, ctx.time);
 
-/**
- * The event leans towards it: a classic pair counts only when that holds for each of its garments
- * (D58). Neutral isn't enough, or a soft blazer, neutral among friends, would still bring the
- * navy-blazer pairs and their bonus to the top.
- */
-export function belongs(p: Piece | null, ctx: EvalContext): boolean {
-  const lean = leanOf(p, ctx);
-  return lean === null || lean === 'leads' || lean === 'in';
-}
-
 const welcome = (lean: Lean | null): boolean =>
   lean === 'leads' || lean === 'in' || lean === 'neutral';
 
@@ -41,5 +31,8 @@ export const tailored = (o: ResolvedOutfit): boolean =>
   !!o.layer && hasTag(o.layer, 'tailored-jacket');
 
 /** How many of the six outfits shown first carry a tailored jacket; null without an event. */
-export const jacketsShown = (ctx: EvalContext): readonly [number, number] | null =>
+export const jacketRange = (ctx: EvalContext): readonly [least: number, most: number] | null =>
   JACKETS_SHOWN[ctx.event ?? ''] ?? null;
+
+/** Does the event expect a tailored jacket: a client, an interview, a wedding, a party? */
+export const expectsJacket = (ctx: EvalContext): boolean => (jacketRange(ctx)?.[0] ?? 0) >= 4;
