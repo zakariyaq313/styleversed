@@ -43,7 +43,10 @@ test('a row opens and closes smoothly, and removing a piece is one movement', as
   await page.locator('[data-slot=top] button').click();
   await expect(page.getByRole('searchbox')).toBeVisible();
   await settled(page);
-  await page.getByRole('button', { name: 'Remove' }).click();
+  const remove = page.getByRole('button', { name: 'Remove' });
+  await remove.click();
+  // Closed first: while it's open, the row holds many buttons.
+  await expect(remove).toHaveCount(0);
   await expect(page.locator('[data-slot=top] button')).toBeFocused();
   await expect(page.locator('[data-slot=top]')).toContainText('Add yours');
   expect(await seen(page)).toEqual(['panel', 'panel']);
