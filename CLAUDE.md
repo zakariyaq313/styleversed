@@ -194,9 +194,8 @@ Pure functions, deterministic, no React. The rules, weights, canon, occasions, r
 Goals: the outfit is the most chromatic thing on screen; text ≥ 4.5:1; outfit blocks and controls ≥ 3:1 (SC 1.4.11).
 1. **Outfit hue:** the circular mean of the hues, weighted by `areaWeight × chroma`, ignoring C < 0.02.
 2. **Surface:**
-   - Light mode L 0.95, dark mode L 0.20; `C = min(0.015, avgC × 0.15)`, at the outfit hue.
-   - If two or more blocks fall below 3:1, nudge L within its band (light 0.92–0.97, dark 0.17–0.24): scan the band in 40 steps for the fewest blocks under 3:1, nearest the usual L on a tie (the count isn't monotonic, so a binary search could miss).
-   - **Raised surface:** L + 0.035 (light) or + 0.05 (dark). **Figure panel:** inverted against the page (L 0.915 on dark, 0.255 on light; C = min(0.012, 1.2 × surface C + 0.004)).
+   - A plain grey (D67): light mode L 0.95, dark mode L 0.20. The outfit colours only the figure's backdrop.
+   - **Raised surface:** L + 0.035 (light) or + 0.05 (dark). **Figure panel:** inverted against the page (L 0.915 on dark, 0.255 on light; C 0.004) **(first app)**.
    - Every token is gamut-mapped and rounded as written (L and C to 3 places, H to 1) before anything is measured against it.
    - **Before any piece is chosen:** derive from a neutral grey, `[0.62, 0, 0]`.
 3. **Block outline guard:** any block still below 3:1 gets a 1.5 px outline in its own hue (C 0.02–0.06), with L solved to reach 3.1:1. Solved separately for the figure panel and for the page (the harder of surface and raised).
@@ -212,8 +211,9 @@ Goals: the outfit is the most chromatic thing on screen; text ≥ 4.5:1; outfit 
 The token *roles* are fixed by the approved design; the derivation above produces their values.
 
 **The redesign's roles (D54),** beside the ones above until the cutover (D49), and covered by the same invariant (`roles.ts`):
-- `stage`: L 0.905 light (the outfit card's tint, D50), 0.255 dark (a step above the page); C = min(0.012, 4 × surface C) at the outfit hue. The figure is composed on it in each mode. It replaces the inverted `panel` at the cutover.
-- `ink` and `ink-muted`: fixed, #17181A and #55574F light, #F7F6F1 and #A3A49C dark. Not solved: they clear 4.5:1 on every surface, raised surface and stage.
+- `stage`: a coloured backdrop (D67) at the hue opposite the outfit's: L 0.86, C 0.05 light; L 0.80, C 0.055 dark. C fades to 0 as the outfit's hues cancel out or turn grey (full from a pull of 0.015: the length of the area-weighted mean hue vector). It replaces the inverted `panel` at the cutover.
+- `on-stage` and `on-stage-muted`: fixed, #17181A and #44463F in both modes. An element with `data-on-stage` maps `--ink`, `--ink-muted`, `--surface-raised`, `--chip` and the focus ring to their light-mode look for everything inside it.
+- `ink` and `ink-muted`: fixed, #17181A and #55574F light, #F7F6F1 and #A3A49C dark. Not solved: they clear 4.5:1 on the page and its cards.
 - `stage-accent` and `on-stage-accent`: the outfit's most chromatic colour, moved in L to 3.1:1 against the stage (the accent sits only on the stage: the next-outfit arrow and the current dot), and the icon on it.
 - `tokens.css` also holds the redesign's fixed colours (line, chip, note, stamp, veil), its type scale (`--type-d1` … `--type-fine`, Bricolage at 800 for display), corners, lifts and space. Storybook: Foundations/Redesign (D54).
 
@@ -241,7 +241,7 @@ The canvas is the layout spec (desktop, 1440 × 900); the boards are in brackets
 - **How outfits are judged** (J2): the two options and the evidence tiers beside the rules, in groups that open.
 - **Saved** (SV1, SV0): a grid of cards, newest first, with Remove; the empty state leads to Suggest an outfit.
 - **Share** (SH1): a dialog over the result with the card, the link and the download.
-- **Small states:** ranking for more than 150 ms dims the figure and says what is being ranked (ST1); toasts bottom-left with Undo (ST2); the shortcut sheet (ST3); dark mode (DK1).
+- **Small states:** ranking for more than 150 ms dims the figure and says what is being ranked (ST1); toasts bottom-left with Undo (ST2); the shortcut sheet (ST3); dark mode (DK1, with D67's backdrop).
 - **Search for a colour** (D33, `searchFor`): a colour's own name, a shop name or an alias selects exactly that colour ("“maroon” is called Burgundy here."), under "Not usual for …" when the garment isn't usually made in it. Thirteen family words ("green", "greys") filter the garment's colours, or show the whole family as not usual. Part of a name filters. Search never jumps to a different colour.
 - **A piece you own** may be any library colour (D31), under "Not usual for chinos · yours might be".
 - **Theme:** neutral until there is an outfit on screen, then from that outfit.
@@ -253,7 +253,7 @@ The canvas is the layout spec (desktop, 1440 × 900); the boards are in brackets
 A designed, collectible image of one outfit, the kind people keep. It is not a screenshot.
 - `layout.ts` turns a `RankedOutfit` plus theme into a **draw list** (rects, text runs, positions) at a fixed card size. This is pure and unit-tested: text fits, contrast passes, and nothing overflows with the longest names.
 - `draw.ts` paints the list on a canvas. It gamut-maps every colour with `src/color/`, converts to sRGB for the canvas (and Display P3 where supported), and waits for fonts through `FontFace.load()`.
-- **The face (D50, canvas OC11; built in `layout.ts`):** 1080 × 1512 on a tint `oklch(0.905 C hue)` of the outfit's hue, C = min(0.012, 4 × the light theme's surface C). Left: "StyleVersed" and the link above the name (Bricolage, 108 px on two lines, smaller if it doesn't fit), then the event's phrase and "{effect} · {level name}". The figure stands centred in the 760 px column, 1070 px tall, 44 px off the bottom; "Classic." is stamped by the figure's shoulder when the outfit holds a canon pair. Right: a 320 px column of one colour block per piece by area weight (a suit is one block), each named with its colour and garment (shoes in the plural), in ink or paper by contrast (black or white if neither reaches 4.5:1). No raw numbers on the face: the level is named, and the card number (FNV-1a of the outfit key, mod 10000) is only in the link, `[your domain]/c/NNNN` until the domain is set.
+- **The face (D50, canvas OC11; built in `layout.ts`):** 1080 × 1512 on a tint `oklch(0.905 C hue)` of the outfit's hue, C = min(0.012, 0.6 × the outfit's mean chroma), `Theme.tint`. Left: "StyleVersed" and the link above the name (Bricolage, 108 px on two lines, smaller if it doesn't fit), then the event's phrase and "{effect} · {level name}". The figure stands centred in the 760 px column, 1070 px tall, 44 px off the bottom; "Classic." is stamped by the figure's shoulder when the outfit holds a canon pair. Right: a 320 px column of one colour block per piece by area weight (a suit is one block), each named with its colour and garment (shoes in the plural), in ink or paper by contrast (black or white if neither reaches 4.5:1). No raw numbers on the face: the level is named, and the card number (FNV-1a of the outfit key, mod 10000) is only in the link, `[your domain]/c/NNNN` until the domain is set.
 - `share.ts`: `canvas.toBlob` → Web Share API with files on phones (`navigator.canShare`), a download link elsewhere. The file name carries the outfit's strategy and colours.
 - Text is measured by a function the caller passes (the canvas's `measureText` in the app), so the layout is tested without a canvas: fit with every strategy name, event and the longest names, and contrast for every library colour and tint hue (`layout.test.ts`).
 
