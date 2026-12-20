@@ -548,3 +548,13 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 - **The wedding accepts levels 3–5 (D42),** so five garments needed a lean there: jeans, leather sneakers and the chore jacket are never right (the sources rule out denim, trainers and casual jackets), the polo leans out, linen trousers are neutral.
 - **N1 is limited to shirts, and a white shirt always passes.** It had penalised a white shirt under a light grey suit, which Suitsupply and Proper Cloth recommend, and dark sweaters under a blazer, though its sources are about shirts.
 - **Not built yet:** the family gathering's winter and summer colours, which follow the weather question.
+
+**2026-12-20 · D60 How a look and a colour approach lean the ranking (session 19).** D46's two questions, in the engine. The looks' garments and palettes are the report's; these are the choices it left open.
+- **They only rank.** No outfit is removed, so neither answer can lead to "Nothing fits". Like a mild event lean, they are never a reason shown nor an issue in Check.
+- **The event wins.** Where it expects a tailored jacket (a client, an interview, a wedding, a party), it settles the jacket and trousers. The look adds only its shirt, shoes and palette there, and Earthy and Pop count only on colours the event leans towards. Tried without this, Earthy led an interview with a camel blazer, and A pop of colour met a client in a burgundy one.
+- **Elsewhere a classic pair counts only in garments the look wears, and never for Rugged.** The pairs are about dress trousers, dress shoes and white sneakers. Counted there, they put grey jeans, then stone chinos, before blue denim.
+- **Neutrals counts against every colour that isn't neutral,** pastels included. **Earthy** counts brown shoes too. **A pop of colour** is never a tailored jacket.
+- **A look that wears no tailored jacket may show none** where the event only welcomes some, as the office and dinner do.
+- **Widened by hand:** dark denim counts as navy for Classic and Minimal, khaki and stone as tan for Rugged.
+- **"No preference" is unchanged,** and the tests compare the two rankings.
+- **Not built yet:** the overcoat as part of Classic and Minimal, which follows the weather question.
