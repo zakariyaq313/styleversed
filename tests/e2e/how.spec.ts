@@ -86,6 +86,7 @@ test('an answer closes its row and shows on it, and Clear lets it go', async ({ 
 
   await choose(page, 'Look', 'Minimal');
   await page.getByRole('button', { name: 'Clear the look' }).click();
+  await expect(row(page, 'Look')).toBeFocused();
   await expect(row(page, 'Look')).toHaveText(/^Look\s*Classic, rugged, relaxed and more$/);
   await expect(soFar(page).getByRole('listitem')).toHaveText(['Everything: our call']);
 });

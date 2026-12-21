@@ -82,6 +82,10 @@ export function How({
     'avoid',
   ];
 
+  const focusRow = (question: Asked) => {
+    list.current?.querySelector<HTMLElement>(`[data-question='${question}'] button`)?.focus();
+  };
+
   const show = (question: Asked, next: boolean, also?: () => void) => {
     move(
       'panel',
@@ -93,7 +97,7 @@ export function How({
       {
         way: next ? 'open' : 'close',
         then: () => {
-          list.current?.querySelector<HTMLElement>(`[data-question='${question}'] button`)?.focus();
+          focusRow(question);
         },
       },
     );
@@ -167,6 +171,8 @@ export function How({
                         ? { avoid: [] }
                         : { [question]: NO_PREFERENCE[question] },
                     );
+                    // Clear goes with the answer, so the focus moves to the row it was on.
+                    focusRow(question);
                   }}
                 >
                   {answers(question)}
