@@ -82,7 +82,7 @@ Before any piece is chosen, the theme comes from a neutral grey; that result is 
 
 **The redesign's colours (D54, D67).** The new screens use fewer solved colours:
 - **The backdrop** (`theme/backdrop.ts`, D70). The figure stands on the hue *opposite* the outfit's, like a photographer's paper roll: a navy outfit on sand, a brown one on pale blue. Then every piece you can see is measured against it, in lightness and colour together. If one is too close, the search tries about 800 other backdrops and takes the one nearest the first that clears them all. A light grey suit gets a deeper blue. It stays pale enough in both modes for dark text.
-- **What sits on it** (arrows, dots, labels) uses the light mode's ink in both modes. One attribute, `data-on-stage`, swaps those tokens for everything inside the panel. The accent is solved against the backdrop, since that is the only place it appears.
+- **What sits on it** (arrows, dots, labels) uses the light mode's ink in both modes. One attribute, `data-on-stage`, swaps those tokens for everything inside the panel.
 - **Text on the page** is two fixed colours per mode, because those already clear their contrast floors on the plain page.
 
 These roles sit beside the old ones until the cutover.
@@ -206,8 +206,8 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
   - **An outfit we wouldn't suggest** still goes on. The name gives way to "One thing to look at." and what Check has to say (D63).
 - `state/suggestion.ts` holds the result's words and what changing a piece does, as pure functions. A suit counts as one piece: taking it off leaves trousers in its colour.
 - `useRanking` asks the engine as soon as there is an event and again as How is answered, so the outfit is usually ready before the result opens. If it isn't, the stage says what it's doing.
-- `Pieces` is the first question of Complete my outfit (canvas CP4, MC1): "What have you got?". Each slot is a row that opens to a picker. The figure wears your pieces in their colours and the rest in grey. One to three pieces lead on to Where and How, and the result keeps yours in every outfit, marked "yours".
-  - **The picker** shows the garments, then every library colour in one list: usual, less common, not usual (D53). Search chooses the colour you name. Its rules come from the first app's picker, and `ColourGroups` draws the list here and on the result.
+- `Pieces` is the first question of Complete my outfit (canvas CP4): "What have you got?". Each slot is a row that opens to a picker. The figure wears your pieces in their colours and the rest in grey. One to three pieces lead on to Where and How, and the result keeps yours in every outfit, marked "yours".
+  - **The picker** shows the garments, then the colours: the usual ones first, and every library colour under its family (D73). `pickColours.ts` decides which chip a colour is under and what a search shows. Search chooses the colour you name. Its rules come from the first app's picker, and `ColourGroups` draws the colours here and on the result.
   - **"Build an outfit around these"** on a result opens this screen with that piece in it and your answers kept.
 - `Verdict` answers Check my outfit (canvas KV7). Check starts on the same `Pieces` screen ("What are you wearing?"), asks Where, and skips How. Each point sits under the piece it is about, with the change that settles it; a point no small change settles sits above the list.
   - **The words** come from `state/verdict.ts`. It says "Change the shoes and it works." only when the engine has checked the changed outfit and found nothing left.
@@ -215,7 +215,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `state/pieces.ts` holds what your pieces mean, as pure functions: a suit takes the trousers' place, whether there is enough to build around, and the grey stand-ins.
 - `state/flow.ts` holds which screen is open and what was answered, as a pure reducer, and writes it to the address (`?s=where&ev=wedding&t=evening`). `useFlow` connects that to the browser: a new screen adds a history entry, so Back works, and an answer updates the current one, so a reload keeps it. On a new screen, focus moves to its heading.
 - **Back keeps your answers.** An address is only as new as the visit to it, so going back from How to change the event would lose what was said on How. `goTo` settles it: between the questions, Back and Forward change the screen and the latest answers stay. Each history entry also remembers two things. One is when its answers were given, so after a jump through the history menu the newest answers win, wherever they are. The other is the screen it was opened from, so the Back button on the page goes back in the history instead of adding to it. A link straight to How has nothing to go back to, so there it opens Where.
-- `useOutfitTheme` colours the page from an outfit. `applyTheme` writes the theme's tokens on `<html>` as custom properties, before the browser paints, and the CSS picks them up. No component re-renders for a colour. Its undo removes them, which brings back the neutral first-load values.
+- `useOutfitTheme` colours the page from an outfit. `applyTheme` writes the theme's tokens on `<html>` as custom properties, before the browser paints, and the CSS picks them up. From one outfit to the next it waits for the figure to be drawn, so the two fade together (D72). Its undo removes them, which brings back the neutral first-load values.
 - `useBoxHeight` measures the stage, because the figure is drawn at a height in pixels and the stage follows the window.
 - `motion.ts` is how the new app moves. `move(kind, update, { way })` makes a change as one movement, with a direction (in, out, open or close), and `useLinger` keeps something on screen while it fades out; `styles/motion.css` says which parts glide. `Reveal` (in `ui/parts`) opens and closes in place, and `OutfitView/crossfade.ts` fades one outfit into the next.
 
@@ -727,6 +727,15 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Built:* a backdrop checked against every piece in view, light on dark cloth and leather, and a jacket's shadow.
 - *Worth understanding:* distance in OKLab is used here, not a contrast ratio. A ratio only sees lightness, so it would call a grey suit on a blue wall of the same lightness invisible, and the eye doesn't.
 - *Owner's call (D71):* Saved and the keyboard shortcuts wait for v2. "How do you like it?" says it is optional.
+
+**Session 28, second part (21 Dec): a calmer stage (D72) and colours by family (D73).**
+- *From the owner:* the coloured arrow felt out of place, the backdrop changed before the outfit did, the colour list was cut off and scrolled badly, and the names on the comparison moved with the line. They also asked where "Optional" belongs, and whether the empty space beside the result breaks a rule.
+- *The backdrop:* the figure is drawn in a worker, so it arrives a moment after the press, while the backdrop's colour changed at once. `useOutfitTheme` now waits for the same picture. A test reads both from the screen frame by frame and checks that they pass halfway together.
+- *Worth understanding:* the figure fades by script and the backdrop by CSS. They match because the script's curve, 3t² − 2t³, is exactly the CSS curve `cubic-bezier(1/3, 0, 2/3, 1)`.
+- *The colour picker:* chosen from a page with four working versions. The scrolling box and the code that kept jumping it to the chosen colour are both gone.
+- *The names on the comparison* sit in the corners and hide while the line is over them. The handle starts a little further in, so "Suggested" shows on arrival.
+- *"Optional"* now comes after the title: the question reads first, and the title starts at the same place on every screen.
+- *The space beside the result* is fine: a line of text is easiest to read at a limited width. The stage now grows with the window, which shares the space out better.
 
 **Still to come,** in order:
 1. Nothing fits, and How outfits are judged.

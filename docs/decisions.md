@@ -608,3 +608,11 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 - *Not chosen:* a backdrop solved for the largest piece alone (shoes get lost), an outline round dark pieces (D37's exception stands), new photos.
 
 **2026-12-21 · D71 Saved and keyboard shortcuts move to v2 (owner, session 28).** v1 keeps what is left short: Nothing fits with How outfits are judged, Share, phones, then the cutover, accessibility, polish and launch. Everything still works by keyboard; only the single-key shortcuts and their sheet wait. Their approved designs stand (SV1, SV0, ST3).
+
+**2026-12-21 · D72 Only the backdrop takes its colour from the outfit (owner, session 28).** The next arrow is white like the previous one, and the current dot is ink. `stage-accent` and `on-stage-accent` are gone, which amends D54 and D67. The backdrop changes together with the figure: it waits until the next outfit has been drawn, then both fade for the same time on the same curve (D68). The stage is wider on wide windows (36 % of the width, 470 to 580px), so the words beside it sit nearer the middle.
+- *Why:* against a measured backdrop (D70) the coloured arrow looked out of place, and a backdrop that changed first looked like two separate things happening. The space right of the result comes from keeping the text to a readable width, so it stays empty rather than being filled.
+
+**2026-12-21 · D73 A colour is found through its family (owner, session 28).** Replaces D53's scrolling list in the picker for a piece you own. Seven chips: Usual, White, grey, black, Blues, Browns, Greens, Reds and pinks, Yellows and purples. The picker opens on Usual, or on the family of a chosen colour that isn't usual. A search that finds several colours shows them instead, and pressing a chip clears it.
+- *Why:* the list was cut off, scrolled inside a page that also scrolls, and jumped to keep the chosen colour in view. No chip holds more than 12 colours, so each shows in full in two rows and the rows below never move.
+- *Given up:* "less common" and "not usual" are no longer marked while browsing. A search still says when a colour isn't usual for the garment.
+- *Not chosen:* the earlier tabs (MC2), whose last tab still mixes up to 45 colours, and the usual colours with a link that unfolds all 50.
