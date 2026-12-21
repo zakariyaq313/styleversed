@@ -280,7 +280,7 @@ A share link stores the answers and the outfit itself, not a random seed or a ra
 - `pa` and `c`: which tool, and your own pieces, in Complete and Check.
 - How's answers and the two options follow under their own names, only when you changed them.
 
-A link that can't be read falls back to the nearest thing that works: no event asks for one, a bad outfit shows the best. It never crashes. Old colour names keep working through aliases. Links shared from the redesign's old address, `next.html`, are sent on to the same outfit here.
+A link that can't be read falls back to the nearest thing that works: no event asks for one, a bad outfit shows the best. It never crashes. Old colour names keep working through aliases.
 
 ## 8. How it's tested
 

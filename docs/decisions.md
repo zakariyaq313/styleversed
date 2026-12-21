@@ -667,7 +667,7 @@ Decided while building:
 - *Deleted:* the first app's screens, state, stories and tests; its fonts (Fraunces, IBM Plex Mono); its colour roles (panel, accent, borders, solved text, block outlines), which nothing in the redesign reads.
 - *Deleted from the engine, since only the first app used it:* See all's pages and its contrast filter (D48); `conflicts`, the warnings on its third step; and `whyEmpty`, its explanation of an empty result, which `whyStuck` (D75) replaced. The ranking is the same: no rule, weight or order changed.
 - *Zod is removed.* Only the first app's links used it. The redesign's reader checks each part against the catalogue and ignores what it doesn't know. v2 can bring Zod back for saved outfits.
-- *Old addresses:* `next.html` stays as a small page that sends its links on with their outfit. The first app never put its links in the address, so no links to it exist, and the code that read them is gone.
+- *Old addresses aren't kept.* `next.html` is deleted and nothing forwards from it, which replaces the note under D64: only the owner has used the site so far, so there are no shared links to protect. The code that read the first app's links is gone too.
 - *The record:* the owner asked to keep the old app for comparison. Screenshots of both apps with the same answers, a working copy and the measurements are local, in `Outfit Creators/Evolution/First app/`. `d0b280d` is the last commit that holds both.
 - *Until phones are designed,* the site works on a phone but has no layout made for one, which the first app had.
 
