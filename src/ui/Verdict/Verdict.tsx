@@ -11,9 +11,11 @@ import { changeName, verdictView, withFix } from '../../state/verdict.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { Button } from '../parts/Button/Button.tsx';
 import { PieceList, PieceListItem, PieceRow } from '../parts/PieceRow/PieceRow.tsx';
+import { Reveal } from '../parts/Reveal/Reveal.tsx';
 import { Summary } from '../parts/Summary/Summary.tsx';
 import { Toast } from '../parts/Toast/Toast.tsx';
 import type { ColorMode } from '../useColorMode.ts';
+import { useLinger } from '../motion.ts';
 import { useOutfitTheme } from '../useOutfitTheme.ts';
 import { CompareStage } from './CompareStage.tsx';
 import { useVerdict } from './useVerdict.ts';
@@ -56,6 +58,7 @@ export function Verdict({
   /** What was on before the last fix, and what the fix did. */
   const [before, setBefore] = useState<{ pieces: Mine; did: string } | null>(null);
   const [toast, setToast] = useState(false);
+  const note = useLinger(toast && before ? before : null);
   const heading = useRef<HTMLHeadingElement>(null);
   useOutfitTheme(resolve(outfit), mode);
 
@@ -119,8 +122,6 @@ export function Verdict({
   return (
     <main className={styles.verdict}>
       <CompareStage
-        // Another outfit starts with the handle back where it begins.
-        key={worn.key}
         outfit={ids}
         label={mineLabel(flow.pieces, 'check')}
         stamp={
@@ -132,17 +133,19 @@ export function Verdict({
         }
         compare={compare && { outfit: compare.outfit, name: changeName(ids, compare) }}
       />
-      <section className={styles.words}>
+      <section className={styles.words} data-moves>
         {summary}
-        <h1 ref={heading} tabIndex={-1} className={styles.title}>
+        <h1 ref={heading} tabIndex={-1} data-move="swap" className={styles.title}>
           {works ? 'This works.' : objectionTitle(verdict.issues)}
         </h1>
         {works ? (
-          <p className={styles.lead}>
+          <p data-move="swap" className={styles.lead}>
             <b>{reason.lead}</b> {reason.rest}
           </p>
         ) : (
-          <p className={styles.lead}>{lead}</p>
+          <p data-move="swap" className={styles.lead}>
+            {lead}
+          </p>
         )}
         {others.length > 0 ? (
           <ul className={styles.others}>
@@ -154,12 +157,12 @@ export function Verdict({
             ))}
           </ul>
         ) : null}
-        <div className={styles.card}>
+        <div className={styles.card} data-move="card">
           <PieceList label="Your outfit">
             {rows.map((row) => {
               const yours = isMine(given, row.slot, ids);
               return (
-                <PieceListItem key={row.slot}>
+                <PieceListItem key={row.slot} move="part">
                   <PieceRow
                     slot={row.color && yours ? `${row.label} · yours` : row.label}
                     piece={{ name: row.name, color: row.color && cssColor(row.color) }}
@@ -227,21 +230,27 @@ export function Verdict({
         ) : null}
         <Why label={works ? 'Why this works' : 'Why the rest works'} notes={worn.notes} />
       </section>
-      {toast && before ? (
-        <div className={styles.toast}>
+      {note.shown ? (
+        <div
+          className={styles.toast}
+          data-enter
+          data-move="toast"
+          data-leave={note.leaving || undefined}
+          inert={note.leaving}
+        >
           <Toast
             onUndo={() => {
               setToast(false);
               setBefore(null);
               moved.current = true;
-              onWear(before.pieces);
+              if (before) onWear(before.pieces);
             }}
             onDismiss={() => {
               setToast(false);
               heading.current?.focus({ preventScroll: true });
             }}
           >
-            {before.did}
+            {note.shown.did}
           </Toast>
         </div>
       ) : null}
@@ -267,14 +276,16 @@ function Why({ label, notes }: { label: string; notes: readonly string[] }) {
         {label}
         <Icon name="chevron" size={16} weight={2.4} />
       </button>
-      <ul id={id} className={styles.others} hidden={!open}>
-        {notes.map((note) => (
-          <li key={note} className={styles.reason}>
-            <Icon name="check" size={14} weight={2.8} />
-            {note}
-          </li>
-        ))}
-      </ul>
+      <Reveal id={id} open={open}>
+        <ul className={`${styles.others} ${styles.whyNotes}`}>
+          {notes.map((note) => (
+            <li key={note} className={styles.reason}>
+              <Icon name="check" size={14} weight={2.8} />
+              {note}
+            </li>
+          ))}
+        </ul>
+      </Reveal>
     </div>
   );
 }

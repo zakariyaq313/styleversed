@@ -108,8 +108,12 @@ export function Where({
           </span>
           {chosen && means ? (
             <>
-              <h2 className={styles.event}>{chosen.name}</h2>
-              <p className={styles.text}>{means}</p>
+              <h2 key={`${chosen.id}.name`} className={styles.event} data-enter>
+                {chosen.name}
+              </h2>
+              <p key={chosen.id} className={styles.text} data-enter>
+                {means}
+              </p>
             </>
           ) : (
             <p className={styles.lead}>
@@ -121,7 +125,7 @@ export function Where({
         {chosen && means ? (
           <>
             {asksTime(event) ? (
-              <div className={styles.time}>
+              <div className={styles.time} data-enter>
                 <Segmented label="Day or evening?" options={TIMES} value={time} onChange={onTime} />
               </div>
             ) : null}
@@ -165,7 +169,7 @@ function EventTile({ name, event, chosen, onChoose }: EventTileProps) {
         <span className={styles.hint}>{event.hint}</span>
       </span>
       {chosen ? (
-        <span className={styles.tick}>
+        <span className={styles.tick} data-enter="pop">
           <Icon name="check" size={16} weight={2.8} />
         </span>
       ) : null}

@@ -12,6 +12,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${String(PORT)}/styleversed/`,
     trace: 'on-first-retry',
+    // Every test sees the page at rest; motion.spec.ts turns the movement back on.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {

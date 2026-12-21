@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from '../../icons/Icon.tsx';
+import { ChangingText } from '../ChangingText/ChangingText.tsx';
 import styles from './PieceRow.module.css';
 
 export interface PieceRowProps {
@@ -49,7 +50,7 @@ export function PieceRow({ slot, piece, empty = 'We’ll pick this', onOpen }: P
       )}
       <span className={styles.text}>
         <span className={styles.sub}>{slot}</span>
-        <span className={styles.main}>{piece.name}</span>
+        <ChangingText className={styles.main} text={piece.name} />
       </span>
     </>
   );
@@ -71,6 +72,17 @@ export function PieceList({ children, label }: { children: ReactNode; label: str
   );
 }
 
-export function PieceListItem({ children }: { children: ReactNode }) {
-  return <li className={styles.item}>{children}</li>;
+export function PieceListItem({
+  move,
+  children,
+}: {
+  /** While the list moves: this row opens or closes (`fold`), or makes way for one that does. */
+  move?: 'fold' | 'part';
+  children: ReactNode;
+}) {
+  return (
+    <li className={styles.item} data-move={move}>
+      {children}
+    </li>
+  );
 }

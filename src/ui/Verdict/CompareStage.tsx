@@ -4,6 +4,7 @@ import { Icon } from '../icons/Icon.tsx';
 import { OutfitView } from '../OutfitView/OutfitView.tsx';
 import { Stamp } from '../parts/Stamp/Stamp.tsx';
 import stage from '../Result/Stage.module.css';
+import { useLinger } from '../motion.ts';
 import { useBoxHeight } from '../useBoxHeight.ts';
 import styles from './CompareStage.module.css';
 
@@ -44,6 +45,16 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
   const [room, height] = useBoxHeight<HTMLDivElement>();
   const panel = useRef<HTMLElement>(null);
   const [at, setAt] = useState(START);
+  /** While it's held, the line stays under the pointer; moved by a key, it glides. */
+  const [held, setHeld] = useState(false);
+  const stamped = useLinger(stamp);
+  // Another comparison starts with the handle back where it begins.
+  const subject = JSON.stringify([outfit, compare?.outfit]);
+  const [compared, setCompared] = useState(subject);
+  if (compared !== subject) {
+    setCompared(subject);
+    setAt(START);
+  }
   const tall = Math.min(height, TALLEST);
   const line = FROM + (at * (TO - FROM)) / 100;
 
@@ -65,6 +76,8 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
       ref={panel}
       className={stage.stage}
       data-on-stage
+      data-move="stage"
+      data-held={held || undefined}
       aria-label="Your outfit on the figure"
     >
       <div ref={room} className={stage.room}>
@@ -73,7 +86,11 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
         ) : null}
       </div>
       {compare ? (
-        <div className={styles.over} style={{ clipPath: `inset(0 ${String(100 - line)}% 0 0)` }}>
+        <div
+          className={styles.over}
+          data-enter="fade"
+          style={{ clipPath: `inset(0 ${String(100 - line)}% 0 0)` }}
+        >
           <div className={stage.room}>
             {height > 0 ? (
               <OutfitView
@@ -88,13 +105,22 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
       ) : null}
       {compare ? (
         <>
-          <div className={styles.side} style={{ left: 0, right: `${String(100 - line)}%` }}>
+          <div
+            className={styles.side}
+            data-enter="fade"
+            style={{ left: 0, right: `${String(100 - line)}%` }}
+          >
             <span className={styles.tag}>Suggested</span>
           </div>
-          <div className={styles.side} data-yours style={{ left: `${String(line)}%`, right: 0 }}>
+          <div
+            className={styles.side}
+            data-enter="fade"
+            data-yours
+            style={{ left: `${String(line)}%`, right: 0 }}
+          >
             <span className={styles.tag}>Yours</span>
           </div>
-          <div className={styles.line} style={{ left: `${String(line)}%` }}>
+          <div className={styles.line} data-enter="fade" style={{ left: `${String(line)}%` }}>
             <div
               role="slider"
               tabIndex={0}
@@ -109,8 +135,12 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
               onKeyDown={onKeyDown}
               onPointerDown={(event) => {
                 event.currentTarget.setPointerCapture(event.pointerId);
+                setHeld(true);
               }}
               onPointerMove={follow}
+              onLostPointerCapture={() => {
+                setHeld(false);
+              }}
             >
               <Icon name="chevron-right" size={14} weight={2.8} className={styles.back} />
               <Icon name="chevron-right" size={14} weight={2.8} />
@@ -118,10 +148,15 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
           </div>
         </>
       ) : null}
-      {stamp ? (
-        <span className={stage.stamp}>
-          <Stamp size="small" tone={stamp.warn ? 'warn' : 'plain'}>
-            {stamp.text}
+      {stamped.shown ? (
+        <span
+          key={stamped.shown.text}
+          className={stage.stamp}
+          data-enter="stamp"
+          data-leave={stamped.leaving || undefined}
+        >
+          <Stamp size="small" tone={stamped.shown.warn ? 'warn' : 'plain'}>
+            {stamped.shown.text}
           </Stamp>
         </span>
       ) : null}

@@ -3,6 +3,7 @@ import { GARMENT_PICKER, pickColours } from './pickColours.ts';
 import type { PieceIds } from '../../engine/resolve.ts';
 import type { SlotRead } from '../../engine/rules.ts';
 import { inColour } from '../../state/suggestion.ts';
+import { useChanged } from '../motion.ts';
 import { Chip } from '../parts/Chip/Chip.tsx';
 import { ColourGroups } from '../parts/ColourGroups/ColourGroups.tsx';
 import { SearchField } from '../parts/SearchField/SearchField.tsx';
@@ -22,6 +23,7 @@ export interface PickerProps {
 export function Picker({ slot, piece, onPick }: PickerProps) {
   const garments = GARMENT_PICKER[slot];
   const garment = garments.find((g) => g.id === piece?.[0]);
+  const changed = useChanged(garment?.id);
   const [query, setQuery] = useState('');
   const list = useRef<HTMLDivElement>(null);
   const { groups, note } = garment ? pickColours(garment, query) : { groups: [], note: '' };
@@ -59,7 +61,9 @@ export function Picker({ slot, piece, onPick }: PickerProps) {
       {garment ? (
         <>
           {garment.tell ? (
-            <Tell name={garment.name} term={garment.term} tell={garment.tell} />
+            <div key={garment.id} data-enter={changed ? '' : undefined}>
+              <Tell name={garment.name} term={garment.term} tell={garment.tell} />
+            </div>
           ) : null}
           <div className={styles.search}>
             <SearchField
@@ -78,7 +82,12 @@ export function Picker({ slot, piece, onPick }: PickerProps) {
             </p>
           </div>
           <div className={styles.frame}>
-            <div ref={list} className={styles.list}>
+            <div
+              key={garment.id}
+              ref={list}
+              className={styles.list}
+              data-enter={changed ? 'fade' : undefined}
+            >
               <ColourGroups
                 names="above"
                 groups={groups}

@@ -28,6 +28,10 @@
   font: var(--type-small);
   font-weight: 600;
   cursor: pointer;
+  transition:
+    background-color var(--quick),
+    color var(--quick),
+    box-shadow var(--quick);
 }
 
 .option:has(input:checked) {

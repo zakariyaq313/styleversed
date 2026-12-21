@@ -12,6 +12,7 @@ declare const styles: {
   readonly verdict: string;
   readonly ways: string;
   readonly why: string;
+  readonly whyNotes: string;
   readonly words: string;
 };
 export default styles;

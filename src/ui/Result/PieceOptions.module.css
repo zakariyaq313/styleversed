@@ -9,6 +9,11 @@
   list-style: none;
 }
 
+/* Room for the five that are on their way, so the card opens to its full size. */
+.options[data-loading] {
+  min-height: 276px;
+}
+
 .option {
   display: grid;
   grid-template-columns: 34px 1fr auto;
@@ -18,6 +23,7 @@
   padding: 9px 12px;
   border-radius: 14px;
   text-align: start;
+  transition: background-color var(--quick);
 }
 
 .option:hover .name {

@@ -39,7 +39,7 @@ export function ColourTile({
     >
       <span className={styles.swatch} style={{ background: color }}>
         {selected ? (
-          <span className={styles.badge}>
+          <span className={styles.badge} data-enter="pop">
             <Icon name="check" size={10} weight={2.8} />
           </span>
         ) : null}

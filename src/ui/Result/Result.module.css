@@ -77,14 +77,10 @@
 }
 
 .notes {
-  margin-top: 14px;
+  padding-top: 14px;
   font: var(--type-interface);
   font-weight: 400;
   line-height: 1.45;
-}
-
-.notes[hidden] {
-  display: none;
 }
 
 .why {
@@ -114,8 +110,12 @@
   text-decoration-thickness: 2px;
 }
 
+.whyButton svg {
+  transition: rotate var(--smooth) var(--ease);
+}
+
 .whyButton[aria-expanded='true'] svg {
-  transform: rotate(180deg);
+  rotate: 180deg;
 }
 
 .actions {

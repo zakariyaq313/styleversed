@@ -8,7 +8,9 @@
   color: var(--ink);
   box-shadow: var(--lift-float);
   transition:
-    box-shadow 0.15s,
+    background-color var(--smooth),
+    opacity var(--quick),
+    box-shadow var(--quick),
     transform 0.1s;
 }
 

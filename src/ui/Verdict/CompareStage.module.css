@@ -6,6 +6,9 @@
   padding: 22px 18px 36px;
   border-radius: inherit;
   background: var(--stage);
+  transition:
+    clip-path var(--smooth) var(--ease),
+    background-color 0.4s var(--ease);
 }
 
 /* The line and its handle are one piece, so they always move together. */
@@ -17,6 +20,14 @@
   margin-left: -1.5px;
   background: #fff;
   box-shadow: 0 0 0 1px rgb(20 20 10 / 12%);
+  transition: left var(--smooth) var(--ease);
+}
+
+/* Held by the pointer, everything keeps up with it. */
+[data-held] > .over,
+[data-held] > .line,
+[data-held] > .side {
+  transition: none;
 }
 
 /* Each side's name, beside the line and below the shoes. A side too narrow for its name hides it. */
@@ -27,6 +38,9 @@
   justify-content: flex-end;
   padding-inline: 10px;
   container-type: inline-size;
+  transition:
+    left var(--smooth) var(--ease),
+    right var(--smooth) var(--ease);
   pointer-events: none;
 }
 
@@ -40,7 +54,7 @@
   background: var(--surface-raised);
   font: var(--type-meta);
   white-space: nowrap;
-  transition: opacity 0.15s;
+  transition: opacity var(--quick);
 }
 
 @container (width < 100px) {

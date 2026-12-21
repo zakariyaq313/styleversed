@@ -49,7 +49,7 @@ export function Choices<T extends string>({
                 {dots.map((dot) => (
                   <span key={dot} className={styles.dot} style={{ background: dot }} />
                 ))}
-                <span className={styles.tick}>
+                <span className={styles.tick} data-enter="pop">
                   <Icon name="check" size={15} weight={2.8} />
                 </span>
               </span>

@@ -54,14 +54,14 @@ export function Landing({ onSuggest, onComplete, onCheck }: LandingProps) {
           </div>
         ) : null}
       </div>
-      <figure className={styles.stage} data-on-stage>
+      <figure className={styles.stage} data-on-stage data-move="stage">
         <div ref={room} className={styles.room}>
           {height > 0 ? (
             <OutfitView outfit={EXAMPLE_OUTFIT} height={Math.min(height, TALLEST)} ground="stage" />
           ) : null}
         </div>
         {EXAMPLE.classic ? (
-          <span className={styles.stamp}>
+          <span className={styles.stamp} data-enter="stamp">
             <Stamp size="small">Classic.</Stamp>
           </span>
         ) : null}

@@ -1,0 +1,254 @@
+/*
+ * Motion (D68). Three kinds, all off under prefers-reduced-motion:
+ *
+ * 1. Movements: a screen, a panel or a row opening and closing, and light to dark. `move()` in
+ *    ui/motion.ts starts them and sets data-moving on <html>, and data-way for the direction: in
+ *    from the right, out from the left, open downwards, close upwards. The rules below say which
+ *    parts of the page move on their own. Everything else fades.
+ * 2. Arrivals and departures: data-enter and data-leave on an element.
+ * 3. States (hover, chosen, pressed) are plain transitions in each component's own file.
+ */
+
+/* Only while something moves, so nothing is lifted out of the page the rest of the time. */
+
+/* The figure's panel glides from one screen to the next. */
+:root:is([data-moving='screen'], [data-moving='panel']) [data-move='stage'] {
+  view-transition-name: stage;
+}
+
+:root[data-moving='screen'] main {
+  view-transition-name: screen;
+}
+
+/* In a screen whose parts open and close, each block finds its own way to its new place. */
+:root[data-moving='panel'] :is([data-moves] > *, [data-move='part']) {
+  view-transition-name: match-element;
+  view-transition-class: part;
+}
+
+/* The row that opens or closes. */
+:root[data-moving='panel'] [data-move='fold'] {
+  view-transition-name: match-element;
+  view-transition-class: part fold;
+}
+
+/* Words that are replaced, not moved. */
+:root[data-moving='panel'] [data-move='swap'] {
+  view-transition-name: match-element;
+  view-transition-class: part swap;
+}
+
+:root[data-moving='panel'] [data-move='card'] {
+  view-transition-name: card;
+  view-transition-class: part card;
+}
+
+:root[data-moving='panel'] [data-move='talk'] {
+  view-transition-name: talk;
+  view-transition-class: part;
+}
+
+:root[data-moving='panel'] [data-move='toast'] {
+  view-transition-name: toast;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--smooth);
+  animation-timing-function: var(--ease);
+}
+
+/* A part that grows or shrinks shows as much of itself as there is room for. */
+::view-transition-group(*.part) {
+  overflow: clip;
+}
+
+::view-transition-group(*.swap) {
+  overflow: visible;
+}
+
+/* At its own size: the browser would otherwise stretch the old words to the new ones' width. */
+::view-transition-old(*.part),
+::view-transition-new(*.part) {
+  inline-size: auto;
+}
+
+::view-transition-group(*.card) {
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+/* Where words are replaced, the old go before the new come, so the two never overlap. */
+::view-transition-old(*.swap) {
+  animation: motion-leave 0.1s linear both;
+}
+
+::view-transition-new(*.swap) {
+  animation: motion-fade 0.2s linear 0.08s both;
+}
+
+/* The words above a card sit at the foot of their space, so they're held by the foot. */
+::view-transition-old(talk),
+::view-transition-new(talk) {
+  inset-block: auto 0;
+}
+
+/* In and out: the card's old contents push over and the new follow them in, side by side. */
+:root[data-moving='panel']:is([data-way='in'], [data-way='out'])::view-transition-group(*),
+:root[data-moving='panel']:is([data-way='in'], [data-way='out'])::view-transition-old(card),
+:root[data-moving='panel']:is([data-way='in'], [data-way='out'])::view-transition-new(card) {
+  animation-duration: var(--slide);
+}
+
+:root[data-moving='panel'][data-way='in']::view-transition-old(card) {
+  animation-name: motion-to-left;
+}
+
+:root[data-moving='panel'][data-way='in']::view-transition-new(card) {
+  animation-name: motion-from-right;
+}
+
+:root[data-moving='panel'][data-way='out']::view-transition-old(card) {
+  animation-name: motion-to-right;
+}
+
+:root[data-moving='panel'][data-way='out']::view-transition-new(card) {
+  animation-name: motion-from-left;
+}
+
+/* Open and close: the row uncovers its contents as it grows and covers them as it shrinks. The text
+ * on its first line changes at the start of an opening and at the end of a closing. */
+:root:is([data-way='open'], [data-way='close'])::view-transition-old(*.part),
+:root:is([data-way='open'], [data-way='close'])::view-transition-new(*.part) {
+  animation-duration: 0.12s;
+}
+
+:root[data-way='close']::view-transition-old(*.fold),
+:root[data-way='close']::view-transition-new(*.fold) {
+  animation-delay: calc(var(--smooth) - 0.12s);
+  animation-fill-mode: both;
+}
+
+/* One screen leaves before the next arrives, so their words never overlap. */
+::view-transition-group(screen) {
+  animation: none;
+}
+
+/* The questions follow one another from the right, and going back comes from the left. */
+::view-transition-old(screen) {
+  --shift: -40px;
+
+  animation: motion-off 0.1s ease-out both;
+}
+
+::view-transition-new(screen) {
+  --shift: 40px;
+
+  animation: motion-on var(--smooth) var(--ease) 0.1s both;
+}
+
+:root[data-way='out']::view-transition-old(screen) {
+  --shift: 40px;
+}
+
+:root[data-way='out']::view-transition-new(screen) {
+  --shift: -40px;
+}
+
+@keyframes motion-to-left {
+  to {
+    translate: -100% 0;
+  }
+}
+
+@keyframes motion-to-right {
+  to {
+    translate: 100% 0;
+  }
+}
+
+@keyframes motion-from-left {
+  from {
+    translate: -100% 0;
+  }
+}
+
+@keyframes motion-from-right {
+  from {
+    translate: 100% 0;
+  }
+}
+
+@keyframes motion-off {
+  to {
+    opacity: 0;
+    translate: var(--shift) 0;
+  }
+}
+
+@keyframes motion-on {
+  from {
+    opacity: 0;
+    translate: var(--shift) 0;
+  }
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+/* A stamp comes down onto the page. */
+@keyframes motion-stamp {
+  from {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+
+@keyframes motion-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+[data-enter] {
+  animation: motion-rise var(--smooth) var(--ease) backwards;
+}
+
+/* Text that changes in place: give it a key, and the new words rise in. */
+[data-enter='text'] {
+  display: block;
+}
+
+[data-enter='fade'] {
+  animation-name: motion-fade;
+}
+
+[data-enter='pop'] {
+  animation-name: motion-pop;
+}
+
+[data-enter='stamp'] {
+  animation-name: motion-stamp;
+}
+
+[data-enter][data-leave] {
+  animation: motion-leave var(--quick) ease-in forwards;
+}

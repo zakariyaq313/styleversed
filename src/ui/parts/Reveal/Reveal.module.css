@@ -1,0 +1,22 @@
+/* A grid row can grow from 0fr to 1fr, which is how a height of "auto" is animated in every browser. */
+.reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--smooth) var(--ease),
+    opacity var(--smooth) var(--ease),
+    visibility var(--smooth);
+}
+
+.reveal[data-open] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+
+.content {
+  min-height: 0;
+  overflow: hidden;
+}

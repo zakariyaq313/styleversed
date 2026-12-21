@@ -10,6 +10,11 @@
   font: var(--type-interface);
   white-space: nowrap;
   box-shadow: inset 0 0 0 1.5px var(--line);
+  transition:
+    background-color var(--quick),
+    color var(--quick),
+    box-shadow var(--quick),
+    opacity var(--quick);
 }
 
 .chip:hover {
