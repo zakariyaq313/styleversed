@@ -59,7 +59,6 @@ test('the copied link opens the exact outfit, whichever of the six it is', async
   await expect(dialog(page).getByRole('status')).toHaveText('Link copied.');
   await expect(button(page, 'Copy link')).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  await expect(link(page)).toHaveValue(copied);
   await button(page, 'Close').click();
   const outfit = await pieces(page).allInnerTexts();
   const name = (await page.locator('h1').textContent()) ?? '';
@@ -71,11 +70,14 @@ test('the copied link opens the exact outfit, whichever of the six it is', async
   expect(await pieces(other).allInnerTexts()).toEqual(outfit);
 });
 
-test('when copying isn’t allowed, the link is selected to copy by hand', async ({ page }) => {
+test('when copying isn’t allowed, the link takes the button’s place, selected', async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error('Not allowed'));
   });
   await open(page);
+  await expect(link(page)).toHaveCount(0);
   await button(page, 'Copy link').click();
   await expect(dialog(page).getByText('The link is selected, ready to copy.')).toBeVisible();
   await expect(link(page)).toBeFocused();
@@ -83,6 +85,8 @@ test('when copying isn’t allowed, the link is selected to copy by hand', async
     el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0),
   );
   await expect(link(page)).toHaveValue(selected);
+  await expect(button(page, 'Copy link')).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
 });
 
 test('Escape, Close and a press outside close it, and focus returns to Share', async ({ page }) => {
@@ -100,10 +104,10 @@ test('Escape, Close and a press outside close it, and focus returns to Share', a
   }
 });
 
-test('selecting the link and letting go outside keeps it open', async ({ page }) => {
+test('selecting text and letting go outside keeps it open', async ({ page }) => {
   await open(page);
-  const box = await link(page).boundingBox();
-  if (!box) throw new Error('No link');
+  const box = await dialog(page).getByRole('heading').boundingBox();
+  if (!box) throw new Error('No title');
   await page.mouse.move(box.x + 30, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(5, box.y);

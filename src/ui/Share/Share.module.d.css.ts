@@ -2,16 +2,14 @@
 declare const styles: {
   readonly card: string;
   readonly close: string;
-  readonly copy: string;
   readonly dialog: string;
-  readonly heading: string;
   readonly lead: string;
   readonly link: string;
   readonly note: string;
   readonly panel: string;
+  readonly side: string;
   readonly title: string;
-  readonly way: string;
-  readonly wayTitle: string;
+  readonly ways: string;
   readonly words: string;
 };
 export default styles;

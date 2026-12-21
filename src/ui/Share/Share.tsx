@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CardInput } from '../../card/layout.ts';
+import { EVENT_BY_ID } from '../../data/occasions.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { useLinger } from '../motion.ts';
 import { Button } from '../parts/Button/Button.tsx';
@@ -46,7 +47,7 @@ export function Share({ shared, onClose, paint = paintCard }: ShareProps) {
     const dialog = ref.current;
     if (!dialog) return;
     // Everything inside is in the panel, so a press on the dialog itself is outside it. It has to
-    // start there too: selecting the link and letting go past the edge is no wish to close.
+    // start there too: selecting some text and letting go past the edge is no wish to close.
     let outside = false;
     const onDown = (event: PointerEvent) => {
       outside = event.target === dialog;
@@ -109,6 +110,7 @@ function Panel({
       live = false;
     };
   }, [card, paint, tries]);
+  const phrase = EVENT_BY_ID.get(card.event)?.phrase;
   const download = () => {
     if (!canvas.current) return;
     const a = document.createElement('a');
@@ -119,47 +121,42 @@ function Panel({
   };
   return (
     <div className={styles.panel}>
-      <div className={styles.card} aria-busy={(!alt && !failed) || undefined}>
-        <canvas
-          ref={canvas}
-          data-drawn={alt ? true : undefined}
-          {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })}
-        />
-        {failed ? (
-          <p role="alert">
-            The card couldn’t be drawn.{' '}
-            <LinkButton
-              onClick={() => {
-                setFailed(false);
-                setTries((n) => n + 1);
-              }}
-            >
-              Try again
-            </LinkButton>
-          </p>
-        ) : null}
+      <div className={styles.side}>
+        <div className={styles.card} aria-busy={(!alt && !failed) || undefined}>
+          <canvas
+            ref={canvas}
+            data-drawn={alt ? true : undefined}
+            {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })}
+          />
+          {failed ? (
+            <p role="alert">
+              The card couldn’t be drawn.{' '}
+              <LinkButton
+                onClick={() => {
+                  setFailed(false);
+                  setTries((n) => n + 1);
+                }}
+              >
+                Try again
+              </LinkButton>
+            </p>
+          ) : null}
+        </div>
       </div>
       <div className={styles.words}>
-        <div className={styles.heading}>
-          <h2 id={titleId} className={styles.title}>
-            Share this outfit
-          </h2>
-          <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
-            <Icon name="close" size={16} weight={2.4} />
-          </button>
-        </div>
-        <section className={styles.way}>
-          <h3 className={styles.wayTitle}>The link</h3>
-          <p className={styles.lead}>Opens this exact outfit.</p>
+        <h2 id={titleId} className={styles.title}>
+          Share this outfit
+        </h2>
+        <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
+          <Icon name="close" size={16} weight={2.4} />
+        </button>
+        <p className={styles.lead}>{phrase ? `${card.name}, ${phrase}.` : `${card.name}.`}</p>
+        <div className={styles.ways}>
           <CopyLink link={link} />
-        </section>
-        <section className={styles.way}>
-          <h3 className={styles.wayTitle}>The card</h3>
-          <p className={styles.lead}>A picture to keep or post.</p>
           <Button variant="quiet" icon="download" unavailable={!alt} onClick={download}>
             Download the card
           </Button>
-        </section>
+        </div>
       </div>
     </div>
   );
@@ -168,10 +165,18 @@ function Panel({
 /** How long "Copied" shows. */
 const COPIED_MS = 2000;
 
+/**
+ * Copies the link. Where the browser won't allow that (or on an insecure page), the link itself
+ * takes the button's place, selected, to copy by hand.
+ */
 function CopyLink({ link }: { link: string }) {
   const field = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
   useEffect(() => {
+    if (copied === 'failed') {
+      field.current?.focus();
+      field.current?.select();
+    }
     if (copied !== 'yes') return;
     const timer = setTimeout(() => {
       setCopied('no');
@@ -185,17 +190,15 @@ function CopyLink({ link }: { link: string }) {
       await navigator.clipboard.writeText(link);
       setCopied('yes');
     } catch {
-      // Not allowed, or not a secure page: the visitor can still copy it by hand.
-      field.current?.focus();
-      field.current?.select();
       setCopied('failed');
     }
   };
   return (
-    <div className={styles.copy}>
-      <div className={styles.link}>
+    <>
+      {copied === 'failed' ? (
         <input
           ref={field}
+          className={styles.link}
           readOnly
           value={link}
           aria-label="Link to this outfit"
@@ -203,6 +206,7 @@ function CopyLink({ link }: { link: string }) {
             event.currentTarget.select();
           }}
         />
+      ) : (
         <Button
           icon={copied === 'yes' ? 'check' : 'copy'}
           onClick={() => {
@@ -211,11 +215,11 @@ function CopyLink({ link }: { link: string }) {
         >
           {copied === 'yes' ? 'Copied' : 'Copy link'}
         </Button>
-      </div>
+      )}
       <p role="status" className={copied === 'failed' ? styles.note : 'visually-hidden'}>
         {copied === 'yes' ? 'Link copied.' : null}
         {copied === 'failed' ? 'We couldn’t copy it. The link is selected, ready to copy.' : null}
       </p>
-    </div>
+    </>
   );
 }

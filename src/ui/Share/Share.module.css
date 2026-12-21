@@ -1,4 +1,5 @@
-/* Canvas SH1: the card, and beside it the link and the download. */
+/* Canvas SH1: the card on its own half, and beside it one group, the title and the two ways to share
+ * (D79). */
 
 .dialog {
   width: fit-content;
@@ -54,18 +55,24 @@
 }
 
 .panel {
+  --share-pad: 48px;
+
   display: grid;
-  grid-template-columns: auto 360px;
-  align-items: center;
-  gap: var(--space-24);
-  padding: var(--space-24);
+  grid-template-columns: auto 410px;
+}
+
+.side {
+  display: grid;
+  place-items: center;
+  padding: var(--share-pad);
+  background: var(--surface);
 }
 
 /* The card's own shape while it is drawn, on the colour it will have. */
 .card {
   display: grid;
   place-items: center;
-  height: min(540px, 100dvh - 2 * var(--space-20) - 2 * var(--space-24));
+  height: min(504px, 100dvh - 2 * var(--space-20) - 2 * var(--share-pad));
   aspect-ratio: 1080 / 1512;
   overflow: hidden;
   border-radius: 18px;
@@ -98,56 +105,35 @@
   transition: opacity var(--smooth);
 }
 
-/* The title and Close, then the two ways to share, which fill the height beside the card, so both
- * sides start and end on the same lines. */
+/* One group, in the middle of its half; Close is in the corner. */
 .words {
-  display: grid;
-  grid-template-rows: auto 1fr 1fr;
-  gap: 14px;
-  align-self: stretch;
-  min-width: 0;
-}
-
-.way {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  justify-content: center;
   min-width: 0;
-  padding: var(--space-20);
-  border-radius: var(--corner-stamp);
-  background: var(--note);
-}
-
-/* What you press sits at the foot, as tall in both. */
-.way > :last-child {
-  margin-top: auto;
-}
-
-.way > button {
-  min-height: 56px;
-}
-
-.wayTitle {
-  font: var(--type-d3);
-  font-size: 20px;
-  letter-spacing: var(--tracking-d3);
-}
-
-.heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-16);
+  padding: 40px;
 }
 
 .title {
-  font: var(--type-d2);
+  /* Two lines, well clear of Close. */
+  max-width: 260px;
+  font: var(--type-d1);
+  font-size: 44px;
   letter-spacing: var(--tracking-d1);
 }
 
+.lead {
+  margin-top: 14px;
+  color: var(--ink-muted);
+  font: var(--type-body);
+}
+
 .close {
+  position: absolute;
+  top: var(--space-24);
+  right: var(--space-24);
   display: grid;
-  flex: none;
   place-items: center;
   width: var(--target);
   height: var(--target);
@@ -163,42 +149,46 @@
   box-shadow: var(--focus-ring);
 }
 
-.lead {
-  color: var(--ink-muted);
-  font: var(--type-body);
-  font-size: 15px;
-}
-
-.copy {
+.ways {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.ways > button,
+.link {
+  min-height: 52px;
+}
+
+/* The quiet pill is see-through white, which wouldn't show on this white. */
+.ways > button[data-variant='quiet'] {
+  background: var(--note);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: var(--type-body);
+  font-weight: 600;
+}
+
+.ways > button[data-variant='quiet']:hover {
+  background: var(--line);
+}
+
+.ways > button[data-variant='quiet']:focus-visible {
+  box-shadow: var(--focus-ring);
 }
 
 .link {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  padding: 6px;
-  border-radius: var(--corner-pill);
-  background: var(--surface-raised);
-}
-
-.link input {
-  flex: 1;
-  min-width: 0;
-  height: var(--target);
-  padding: 0 0 0 14px;
+  width: 100%;
+  padding: 0 20px;
   border: 0;
   border-radius: var(--corner-pill);
-  background: none;
+  background: var(--note);
   color: var(--ink);
   font: var(--type-body);
-  font-size: 15px;
   text-overflow: ellipsis;
 }
 
-.link input:focus-visible {
+.link:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -210,19 +200,18 @@
 /* One column until phones and tablets get their own design. */
 @media (max-width: 899px) {
   .panel {
-    grid-template-columns: minmax(0, 360px);
-    justify-content: center;
-    gap: var(--space-24);
-    padding: var(--space-20);
+    --share-pad: var(--space-24);
+
+    grid-template-columns: minmax(0, 410px);
   }
 
   .card {
     height: min(420px, 50dvh);
-    justify-self: center;
   }
 
   .words {
     order: -1;
+    padding: var(--space-24);
   }
 }
 
