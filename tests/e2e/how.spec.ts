@@ -50,6 +50,7 @@ test('nothing is chosen and nothing is open, so the outfit is one press away', a
   for (const name of ['Jacket', 'Weather', 'Look', 'Colour', 'Colours to avoid']) {
     await expect(row(page, name)).toHaveAttribute('aria-expanded', 'false');
   }
+  await expect(heading(page)).toHaveAccessibleDescription('Optional');
   await expect(page.getByRole('main').getByRole('button', { pressed: true })).toHaveCount(0);
   await expect(soFar(page).getByRole('heading', { level: 2 })).toHaveText('Meeting friends');
   await expect(soFar(page).getByRole('listitem')).toHaveText(['Everything: our call']);

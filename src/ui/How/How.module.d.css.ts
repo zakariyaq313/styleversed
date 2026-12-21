@@ -6,6 +6,7 @@ declare const styles: {
   readonly how: string;
   readonly label: string;
   readonly list: string;
+  readonly optional: string;
   readonly panel: string;
   readonly question: string;
   readonly rest: string;
