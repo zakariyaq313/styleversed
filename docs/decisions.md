@@ -644,3 +644,13 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 - *A Back button beside the title*, as on the questions: the page opens from any screen, and from "Where these rules come from" on a result.
 - *The columns start at the top* instead of being centred, so choosing another group never moves the chips or the title.
 - *The two options outlast a journey.* They are preferences, not answers, so they stay through home, a new outfit and either tool. They are in the address (`sh=e`, `tm=1`), the landing's too. Changing one brings back the best outfit, as a new answer does.
+
+**2026-12-21 · D78 Share, and the outfit card as built (owner, session 32).** Built on the approved boards (SH1, OC11). The owner chose, from real cards drawn both ways:
+- *The card stands on the app's backdrop colour* (D67): the hue opposite the outfit's, always the light mode's, so a card looks the same whoever makes it. This replaces D50's pale tint, which is deleted.
+- *No address on the card yet.* The placeholder was `[your domain]/c/2421`. A short number can't open anything without a server to look it up, so the card number goes too. The site's address comes back with the domain, at launch.
+
+Decided while building:
+- *The link always spells out the outfit*, even the first suggestion, so it opens the same one after a rule changes. It also carries the answers, your own pieces and the two options, so whoever opens it sees the same words.
+- *An outfit with something to look at has no Share button.* The screen gives it no name or reason, so a card would vouch for something the app doesn't.
+- *The card is a canvas in the dialog.* The picture file is made only when Download is pressed. Saving it ahead of time made the card appear a second late, or not at all: Chrome puts that work off until the page is idle.
+- *Phones* get the same dialog in one column. The device's own share sheet comes with their design.

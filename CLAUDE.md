@@ -75,7 +75,7 @@ src/
                  check.ts, sources.ts, whole.ts, service.ts (the worker's engine), worker.ts, client.ts,
                  bench.cases.ts
   theme/         deriveTheme.ts, applyTheme.ts
-  card/          layout.ts (pure: outfit → draw list), draw.ts (canvas), share.ts
+  card/          layout.ts (pure: outfit → draw list), draw.ts (paints it on a canvas)
   figure/        assets.ts (the baked photos' manifest and decoding), plan.ts (which photo each piece uses; tucking),
                  compose.ts (the compositor), blur.ts; golden/ (reference renders)              ← pure, golden-tested
                  service.ts (loads each garment once, composes), worker.ts (fetch and decode), client.ts (page side, LRU of 32)
@@ -238,7 +238,7 @@ The canvas is the layout spec (desktop, 1440 × 900); the boards are in brackets
 - **Nothing fits** (N7, then N2b): your pieces in colour, the unpicked ones grey, a warning stamp, the piece at fault named, Swap it for me (then the result, with Undo) or Change it, and the events that still work. Several pieces go in one swap, and two that clash give the rule they break (D75).
 - **How outfits are judged** (J2, D77): the evidence tiers and the two options beside every rule the engine uses, one group at a time. It opens from the header of any screen and from "Why this works", and Back returns there. `state/judged.ts` holds its words; a new gate or score term needs an entry there (tested).
 - **Saved** (SV1, SV0; v2, D71): a grid of cards, newest first, with Remove; the empty state leads to Suggest an outfit.
-- **Share** (SH1): a dialog over the result with the card, the link and the download.
+- **Share** (SH1, D78): a dialog over the result with the card, the link and the download. The link always spells out the outfit. An outfit with something to look at has no Share button.
 - **Motion** (D68): screens, panels and rows open and close through `move()` (`ui/motion.ts`, View Transitions), with what glides marked by `data-move` and styled in `styles/motion.css`. The direction (`data-way`) says where you went: further in comes from the right, back from the left, and a row that opens in place unfolds downwards and folds up. Things that arrive or leave carry `data-enter` and `data-leave` (`useLinger` keeps them until they've gone); `Reveal` opens in place; `OutfitView` fades from the last outfit, and the backdrop with it (`--fade`). States use `--quick`, arrivals and movements `--smooth`. Nothing moves under `prefers-reduced-motion`.
 - **Small states:** ranking for more than 150 ms dims the figure and says what is being ranked (ST1); toasts bottom-left with Undo (ST2); the shortcut sheet (ST3); dark mode (DK1, with D67's backdrop).
 - **Search for a colour** (D33, `searchFor`): a colour's own name, a shop name or an alias selects exactly that colour ("“maroon” is called Burgundy here."), under "Not usual for …" when the garment isn't usually made in it. Thirteen family words ("green", "greys") filter the garment's colours, or show the whole family as not usual. Part of a name filters. Search never jumps to a different colour.
@@ -251,10 +251,10 @@ The canvas is the layout spec (desktop, 1440 × 900); the boards are in brackets
 ### 8.5 The outfit card (`src/card/`)
 A designed, collectible image of one outfit, the kind people keep. It is not a screenshot.
 - `layout.ts` turns a `RankedOutfit` plus theme into a **draw list** (rects, text runs, positions) at a fixed card size. This is pure and unit-tested: text fits, contrast passes, and nothing overflows with the longest names.
-- `draw.ts` paints the list on a canvas. It gamut-maps every colour with `src/color/`, converts to sRGB for the canvas (and Display P3 where supported), and waits for fonts through `FontFace.load()`.
-- **The face (D50, canvas OC11; built in `layout.ts`):** 1080 × 1512 on a tint `oklch(0.905 C hue)` of the outfit's hue, C = min(0.012, 0.6 × the outfit's mean chroma), `Theme.tint`. Left: "StyleVersed" and the link above the name (Bricolage, 108 px on two lines, smaller if it doesn't fit), then the event's phrase and "{effect} · {level name}". The figure stands centred in the 760 px column, 1070 px tall, 44 px off the bottom; "Classic." is stamped by the figure's shoulder when the outfit holds a canon pair. Right: a 320 px column of one colour block per piece by area weight (a suit is one block), each named with its colour and garment (shoes in the plural), in ink or paper by contrast (black or white if neither reaches 4.5:1). No raw numbers on the face: the level is named, and the card number (FNV-1a of the outfit key, mod 10000) is only in the link, `[your domain]/c/NNNN` until the domain is set.
-- `share.ts`: `canvas.toBlob` → Web Share API with files on phones (`navigator.canShare`), a download link elsewhere. The file name carries the outfit's strategy and colours.
-- Text is measured by a function the caller passes (the canvas's `measureText` in the app), so the layout is tested without a canvas: fit with every strategy name, event and the longest names, and contrast for every library colour and tint hue (`layout.test.ts`).
+- `draw.ts` paints the list on a canvas. It gamut-maps every colour with `src/color/` and converts it to sRGB, and places letters one by one, since a canvas's own `letterSpacing` isn't in every browser.
+- **The face (D50, D78, canvas OC11; built in `layout.ts`):** 1080 × 1512 on the outfit's backdrop (the light mode's `stage`, D67). Left: "StyleVersed" above the name (Bricolage, 108 px on two lines, smaller if it doesn't fit), then the event's phrase and "{effect} · {level name}". The figure stands centred in the 760 px column, 1070 px tall, 44 px off the bottom; "Classic." is stamped by the figure's shoulder when the outfit holds a canon pair. Right: a 320 px column of one colour block per piece by area weight (a suit is one block), each named with its colour and garment (shoes in the plural), in ink or paper by contrast (black or white if neither reaches 4.5:1). No raw numbers on the face: the level is named. The site's address joins "StyleVersed" once there is a domain (D78).
+- `ui/Share/paintCard.ts` loads the fonts and the figure, then paints the card on the dialog's canvas; Download saves that canvas as a PNG with `toDataURL` (not `toBlob`, which Chrome puts off until the page is idle). `state/share.ts` makes the link and the file name, which carries the outfit's strategy and colours. Phones will use the Web Share API with files.
+- Text is measured by a function the caller passes (the canvas's `measureText` in the app), so the layout is tested without a canvas: fit with every strategy name, event and the longest names, and contrast for every library colour and backdrop hue (`layout.test.ts`).
 
 ### 8.6 Design system documentation (Storybook)
 The repo's design documentation is Storybook, not the design export.
@@ -328,14 +328,13 @@ One short-lived branch and PR per item, at about 2 hours a day. The first plan's
 - **Engine:** gates, scoring, exact enumeration to budget, diversity, swaps, explanations, links, check and fixes, `deriveTheme`. Since the redesign: events, looks, colour approach, weather, jacket and colours to avoid (D51, D58–D61).
 - **The photo figure** (D35–D37) and the outfit card's layout (D50).
 - **The redesign:** research, every desktop screen approved, foundations and dark mode (D54), the shared parts.
-- **New screens:** Landing, Where, How, the result (its Save and Share appear as what they open is built), Complete my outfit, Check my outfit and How outfits are judged.
+- **New screens:** Landing, Where, How, the result, Complete my outfit, Check my outfit, How outfits are judged and Share.
 
 **Left for v1, in order**
-1. **Share** (SH1): the links, the card's renderer and the download.
-2. **Phones:** design, then build, then the native share sheet.
-3. **Cutover** (D49): the new app replaces the first; the first app's code, tests, fonts and notes here are deleted.
-4. **Accessibility audit** (with a manual screen-reader pass) and **Storybook polish**.
-5. **Launch:** first-load polish, README case study, the domain, final deploy.
+1. **Phones:** design, then build, then the native share sheet.
+2. **Cutover** (D49): the new app replaces the first; the first app's code, tests, fonts and notes here are deleted.
+3. **Accessibility audit** (with a manual screen-reader pass) and **Storybook polish**.
+4. **Launch:** first-load polish, README case study, the domain (and its address on the card), final deploy.
 
 **v2 (D71):** Saved (SV1, SV0) and what the device remembers (§10); single-key shortcuts (ST3).
 
@@ -366,4 +365,4 @@ One short-lived branch and PR per item, at about 2 hours a day. The first plan's
 - **Agentic workflow:** this file, the decision log, test-first cores and the screenshot review loop.
 
 ## 15. Open decisions for the owner
-None open (D42, 2026-12-16). Settled: no backend in v1 (revisit after launch); the domain is chosen at launch (§13), the card keeps `[your domain]/c/NNNN` until then; the owner reads the ten key blocked sources in a browser, and until then they stay "excerpt, unverified".
+None open (D42, 2026-12-16). Settled: no backend in v1 (revisit after launch); the domain is chosen at launch (§13), and the card shows no address until then (D78); the owner reads the ten key blocked sources in a browser, and until then they stay "excerpt, unverified".
