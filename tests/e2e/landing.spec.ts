@@ -38,7 +38,10 @@ test('it says what the app does, and offers the three ways in', async ({ page })
     /^Complete my outfit/,
     /^Check my outfit/,
   ]);
-  await expect(page.getByRole('navigation').getByRole('button')).toHaveCount(1);
+  // Saved waits for v2.
+  const nav = page.getByRole('navigation').getByRole('button');
+  await expect(nav).toHaveCount(2);
+  await expect(nav.first()).toHaveText('How outfits are judged');
   await expect(page.getByRole('figure')).toContainText('For the office:');
   await expect(
     page.getByRole('img', { name: /soft blazer, olive; casual shirt, light blue/i }),

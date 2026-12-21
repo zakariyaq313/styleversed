@@ -2,6 +2,7 @@
 declare const styles: {
   readonly chip: string;
   readonly chips: string;
+  readonly count: string;
   readonly dot: string;
   readonly dots: string;
   readonly tick: string;

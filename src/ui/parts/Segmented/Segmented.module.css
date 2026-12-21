@@ -10,6 +10,19 @@
   font: var(--type-interface);
 }
 
+.question[data-beside] {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-12);
+}
+
+.hint {
+  flex-basis: 100%;
+  color: var(--ink-muted);
+  font: var(--type-small);
+}
+
 .track {
   display: inline-flex;
   flex-wrap: wrap;

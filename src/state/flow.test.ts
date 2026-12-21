@@ -33,23 +33,30 @@ const asksWhere = ({ tool, pieces }: Pick<Flow, 'tool' | 'pieces'>) =>
   tool === 'suggest' || (tool === 'check' ? dressed(pieces) : readiness(pieces) === 'ready');
 const anyFlow: fc.Arbitrary<Flow> = fc
   .record({
-    screen: fc.constantFrom('where' as const, 'how' as const, 'result' as const),
+    screen: fc.constantFrom('where' as const, 'how' as const, 'result' as const, 'judged' as const),
     tool: fc.constantFrom('suggest' as const, 'complete' as const, 'check' as const),
     pieces: fc.constantFrom<Mine>({}, CHINOS, SUITED, WHOLE),
     event: fc.constantFrom(null, ...EVENTS.map((e) => e.id)),
     time: fc.constantFrom('any' as const, 'day' as const, 'evening' as const),
     how: anyHow,
     outfit: fc.constantFrom(null, DENIM, SUIT),
+    style: fc.record({
+      shoeSchool: fc.constantFrom('continental' as const, 'english' as const),
+      temperatureMatched: fc.boolean(),
+    }),
   })
   .map((f) => ({
     ...f,
     outfit: f.event && f.tool !== 'check' ? f.outfit : null,
     pieces: f.tool === 'suggest' ? {} : f.pieces,
-    screen: !asksWhere(f)
-      ? ('pieces' as const)
-      : f.event && !(f.tool === 'check' && f.screen === 'how')
+    screen:
+      f.screen === 'judged'
         ? f.screen
-        : ('where' as const),
+        : !asksWhere(f)
+          ? ('pieces' as const)
+          : f.event && !(f.tool === 'check' && f.screen === 'how')
+            ? f.screen
+            : ('where' as const),
     how:
       f.tool === 'check'
         ? NO_PREFERENCE
@@ -387,7 +394,78 @@ describe('Check my outfit', () => {
       { ...asked, screen: 'pieces' as const },
       { ...asked, screen: 'how' as const, event: 'home' },
     ]) {
-      expect(goTo(swapped, entry, false)).toBe(entry);
+      expect(goTo(swapped, entry, false)).toEqual(entry);
     }
+  });
+});
+
+describe('How outfits are judged', () => {
+  const asked: Flow = { ...START, screen: 'result', event: 'office', how: RUGGED, outfit: DENIM };
+  const english = { shoeSchool: 'english' } as const;
+
+  it('opens from any screen with the answers kept, and Back without a history is the landing', () => {
+    for (const from of [START, where, asked]) {
+      expect(flowReducer(from, { type: 'judged' })).toEqual({ ...from, screen: 'judged' });
+    }
+    expect(flowReducer({ ...START, screen: 'judged' }, { type: 'back' })).toEqual(START);
+  });
+
+  it('from a link with answers, Back goes as far as they allow', () => {
+    const complete: Flow = { ...START, tool: 'complete' };
+    for (const [flow, screen] of [
+      [asked, 'result'],
+      [{ ...complete, pieces: CHINOS, event: 'office' }, 'result'],
+      [{ ...complete, pieces: CHINOS }, 'where'],
+      [complete, 'pieces'],
+    ] as const) {
+      expect(flowReducer({ ...flow, screen: 'judged' }, { type: 'back' })).toEqual({
+        ...flow,
+        screen,
+      });
+    }
+  });
+
+  it('gives the engine an option only when it was changed, and brings back the best outfit', () => {
+    expect(contextOf(asked)).not.toHaveProperty('options');
+    const changed = flowReducer({ ...asked, screen: 'judged' }, { type: 'style', change: english });
+    expect(changed).toMatchObject({ screen: 'judged', outfit: null });
+    expect(contextOf(changed)?.options).toEqual({
+      shoeSchool: 'english',
+      temperatureMatched: false,
+    });
+    const back = flowReducer(changed, { type: 'style', change: { shoeSchool: 'continental' } });
+    expect(contextOf(back)).not.toHaveProperty('options');
+  });
+
+  it('keeps the options across journeys, and in the address of the landing too', () => {
+    const judged = flowReducer(START, { type: 'judged' });
+    const changed = flowReducer(judged, { type: 'style', change: english });
+    for (const type of ['home', 'suggest', 'complete', 'check', 'back'] as const) {
+      expect(flowReducer(changed, { type }).style, type).toEqual(changed.style);
+    }
+    const landing = flowReducer(changed, { type: 'home' });
+    expect(writeFlow(landing)).toBe('?sh=e');
+    expect(readFlow('?sh=e')).toEqual(landing);
+    expect(readFlow('?s=judged&sh=x&tm=2')).toEqual(judged);
+  });
+
+  it('keeps an option on the way back to any screen, with the rest of its answers', () => {
+    const judged = flowReducer(asked, { type: 'judged' });
+    const changed = flowReducer(judged, { type: 'style', change: { temperatureMatched: true } });
+    expect(goTo(changed, asked, false)).toEqual({ ...changed, screen: 'result' });
+    expect(goTo(changed, START, false)).toEqual({ ...START, style: changed.style });
+    expect(goTo({ ...START, style: changed.style }, judged, true)).toEqual({
+      ...judged,
+      style: changed.style,
+    });
+    // Before there's an event, too.
+    expect(goTo(where, { ...where, screen: 'judged' }, false)).toEqual({
+      ...where,
+      screen: 'judged',
+    });
+  });
+
+  it('ranks on it, so the outfit is ready on the way back', () => {
+    expect(askOf(flowReducer(asked, { type: 'judged' }))).toEqual(askOf(asked));
   });
 });

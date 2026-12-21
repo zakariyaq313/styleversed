@@ -11,8 +11,11 @@ import {
 import { dropWaitingAddress, openEntry, writeAddress } from './address.ts';
 import { move, type Way } from './motion.ts';
 
-/** The screens from first to last, which is what makes a change of screen a step on or back. */
-const ORDER: readonly Screen[] = ['landing', 'pieces', 'where', 'how', 'result'];
+/**
+ * The screens from first to last, which is what makes a change of screen a step on or back. How
+ * outfits are judged is last: it's a step aside from any of them.
+ */
+const ORDER: readonly Screen[] = ['landing', 'pieces', 'where', 'how', 'result', 'judged'];
 const wayTo = (from: Screen, to: Screen): Way =>
   ORDER.indexOf(to) > ORDER.indexOf(from) ? 'in' : 'out';
 
@@ -62,9 +65,7 @@ export function useFlow(): [Flow, (action: FlowAction) => void] {
         );
       }
       // The entry takes the latest answers, so a reload keeps them too.
-      if (next.screen !== 'landing') {
-        writeAddress(addressOf(next), { from: null, at: answeredAt.current });
-      }
+      writeAddress(addressOf(next), { from: null, at: answeredAt.current });
     };
     window.addEventListener('popstate', read);
     return () => {
@@ -79,7 +80,8 @@ export function useFlow(): [Flow, (action: FlowAction) => void] {
       const { from } = openEntry();
       // The pieces can also have been opened from a result ("Build an outfit around these").
       const fromResult = flow.screen === 'pieces' && from === 'result';
-      if (action.type === 'back' && (from === next.screen || fromResult)) {
+      const fromAny = flow.screen === 'judged' && from !== null;
+      if (action.type === 'back' && (from === next.screen || fromResult || fromAny)) {
         leaving.current = true;
         window.history.back();
         return;

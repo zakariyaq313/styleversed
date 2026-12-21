@@ -24,6 +24,11 @@ export const Off: Story = {};
 
 export const On: Story = { args: { checked: true } };
 
+/** With a line under the label, on a card of settings. */
+export const WithHint: Story = {
+  args: { label: 'Match warm and cool tones', hint: 'Weakly sourced, off by default.' },
+};
+
 export const Unavailable: Story = { args: { unavailable: true } };
 
 export const Focused: Story = { play: focusFirst('button') };

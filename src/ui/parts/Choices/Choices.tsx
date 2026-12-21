@@ -4,8 +4,8 @@ import styles from './Choices.module.css';
 export interface ChoicesProps<T extends string> {
   /** Names the group for screen readers; the row it sits in shows the question. */
   label: string;
-  /** `dots`: CSS colours shown before the label, for a group of colours. */
-  options: readonly { value: T; label: string; dots?: readonly string[] }[];
+  /** `dots`: CSS colours shown before the label, for a group of colours. `count`: how many it holds. */
+  options: readonly { value: T; label: string; dots?: readonly string[]; count?: number }[];
   chosen: readonly T[];
   /** Called with the chip pressed, chosen or not: the caller decides what a second press does. */
   onChoose: (value: T) => void;
@@ -19,7 +19,7 @@ export interface ChoicesProps<T extends string> {
 export function Choices<T extends string>({ label, options, chosen, onChoose }: ChoicesProps<T>) {
   return (
     <div role="group" aria-label={label} className={styles.chips}>
-      {options.map(({ value, label: name, dots }) => (
+      {options.map(({ value, label: name, dots, count }) => (
         <button
           key={value}
           type="button"
@@ -40,6 +40,7 @@ export function Choices<T extends string>({ label, options, chosen, onChoose }: 
             </span>
           ) : null}
           {name}
+          {count === undefined ? null : <span className={styles.count}>{count}</span>}
         </button>
       ))}
     </div>

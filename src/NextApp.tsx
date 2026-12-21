@@ -5,6 +5,7 @@ import { EXAMPLE_OUTFIT } from './state/landing.ts';
 import { wornIds } from './state/pieces.ts';
 import { dropStoppedEngine, engineClient } from './ui/engine.ts';
 import { How } from './ui/How/How.tsx';
+import { Judged } from './ui/Judged/Judged.tsx';
 import { Landing } from './ui/Landing/Landing.tsx';
 import styles from './NextApp.module.css';
 import { move } from './ui/motion.ts';
@@ -24,6 +25,7 @@ const TITLES: Record<Screen, string> = {
   where: 'Where are you going? · StyleVersed',
   how: 'How do you like it? · StyleVersed',
   result: 'Your outfit · StyleVersed',
+  judged: 'How outfits are judged · StyleVersed',
 };
 
 const CHECK_TITLES: Partial<Record<Screen, string>> = {
@@ -51,8 +53,11 @@ export function NextApp() {
   const [openSlot, setOpenSlot] = useState<SlotRead | null>(null);
   // Started with the questions, so the first ranking doesn't pay for loading it (§7.12). Ranked as
   // How is answered, so the outfit is usually ready before it's asked for.
-  const client = screen === 'landing' ? null : engineClient();
-  const ranking = useRanking(client, screen === 'how' || screen === 'result' ? askOf(flow) : null, {
+  // How outfits are judged has no questions of its own, but its options change the outfit.
+  const judged = screen === 'judged';
+  const client = screen === 'landing' || (judged && !flow.event) ? null : engineClient();
+  const ranks = screen === 'how' || screen === 'result' || judged;
+  const ranking = useRanking(client, ranks ? askOf(flow) : null, {
     onRetry: dropStoppedEngine,
     onScreen: screen === 'result',
   });
@@ -72,6 +77,9 @@ export function NextApp() {
 
   const outfit = tool === 'check' ? wornIds(flow.pieces) : null;
   const ctx = contextOf(flow);
+  const openJudged = () => {
+    act({ type: 'judged' });
+  };
 
   return (
     <div ref={page} className={styles.page}>
@@ -79,6 +87,8 @@ export function NextApp() {
         onHome={() => {
           act({ type: 'home' });
         }}
+        onJudged={openJudged}
+        current={judged ? 'judged' : undefined}
         mode={mode}
         onToggleMode={() => {
           move('mode', toggle);
@@ -190,8 +200,20 @@ export function NextApp() {
           onRetry={ranking.retry}
         />
       ) : null}
+      {judged ? (
+        <Judged
+          style={flow.style}
+          onStyle={(change) => {
+            act({ type: 'style', change });
+          }}
+          onBack={() => {
+            act({ type: 'back' });
+          }}
+        />
+      ) : null}
       {screen === 'result' && client && tool !== 'check' ? (
         <Result
+          onJudged={openJudged}
           client={client}
           ranking={ranking}
           flow={flow}
