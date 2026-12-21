@@ -94,16 +94,12 @@ describe('deriveTheme', () => {
     { slot: 'footwear', color: colour('chocolate') },
   ];
 
-  it('tints the surface lightly at the outfit hue, capped at C 0.015', () => {
-    for (const mode of ['light', 'dark'] as const) {
-      const t = deriveTheme(outfit, mode);
-      const meanC =
-        (0.25 * colour('optic-white')[1] +
-          0.35 * colour('navy')[1] +
-          0.1 * colour('chocolate')[1]) /
-        0.7;
-      expect(t.tokens.surface[1]).toBeCloseTo(Math.min(0.015, meanC * 0.15), 3);
-      expect(t.tokens.surface[0]).toBe(mode === 'light' ? 0.95 : 0.2);
+  it('keeps the page a plain grey at a fixed lightness, whatever the outfit (D67)', () => {
+    for (const items of [outfit, [{ slot: 'top' as const, color: colour('coral') }]]) {
+      for (const mode of ['light', 'dark'] as const) {
+        const { surface, 'surface-raised': raised } = deriveTheme(items, mode).tokens;
+        expect([surface[0], surface[1], raised[1]]).toEqual([mode === 'light' ? 0.95 : 0.2, 0, 0]);
+      }
     }
   });
 
@@ -119,19 +115,34 @@ describe('deriveTheme', () => {
   });
 
   describe('the redesign (D54)', () => {
-    it('puts the stage at the card’s tint in light mode and a step above the page in dark', () => {
+    it('puts the figure on the hue opposite the outfit’s, pale in both modes (D67)', () => {
+      const away = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
       for (const mode of ['light', 'dark'] as const) {
         const t = deriveTheme(outfit, mode);
-        expect(t.tokens.stage[0]).toBe(mode === 'light' ? 0.905 : 0.255);
-        expect(t.tokens.stage[1]).toBeCloseTo(Math.min(0.012, 4 * t.tokens.surface[1]), 3);
-        expect(t.tokens.stage[2]).toBeCloseTo(t.hue, 0);
+        const [l, c, h] = t.tokens.stage;
+        expect([l, c]).toEqual(mode === 'light' ? [0.86, 0.05] : [0.8, 0.055]);
+        expect(away(h, t.hue)).toBeCloseTo(180, 0);
       }
     });
 
-    it('gives a grey outfit a grey stage', () => {
-      const grey: ThemeItem[] = [{ slot: 'top', color: colour('mid-grey') }];
-      // Far below a just-noticeable difference (about 0.02): the eye reads it as grey.
-      expect(deriveTheme(grey, 'light').tokens.stage[1]).toBeLessThanOrEqual(0.005);
+    it('gives a grey outfit a grey stage, and opposite colours a quiet one', () => {
+      const of = (top: string, bottom: string): Oklch =>
+        deriveTheme(
+          [
+            { slot: 'top', color: colour(top) },
+            { slot: 'bottom', color: colour(bottom) },
+          ],
+          'light',
+        ).tokens.stage;
+      expect(of('optic-white', 'mid-grey')[1]).toBeLessThanOrEqual(0.005);
+      expect(of('navy', 'khaki')[1]).toBeLessThan(of('navy', 'optic-white')[1]);
+    });
+
+    it('keeps the card’s own pale tint, the same in both modes (D50)', () => {
+      const light = deriveTheme(outfit, 'light');
+      expect(light.tint[0]).toBe(0.905);
+      expect(light.tint[1]).toBe(0.012);
+      expect(deriveTheme(outfit, 'dark').tint).toEqual(light.tint);
     });
 
     it('fixes the ink and the muted text for each mode, whatever the outfit', () => {
@@ -191,22 +202,6 @@ describe('deriveTheme', () => {
         expect(ratio, `${mode} L ${l.toFixed(3)}`).toBeGreaterThanOrEqual(4.5);
       }
     }
-  });
-
-  it('nudges the surface within its band when that sets more blocks apart', () => {
-    const pale: ThemeItem[] = [
-      { slot: 'top', color: colour('cream') },
-      { slot: 'bottom', color: colour('camel') },
-      { slot: 'footwear', color: colour('charcoal') },
-    ];
-    const t = deriveTheme(pale, 'light');
-    const [l, c, h] = t.tokens.surface;
-    const under = (x: number) => pale.filter((p) => contrastRatio(p.color, [x, c, h]) < 3).length;
-    expect(deriveTheme(outfit, 'light').nudged).toBe(false);
-    expect(t.nudged).toBe(true);
-    expect(l).toBeGreaterThanOrEqual(0.92);
-    expect(l).toBeLessThanOrEqual(0.97);
-    expect(under(l)).toBeLessThan(under(0.95));
   });
 
   it('meets every role’s aim, not just its floor, on the values as written', () => {

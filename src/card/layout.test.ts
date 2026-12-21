@@ -98,7 +98,8 @@ describe('layoutCard: the approved card (OC11)', () => {
     expect([card.width, card.height]).toEqual([CARD.width, CARD.height]);
     const [ground] = card.draws;
     expect(ground).toMatchObject({ kind: 'rect', x: 0, y: 0, w: 1080, h: 1512 });
-    if (ground?.kind === 'rect') close(ground.fill, [0.905, 0.012, input(FRIENDS_0).theme.hue]);
+    if (ground?.kind === 'rect')
+      close(ground.fill, deriveTheme(themeItems(input(FRIENDS_0).outfit), 'light').tint);
   });
 
   it('a near-neutral outfit gets a near-neutral tint', () => {
@@ -289,7 +290,7 @@ describe('layoutCard: contrast', () => {
   it('the text on the tint reaches 4.5:1 at every hue, and the stamp on its own fill', () => {
     for (let hue = 0; hue < 360; hue += 15) {
       const base = input(FRIENDS_0);
-      const card = layoutCard({ ...base, theme: { ...base.theme, hue } }, measure);
+      const card = layoutCard({ ...base, theme: { tint: [0.905, 0.012, hue] } }, measure);
       const [ground] = card.draws;
       if (ground?.kind !== 'rect') throw new Error('ground');
       for (const t of texts(card).filter((x) => x.x < 760 && x.text !== 'Classic.')) {

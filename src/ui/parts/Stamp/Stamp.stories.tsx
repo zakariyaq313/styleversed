@@ -7,7 +7,7 @@ const meta = {
   component: Stamp,
   decorators: [
     (Story) => (
-      <div style={{ background: 'var(--stage)' }}>
+      <div data-on-stage style={{ background: 'var(--stage)' }}>
         <States>
           <Story />
         </States>

@@ -12,7 +12,7 @@ import { hexToOklch } from '../color/css';
 import { SLOTS } from '../data/garments';
 import type { ResolvedOutfit } from '../engine/resolve';
 import type { SlotRead } from '../engine/rules';
-import { blockGuard, GUARD_MIN, solveOn, token } from './guard';
+import { blockGuard, solveOn, token } from './guard';
 import { FOCUS_TONES } from './roles';
 
 export type ColorMode = 'light' | 'dark';
@@ -49,6 +49,8 @@ export interface ThemeTokens {
   'focus-outer': Oklch;
   /** The redesign's roles (D54), beside the old ones until the cutover (D49). */
   stage: Oklch;
+  'on-stage': Oklch;
+  'on-stage-muted': Oklch;
   ink: Oklch;
   'ink-muted': Oklch;
   'stage-accent': Oklch;
@@ -67,23 +69,36 @@ export interface Outlines {
 export interface Theme {
   readonly mode: ColorMode;
   readonly hue: number;
-  /** Whether the surface left its usual lightness so more blocks stand out. */
-  readonly nudged: boolean;
+  /** A pale wash of the outfit's hue: the outfit card's ground (D50), the same in both modes. */
+  readonly tint: Oklch;
   readonly tokens: Readonly<ThemeTokens>;
   readonly outlines: Readonly<Partial<Record<SlotRead, Readonly<Outlines>>>>;
 }
 
-/** Each mode's page lightness, the band it may be nudged within, and the raise of cards. */
+/** Each mode's page, the raise of its cards, and the first app's panel. The page is a plain grey. */
 const PAGE = {
-  light: { l: 0.95, band: [0.92, 0.97], raise: 0.035, panel: 0.255, stage: 0.905 },
-  dark: { l: 0.2, band: [0.17, 0.24], raise: 0.05, panel: 0.915, stage: 0.255 },
+  light: { l: 0.95, raise: 0.035, panel: 0.255 },
+  dark: { l: 0.2, raise: 0.05, panel: 0.915 },
 } as const;
 
-/** The redesign's fixed text colours (D54): they reach their floors on every page tint, so no solving. */
+/** The figure's backdrop (D67): pale in both modes, so dark clothes stand out on it at night too. */
+const BACKDROP = {
+  light: { l: 0.86, c: 0.05 },
+  dark: { l: 0.8, c: 0.055 },
+} as const;
+/** An outfit whose hues pull together at least this much gets the backdrop's full colour. */
+const HUE_FULL = 0.015;
+
+/** The outfit card's ground (D50). */
+const TINT = { l: 0.905, cMax: 0.012, perChroma: 0.6 } as const;
+
+/** The redesign's fixed text colours (D54): they reach their floors on the page, so no solving. */
 const INK = {
   light: { ink: '#17181A', muted: '#55574F' },
   dark: { ink: '#F7F6F1', muted: '#A3A49C' },
 } as const;
+/** What's written on the backdrop: the light mode's ink, and a muted tone a little darker than its. */
+const ON_STAGE = { ink: '#17181A', muted: '#44463F' } as const;
 const fixed = (code: string): Oklch => {
   const c = hexToOklch(code);
   if (!c) throw new Error(`Not a colour code: ${code}`);
@@ -92,7 +107,6 @@ const fixed = (code: string): Oklch => {
 
 /** The design's contrast aims; the WCAG floors they sit above are in roles.ts. */
 const AIM = { text: 7.1, muted: 4.7, control: 3.1, accentText: 4.6 } as const;
-const NUDGE_STEPS = 40;
 /** The near-black offered as text on the accent (the focus ring's dark tone is 0.16). */
 const ON_ACCENT_DARK = [0.15, 0.01] as const;
 
@@ -101,20 +115,35 @@ const areaOf = (slot: SlotRead): number => AREA.get(slot) ?? 0;
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
-/** The circular mean of the outfit's hues, weighted by area × chroma; near-greys don't count. */
-export function outfitHue(items: readonly ThemeItem[]): number {
+/**
+ * The outfit's hue: the circular mean of its hues, weighted by area × chroma (near-greys don't
+ * count). `pull` is how much they agree, on the scale of a chroma: small for a grey outfit, and for
+ * one whose colours are opposites.
+ */
+function hueAndPull(items: readonly ThemeItem[]): { hue: number; pull: number } {
   let x = 0;
   let y = 0;
+  let area = 0;
   for (const { slot, color } of items) {
     const [, c, h] = color;
+    area += areaOf(slot);
     if (c < HUE_CHROMA_MIN) continue;
     const w = areaOf(slot) * c;
     x += w * Math.cos(rad(h));
     y += w * Math.sin(rad(h));
   }
   // Opposite hues of equal weight cancel out; what's left is float noise, not a hue.
-  if (Math.hypot(x, y) < 1e-9) return NEUTRAL_HUE;
-  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  const length = Math.hypot(x, y);
+  if (length < 1e-9) return { hue: NEUTRAL_HUE, pull: 0 };
+  return { hue: ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360, pull: length / area };
+}
+
+export const outfitHue = (items: readonly ThemeItem[]): number => hueAndPull(items).hue;
+
+/** The figure's backdrop: the hue opposite the outfit's, or a plain grey when it has none (D67). */
+function backdrop(hue: number, pull: number, mode: ColorMode): Oklch {
+  const { l, c } = BACKDROP[mode];
+  return token([l, c * Math.min(1, pull / HUE_FULL), (hue + 180) % 360]);
 }
 
 /** The area-weighted mean chroma. */
@@ -143,47 +172,20 @@ function mostContrast(ground: Oklch, candidates: readonly Oklch[]): Oklch {
   return contrastRatio(pick, ground) >= 4.5 ? pick : best([WHITE, BLACK]);
 }
 
-/**
- * The page lightness. It stays at the mode's usual value unless two or more blocks fall under 3:1
- * against it; then the band is scanned for the lightness that leaves the fewest under, the nearest
- * to the usual value on a tie. A scan, as in the design, because the count need not fall one way.
- */
-function pageLightness(items: readonly ThemeItem[], mode: ColorMode, c: number, h: number): number {
-  const { l, band } = PAGE[mode];
-  const under = (x: number) =>
-    items.filter((it) => contrastRatio(it.color, token([x, c, h])) < GUARD_MIN).length;
-  if (under(l) < 2) return l;
-  let best: { l: number; under: number } = { l, under: under(l) };
-  for (let i = 0; i <= NUDGE_STEPS; i++) {
-    const x = band[0] + (i * (band[1] - band[0])) / NUDGE_STEPS;
-    const n = under(x);
-    if (n < best.under || (n === best.under && Math.abs(x - l) < Math.abs(best.l - l))) {
-      best = { l: x, under: n };
-    }
-  }
-  return best.l;
-}
-
 /** The theme for these items in one mode. With no items, the neutral first-load theme. */
 export function deriveTheme(items: readonly ThemeItem[], mode: ColorMode): Theme {
   const worn: readonly ThemeItem[] = items.length > 0 ? items : [{ slot: 'top', color: NEUTRAL }];
   const light = mode === 'light';
   const away = light ? 'darker' : 'lighter';
-  const hue = outfitHue(worn);
+  const { hue, pull } = hueAndPull(worn);
   const page = PAGE[mode];
 
-  const surfaceC = Math.min(0.015, meanChroma(worn) * 0.15);
-  const surfaceL = pageLightness(worn, mode, surfaceC, hue);
-  const surface = token([surfaceL, surfaceC, hue]);
-  const raised = token([
-    light ? Math.min(0.995, surfaceL + page.raise) : surfaceL + page.raise,
-    surfaceC,
-    hue,
-  ]);
+  const surface = token([page.l, 0, hue]);
+  const raised = token([page.l + page.raise, 0, hue]);
   const grounds = [surface, raised];
-  const divider = token([surface[0] + (light ? -0.08 : 0.08), surfaceC, hue]);
+  const divider = token([surface[0] + (light ? -0.08 : 0.08), 0, hue]);
 
-  const panel = token([page.panel, Math.min(0.012, surface[1] * 1.2 + 0.004), hue]);
+  const panel = token([page.panel, 0.004, hue]);
   const onPanelAway = light ? 'lighter' : 'darker';
 
   const text = solveOn(0.02, hue, grounds, AIM.text, away);
@@ -194,12 +196,11 @@ export function deriveTheme(items: readonly ThemeItem[], mode: ColorMode): Theme
   if (grounds.some((g) => contrastRatio(accent, g) < AIM.control)) {
     accent = solveOn(source[1], source[2], grounds, AIM.control, away);
   }
-  // The redesign's stage is the outfit card's tint (D50, D54); its accent sits only on the stage.
-  const stage = token([page.stage, Math.min(0.012, 4 * surface[1]), hue]);
-  const stageAway = light ? 'darker' : 'lighter';
+  // The redesign's stage is the coloured backdrop (D67); its accent sits only on the stage.
+  const stage = backdrop(hue, pull, mode);
   let stageAccent = token(source);
   if (contrastRatio(stageAccent, stage) < AIM.control) {
-    stageAccent = solveOn(source[1], source[2], [stage], AIM.control, stageAway);
+    stageAccent = solveOn(source[1], source[2], [stage], AIM.control, 'darker');
   }
 
   const ringLight = token([...FOCUS_TONES.light, hue]);
@@ -225,7 +226,7 @@ export function deriveTheme(items: readonly ThemeItem[], mode: ColorMode): Theme
   return {
     mode,
     hue,
-    nudged: surfaceL !== page.l,
+    tint: token([TINT.l, Math.min(TINT.cMax, TINT.perChroma * meanChroma(worn)), hue]),
     tokens: {
       surface,
       'surface-raised': raised,
@@ -242,6 +243,8 @@ export function deriveTheme(items: readonly ThemeItem[], mode: ColorMode): Theme
       'focus-inner': focusInner,
       'focus-outer': focusOuter,
       stage,
+      'on-stage': fixed(ON_STAGE.ink),
+      'on-stage-muted': fixed(ON_STAGE.muted),
       ink: fixed(INK[mode].ink),
       'ink-muted': fixed(INK[mode].muted),
       'stage-accent': stageAccent,

@@ -9,7 +9,7 @@ const meta = {
   component: RoundButton,
   decorators: [
     (Story) => (
-      <div style={{ background: 'var(--stage)', minHeight: 160 }}>
+      <div data-on-stage style={{ background: 'var(--stage)', minHeight: 160 }}>
         <States>
           <Story />
         </States>

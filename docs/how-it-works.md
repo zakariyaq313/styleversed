@@ -73,14 +73,19 @@ This is built from scratch (`color/`), because it is part of what the project de
 
 There is no brand colour. Every colour on the page is worked out from what is being worn, so the outfit stays the most colourful thing on screen. `deriveTheme(items, mode)` takes the outfit's coloured blocks and returns every colour role for light or dark mode:
 1. **The outfit hue.** An average of the pieces' hues, taken around the colour circle (350° and 10° average to 0°, not 180°). Bigger, more colourful pieces count for more; near-greys have no real hue and don't count.
-2. **The page.** A very pale (or, in dark mode, very dark) tint of that hue. If two or more pieces would almost disappear into it, the page's lightness shifts a little within a narrow band to set them apart. Cards sit slightly lighter. The figure's stage is the inverse: dark on a light page, pale on a dark one.
+2. **The page.** A plain grey: pale in light mode, near-black in dark. Cards sit slightly lighter. All the outfit's colour goes behind the figure instead (see the backdrop below).
 3. **Text, borders, the accent.** Each is *solved*, not picked: a binary search on lightness finds the value nearest the page that still reaches its contrast target (7.1:1 for body text, 4.7:1 for muted text, 3.1:1 for borders and the accent). The accent is the outfit's most colourful piece, moved in lightness only if it is too close to the page.
 4. **Outlines.** A piece that still blends into its background (a charcoal jacket on the dark stage) gets a thin outline in its own hue, solved to 3:1.
 5. **Caching.** `themeFor` derives both modes once per outfit, so switching mode costs nothing.
 
 Before any piece is chosen, the theme comes from a neutral grey; that result is exactly what `tokens.css` ships, and a test keeps the two in step.
 
-**The redesign's colours (D54).** The new screens use fewer solved colours. The page, the card, the stage and the accent still come from the outfit. The stage is now the outfit card's tint in light mode and a step lighter than the page in dark mode, and the figure is drawn on it in each mode. Text is two fixed colours per mode (near-black and grey, or off-white and grey), because those already clear their contrast floors on every page tint; the invariant suite checks that for every outfit. The accent is solved against the stage, since that is the only place it appears. These roles sit beside the old ones until the cutover.
+**The redesign's colours (D54, D67).** The new screens use fewer solved colours:
+- **The backdrop.** The figure stands on the hue *opposite* the outfit's, like a photographer's paper roll: a navy outfit on sand, a burgundy one on pale teal. It is pale in both modes, so a charcoal suit is as clear at night as by day. A grey outfit has no opposite, so its backdrop is grey; one whose colours pull different ways gets a faint colour.
+- **What sits on it** (arrows, dots, labels) uses the light mode's ink in both modes. One attribute, `data-on-stage`, swaps those tokens for everything inside the panel. The accent is solved against the backdrop, since that is the only place it appears.
+- **Text on the page** is two fixed colours per mode, because those already clear their contrast floors on the plain page.
+
+These roles sit beside the old ones until the cutover.
 
 **The contrast invariant** is the guarantee behind it: whatever the outfit, in both modes, text reaches 4.5:1 and controls and garment blocks 3:1 on whatever they sit on. It is tested over every library colour alone, every pair of library colours, the golden outfits, random whole outfits, and random colours of the visitor's own (since "Can't find your colour?" accepts any colour). Testing it that way found one real gap: see the session 10 log.
 
@@ -688,6 +693,13 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *The shadow:* the photos' own was cut out by brightness, with its noise. The app now draws one from the shoes' outline, so no photo had to be made again.
 - *The rectangle:* each picture used to include the panel's colour, so it stayed in the old colour until it was redrawn. Pictures are now transparent.
 - *The compare handle:* line, handle and labels are one piece that stays inside the panel. It starts about a quarter of the way in, so you can see what it does.
+
+**Session 27 (20 Dec): the coloured backdrop (D67).**
+- *From the owner's first run through the app:* dark mode was murky. Dark clothes stood on a dark panel, and the page's outfit tint was too faint to be worth it.
+- *Owner's call,* from three versions compared side by side: the figure's panel takes a real colour opposite the outfit's, in both modes, and the page becomes a plain grey.
+- *Why the opposite hue:* the outfit's own hue would hide it; its opposite sets it apart. It also keeps the page about the outfit, since the colour still comes from it.
+- *What went:* the page used to shift its lightness to keep pale blocks visible on a tinted ground. With a plain page that step had no work left, so it was deleted.
+- *The outfit card* keeps its approved pale tint (D50).
 
 **Still to come,** in order:
 1. Nothing fits, and How outfits are judged.
