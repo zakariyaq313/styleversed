@@ -8,7 +8,7 @@ import { figureAsk } from './OutfitView/figure.ts';
 import type { ColorMode } from './useColorMode.ts';
 
 const keyOf = (outfit: ResolvedOutfit | null): string | null =>
-  outfit && figureKey(figureAsk(outfit, {}));
+  outfit && figureKey(figureAsk(outfit));
 
 /**
  * The outfit whose picture is ready: the one before, until the next one has been drawn. The first
@@ -25,7 +25,7 @@ function useDrawn(outfit: ResolvedOutfit | null): ResolvedOutfit | null {
       if (live) setDrawn(outfit);
     };
     // The same picture the stage is waiting for. If it can't be drawn, the stand-in is up already.
-    figureClient().draw(figureAsk(outfit, {})).then(show, show);
+    figureClient().draw(figureAsk(outfit)).then(show, show);
     return () => {
       live = false;
     };

@@ -19,6 +19,19 @@ describe('gaussianBlur', () => {
     expect(out[13 * W + 20]).toBeCloseTo(out[17 * W + 20] ?? NaN, 6);
     expect(out[15 * W + 20]).toBeGreaterThan(out[15 * W + 21] ?? Infinity);
   });
+
+  it('mirrors what is at the edges, past rows with nothing in them', () => {
+    const plane = new Float32Array(W * H);
+    plane[0] = 1;
+    plane[(H - 1) * W + W - 1] = 1;
+    const out = gaussianBlur(plane, W, 2, 1);
+    // Nothing is lost off the sides, and the two corners are each other's mirror image.
+    expect(out.reduce((a, v) => a + v, 0)).toBeCloseTo(2, 5);
+    out.forEach((v, i) => {
+      expect(v).toBeCloseTo(out[out.length - 1 - i] ?? NaN, 6);
+    });
+    expect(out[15 * W + 20]).toBe(0);
+  });
 });
 
 describe('shiftDown', () => {

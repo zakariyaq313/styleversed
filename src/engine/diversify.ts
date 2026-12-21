@@ -11,7 +11,7 @@ export const FIRST_SCREEN = 6;
 /**
  * How far down the list to look for alternatives that differ. Past it the first screen fills
  * by rank: a list whose first 2,000 outfits are near-duplicates has nothing more varied
- * worth the scan, and See all still reaches every rank.
+ * worth the scan.
  */
 export const DIVERSITY_SCAN = 2000;
 

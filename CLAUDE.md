@@ -2,8 +2,6 @@
 
 An outfit colour-matching studio for Western menswear. **It suggests an outfit** (D45–D47): you say where you're going and, optionally, how you'd like it (jacket, weather, look, colour, colours to avoid), and it ranks every outfit that fits using researched menswear conventions (not colour-wheel maths): the best one, varied alternatives, and any piece changeable, each explained in plain English. Two tools sit beside it: **Complete my outfit** (some pieces you have; it fills in the rest) and **Check my outfit** (everything you have on; a verdict, the rule behind each point, and the smallest fix). Any outfit can be shared as a link or downloaded as a collectible **outfit card**. A later feature works out every outfit your own wardrobe makes.
 
-> **Two apps until the cutover (D49).** This file describes the redesign: what v1 ships. It is built screen by screen at `next.html` (`NextApp`). It is online at `/styleversed/next.html`, with what isn't built yet left out (D64), while the site's own address still runs the first app (`App`: three steps, results with See all, own colours) until one PR swaps them and deletes it. What only the first app does is marked **(first app)**. It gets fixes only, no features. How it works: `docs/how-it-works.md` §6.
-
 It is a flagship portfolio project. It must (1) make sense to a non-technical visitor within 15 seconds, and (2) show staff engineers serious frontend architecture, colour science, CSS craft, design systems and accessibility. The owner builds it with an AI coding agent (you) at about 2 hours a day.
 
 > **v1 is a complete, usable product, not a beta.** A wider scope means a longer roadmap, not a thinner v1. If a task grows into a research or art problem, stop, write it down under *Stretch*, and ship the simpler version.
@@ -19,11 +17,11 @@ The full log, with reasons, is in `docs/decisions.md`.
 - **The catalogue is data:** `src/data/colors.ts` (50 colours) and `src/data/garments.ts` (29 garments). Components never hard-code colours or garments.
 - **Pickable is a retail fact; suggested is an authority claim** (D17). The picker offers every colour mainstream shops sell for a garment; the engine never proposes a `pickOnlyColors` entry (a black suit, a navy formal shirt), and when the user enters one it is scored, not blocked. A piece the user owns may be any library colour (D31); one outside the garment's lists is scored like a pick-only colour. Garments show a plain name first and the precise term second (D28, D34).
 - **The figure is recoloured garment photos** (2026-12-15, reversing "no garment artwork in v1"). Grey product photos, recoloured in linear light so a piece shows its exact colour (§8.3). Everything renders through one `OutfitView`, so a change to how it's drawn is made in one place.
-- **The theme comes from the outfit**, not a palette picker. Surface, text, borders and accents are generated from the current outfit's colours, and the outfit stays the hero.
+- **The theme comes from the outfit**, not a palette picker. The figure's backdrop is worked out from the current outfit's colours, the page around it is a plain grey (D67), and the outfit stays the hero.
 - **The outfit card is in v1:** a designed, collectible image drawn on a canvas by our own code.
 - **Static app.** No backend, no login, no paid APIs. Persistence lives in LocalStorage.
 - **Photo upload and eyedropper are stretch**, not v1.
-- **The design is approved** (desktop, 2026-12-19). The spec is the Claude Design canvas "StyleVersed redesign"; §8.4 names the board for each screen. Phones are designed after the desktop build. The first design (2026-12-09, exported to the git-ignored `design-reference/`) specifies only the first app. The repo's design documentation is Storybook (§8.6). No OKLCH values, scores or ranks in the app.
+- **The design is approved** (desktop, 2026-12-19). The spec is the Claude Design canvas "StyleVersed redesign"; §8.4 names the board for each screen. Phones are designed after the desktop build. The first design (2026-12-09, exported to the git-ignored `design-reference/`) and the app built from it are history (D80). The repo's design documentation is Storybook (§8.6). No OKLCH values, scores or ranks in the app.
 - **UI is design-first.** No UI work (layout, components, tokens, typography, visual styling) starts until the owner has approved its design. Since 2026-12-14 the agent creates the designs as Claude Design artifacts from Claude Code and the owner reviews them on the canvas. The agent implements approved designs; it doesn't invent UI. Logic, data, tests and infrastructure need no design.
 - **The agent commits; the owner merges.** Each session gets a short-lived branch off `main` (e.g. `session-6-scoring`). The agent commits with the `Co-Authored-By: Claude` trailer, pushes, and opens a pull request whose description says what changed and why. Each session also updates `docs/how-it-works.md`: the guide to the app's structure, and a session log entry (what was built, the owner's calls, what is worth understanding). CI runs on the PR; the owner merges. If the previous PR isn't merged yet, the new branch stacks on it and the PR says so. The agent never merges or pushes to `main`. A GitHub ruleset enforces it on the public repo: pull requests only, CI must pass, no force-push.
 
@@ -51,15 +49,15 @@ Saved outfits and single-key shortcuts (v2, D71) · See all and the contrast fil
 ## 4. Stack
 - **Vite + React 19 + TypeScript** (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
 - **Styling:** CSS Modules plus one global `tokens.css`. Native CSS only: `oklch()`, `color-mix()`, `@property`, container queries, `light-dark()`. No CSS-in-JS, no Tailwind.
-- **State:** `useReducer` store with typed actions and context. Add a state library only if this demonstrably hurts.
+- **State:** one pure reducer with typed actions (`flowReducer`) behind one hook (`useFlow`), which keeps it in the address. Add a state library only if this demonstrably hurts.
 - **Ranking runs in a Web Worker** (native; no library), so input never janks.
 - **Card:** Canvas 2D plus the Web Share API (native). Screenshot libraries such as html2canvas can't parse `oklch()`.
-- **Validation:** Zod (URL decode, LocalStorage decode).
+- **Validation:** our own readers for the address (§10): anything off is ignored, never thrown.
 - **Colour:** our own implementation (conversion, gamut mapping, contrast) is the product. `colorjs.io` is a **devDependency used only in tests** as the reference oracle; lint blocks it elsewhere.
 - **Tests:** Vitest, fast-check (property tests), Playwright, @axe-core/playwright.
 - **Lint:** ESLint 10 (typescript-eslint strict + stylistic type-checked, jsx-a11y strict, react-hooks) and Prettier. `no-restricted-imports` enforces the React-free cores (§5).
 - **Toolchain:** Node 26 LTS (`.nvmrc`), pnpm 12. **TypeScript stays below 6.1** until typescript-eslint supports TS 7. jsx-a11y 6.10.2 declares ESLint ≤ 9 but was verified on 10; its peer warning is allowed in `pnpm-workspace.yaml`.
-- **Fonts:** Bricolage Grotesque at 800 (display, opsz 12–96) and DM Sans (everything else, with optical sizes), self-hosted from Fontsource with `font-display: swap`; see `src/styles/fonts.css`. The card renderer loads the same fonts through `FontFace` before drawing. Fraunces and IBM Plex Mono **(first app)** go at the cutover.
+- **Fonts:** Bricolage Grotesque at 800 (display, opsz 12–96) and DM Sans (everything else, with optical sizes), self-hosted from Fontsource with `font-display: swap`; see `src/styles/fonts.css`. The card renderer loads the same fonts through `FontFace` before drawing.
 - **Deploy:** GitHub Pages at `/styleversed/` (Vite `base`). `.github/workflows/ci.yml` runs typecheck, lint, format check, unit tests, and e2e plus axe on every push to `main` and every PR. Every push to `main` deploys. The repo is public again (2026-12-14): a public showcase, as first planned.
 - **Design system:** Storybook **11.0.3, pinned** (React + Vite builder, docs and accessibility add-ons; checked against Vite 8, React 19 and TypeScript 6). MDX pages for the foundations. Built into `dist/storybook`, so it deploys with the app. Axe on every story runs through Playwright (`tests/e2e/storybook.spec.ts`), not a separate runner.
 - **CSS Module types:** `scripts/css-module-types.ts` writes an exact `.module.d.css.ts` per module; `pnpm typecheck` fails if one is stale; `pnpm css-types` refreshes them.
@@ -69,70 +67,56 @@ Saved outfits and single-key shortcuts (v2, D71) · See all and the contrast fil
 ```
 src/
   data/          colors.ts, garments.ts (catalogue), occasions.ts, eventGuide.ts (what each event means, from the events report)
-  color/         convert.ts, gamut.ts, contrast.ts, mix.ts            ← pure, unit + property tested
-  engine/        resolve.ts, metrics.ts, rules.ts, gates.ts, score.ts (terms, canon, weights), enumerate.ts,
-                 rank.ts, conflicts.ts, strategies.ts, explain.ts, diversify.ts, page.ts, swaps.ts, empty.ts, stuck.ts, odds.ts,
-                 check.ts, sources.ts, whole.ts, service.ts (the worker's engine), worker.ts, client.ts,
-                 bench.cases.ts
-  theme/         deriveTheme.ts, applyTheme.ts
+  color/         convert.ts, gamut.ts, contrast.ts, css.ts            ← pure, unit + property tested
+  engine/        resolve.ts, metrics.ts, rules.ts, gates.ts, score.ts (terms, canon, weights), events.ts, looks.ts, weather.ts,
+                 prefs.ts, enumerate.ts, whole.ts, rank.ts, diversify.ts, swaps.ts, strategies.ts, explain.ts, check.ts,
+                 odds.ts, stuck.ts, sources.ts, service.ts (the worker's engine), worker.ts, client.ts, bench.cases.ts
+  theme/         deriveTheme.ts, backdrop.ts, roles.ts, applyTheme.ts
   card/          layout.ts (pure: outfit → draw list), draw.ts (paints it on a canvas)
   figure/        assets.ts (the baked photos' manifest and decoding), plan.ts (which photo each piece uses; tucking),
                  compose.ts (the compositor), blur.ts; golden/ (reference renders)              ← pure, golden-tested
                  service.ts (loads each garment once, composes), worker.ts (fetch and decode), client.ts (page side, LRU of 32)
-  state/         answers.ts, results.ts (what the results screen says), flow.ts (the redesign's screens and answers, and their address), landing.ts (the landing's outfit, pinned to the
-                 engine by its test), suggestion.ts (what the redesign's result says, and changing a piece), pieces.ts (the visitor's own pieces, in both tools), verdict.ts (what Check says), url.ts, store.ts, persistence.ts
+  state/         flow.ts (the screens and answers, and their address), how.ts, pieces.ts (the visitor's own pieces, in both tools),
+                 suggestion.ts (what the result says, and changing a piece), verdict.ts (what Check says), stuck.ts, judged.ts,
+                 landing.ts (the landing's outfit, pinned to the engine by its test), share.ts, url.ts (how a link writes clothes)
   bench/         main.ts: the phone benchmark behind bench.html (built only with BENCH=1)
-  next.tsx       the redesign's entry (next.html, NextApp.tsx), built screen by screen beside App until the cutover (D49).
-                 It deploys beside App, at /styleversed/next.html, without the buttons of unbuilt screens (D64)
+  main.tsx       the entry; App.tsx puts the screens together
   ui/            components (one folder each: Component.tsx, Component.module.css, Component.stories.tsx)
-  ui/parts/      the redesign's shared pieces (D54, canvas FD3–FD4), beside the old components until the cutover
-  docs/          Storybook MDX: foundations (tokens, type, colour library, focus, accessibility)
-  styles/        tokens.css (first-load theme, type scale), base.css, motion.css (what moves, D68), fonts.css, index.css
+  ui/parts/      the shared controls and pieces (D54, canvas FD3–FD4)
+  docs/          Storybook MDX: foundations (colour roles, type, shape, colour library, focus, accessibility)
+  styles/        tokens.css (first-load theme, type, shape), base.css, motion.css (what moves, D68), fonts.css, index.css
 public/figure/   the baked garment photos: <id>.tone.png and <id>.mask.png (generated by the local bake script)
 docs/            how-it-works.md (the owner's guide and session log), styling-rules.md, decisions.md (append-only), design-prompts.md (history),
                  reports/ and research_notes/ (the catalogue research)
-tests/e2e/       Playwright specs: smoke, storybook (axe on every story), review (REVIEW=1 screenshots)
+tests/e2e/       Playwright specs, one per screen, plus motion, storybook (axe on every story), review (REVIEW=1 screenshots)
 scripts/         css-module-types.ts
 .storybook/      Storybook config
-design-reference/  local only, git-ignored: the first design's export (first app)
+design-reference/  local only, git-ignored: the first design's export (history)
 ```
 `color/`, `engine/`, `theme/`, `figure/` and `card/layout.ts` must not import React.
 
 ## 6. Domain model
 ```ts
 // colour: see src/data/colors.ts for FabricColor, ColorRole, Temperature, aliases
-export type ColorRef =
-  | { kind: 'library'; id: ColorId }
-  | { kind: 'custom'; oklch: OklchTuple; pairedAs: ColorId };  // "Can't find your colour?" (D32): shown exactly as picked; the rules judge pairedAs
 
 // garments (src/data/garments.ts): name is the plain name (≤ 21 characters, "Formal shirt"), term the precise one
 // ("Dress shirt"), plural for sentences, tell? one line on telling it from look-alikes (D28, D34)
 
-// surfaces: solid in v1; patterns later without touching consumers
-export type SurfaceSpec =
-  | { kind: 'solid'; color: ColorRef }
-  | { kind: 'pattern'; patternId: string; colors: ColorRef[] };   // stretch
-
-export interface SlotSelection { garmentId: string | null; surface: SurfaceSpec | null } // layer may be null ("none")
-export interface Pin { garment: boolean; color: boolean }        // what the user fixed in a slot
-
 export type Occasion = 'lounge' | 'casual' | 'smart-casual' | 'business-casual' | 'business-formal' | 'any';
 export interface StyleOptions { shoeSchool: 'continental' | 'english'; temperatureMatched: boolean }
 
-export interface OutfitInput {          // what the user asked for
-  schema: 1;
-  catalog: string;                      // 'menswear-western'
-  path: 'find' | 'check' | 'whole';
-  event: EventId;                       // 12 everyday events + 'none'; each maps to an Occasion (src/data/occasions.ts)
-  slots: Record<SlotId, SlotSelection>; // what the user chose
-  pins: Record<SlotId, Pin>;            // derived from slots: a chosen garment or colour is pinned; no UI toggle
-  occasion: Occasion;                   // derived from event
-  styleOptions: StyleOptions;
+export interface Flow {                  // what the visitor has said so far (src/state/flow.ts), and what a link holds
+  screen: Screen; tool: 'suggest' | 'complete' | 'check';
+  pieces: Mine;                         // their own pieces, in Complete and Check
+  event: string | null;                 // one of 12 events, or 'none'; each maps to an Occasion (src/data/occasions.ts)
+  time: TimeOfDay; how: How;            // a wedding's day or evening; the answers on How
+  outfit: OutfitIds | null;             // the outfit on the stage, or null for the best one
+  style: StyleOptions;
 }
 
 export interface RuleResult { ruleId: string; pass: boolean; score: number; note?: string; tags?: string[] }
-export interface Prefs { jacket: 'either' | 'jacket' | 'none'; avoid: readonly ShopperFamily[] } // src/engine/prefs.ts (D51)
-export interface EvalContext { occasion: Occasion; options?: StyleOptions; prefs?: Prefs }   // see src/engine/rules.ts
+export interface Prefs { jacket: 'either' | 'jacket' | 'none'; avoid: readonly ShopperFamily[]; look: Look; colour: ColourApproach; weather: Weather }   // src/engine/prefs.ts
+export interface EvalContext { occasion: Occasion; event?: string; time?: WeddingTime; options?: StyleOptions; prefs?: Prefs }   // see src/engine/rules.ts
 export interface Rule {
   id: string;                           // 'light-shoe-dark-tailoring', 'R8-lighter-shoe'
   school: 'consensus' | 'one-school' | 'heuristic';
@@ -153,7 +137,7 @@ export interface RankedOutfit {
 - A suit is one garment with `covers: ['layer','bottom']`. `ResolvedOutfit` gives both slots the suit's colour, and the bottom slot is then not free.
 - Extension points:
   - `GarmentDef.covers` (one-piece garments)
-  - `SurfaceSpec.pattern` (patterns)
+  - A surface beside each piece's colour (patterns); v1 has only solid colours
   - `catalog` (womenswear, South Asian), where each catalogue brings its own rule pack
 
 ## 7. Pairing engine
@@ -169,10 +153,10 @@ Pure functions, deterministic, no React. The rules, weights, canon, occasions, r
 3. **Score:** add the weighted score terms (canon bonus first). Every term records its rule id so the explanation can cite it. **Events lean the score** (`eventLeans.ts`, `events.ts`; D41, D58): each garment leads, leans in, is neutral, leans out or is never right at the chosen event. Never-right garments aren't suggested. A canon pair, and N4 and N5, count only where the event leans towards their garments. A mild lean only ranks: it is never evidence and never a Check issue. **Colours lean too** (`eventColours.ts`, D59), by kind of piece, with how welcome an accent is; a wedding's `time` (day or evening) picks its palette, and its window is 3–5 (`windowAt`). A white, cream or ecru jacket is never suggested at a wedding, and Check says so. Without an event none of this applies. **The look and the colour approach lean it too** (`data/looks.ts`, `engine/looks.ts`, D60): a look by its garments and palette, Neutrals, Earthy and Pop by colour. They only rank, and the event wins: where it expects a tailored jacket, it settles the jacket and trousers. **So does the weather** (`data/weather.ts`, `engine/weather.ts`, D61): by garment, and by season for colours (hot is summer, cold is winter). What it leans away from carries a one-line reason.
 4. **Rank:** sort by score, then the fixed tie-break (non-tonal first, darker shoe, common before rare, library order). Never a hash.
 5. **Diversify the first screen** (`diversify.ts`): the top pick, then up to 5 alternatives (shown as six cards with the top pick on stage) taken in rank order. Each must differ from every outfit already shown in what you see (D40): the jacket's colour, else the trousers' colour; without a jacket, the top's or the trousers' colour; a jacket against none always differs. A change of cut doesn't count (D38). No jacket colour more than twice, nor a trouser colour without a jacket. The mix follows the event (D41, D58): its own share of tailored jackets among the six (none needed for a look that wears none, where the event only welcomes them, D60, nor on a hot day, D61), and, where it welcomes both, at least two outfits with a jacket and two without. The kind the scan has too few of is searched for up to 10,000 ranks deep (skipped when the user's jacket is fixed). A list that can't give that much relaxes the mix, then the repeats, then falls back to two slots' colour or another strategy (D38) within the first 2,000 ranks, then fills by rank.
-6. **See all** **(first app)** (`page.ts`): pages of 20 through the full ranked list in pure rank order, marking the outfit on stage; filterable by contrast band through the list's `band(rank)` table, with a cursor to the next match.
+6. **Every rank stays reachable:** the engine keeps the whole ranked list, and any outfit in it can be reached by changing pieces. See all, the first app's paged list with a contrast filter, went with it (D48, D80).
 7. **Swaps** (`swaps.ts`): for the outfit on stage, each suggested slot's options with the other slots held, re-ranked. The swapped slot keeps the user's own choice (a chosen garment, colours free). A suit is one row whose options are the other suits. The list leads with the best option in each colour, in rank order, then the rest (D38); it shows five, then all.
-8. **Explain** (`strategies.ts`, `explain.ts`): the strategy (specific names first, then the contrast band; soft tonal outfits named by family), a one-sentence reason in two parts, the effect and the detail, naming pieces by library colour and plain garment name and the jacket when there is one (the screen puts the event's phrase between the parts: "Easy contrast for dinner out: …"; D39), the best positive term's note as evidence, and the tags (contrast band, formality level, classic).
-9. **Conflicts before results:** `conflicts(input)` returns the pieces two or more levels apart from each other, or whose range doesn't reach the event's window (target ± 1), one sentence each, for Nothing fits (and the first app's step 3). One level of give is allowed (decision 2026-12-09). **Empty result** (`empty.ts`, gates beyond formality): report which gate removed the most candidates (sampled evenly past 100,000 combinations), the choice whose release would restore the most outfits (per slot its colour if that is enough, else the piece), and the one preference whose release would (`pref`, D51). Whole outfits have only the preference (`whyEmptyWhole`). **Nothing fits** uses `whyStuck` (`stuck.ts`, D75) instead: the fewest pieces at fault, each ruled out by the event or by a rule it breaks with another piece whatever else is worn, and up to three events that take them all.
+8. **Explain** (`strategies.ts`, `explain.ts`): the strategy (specific names first, then the contrast band; soft tonal outfits named by family), a one-sentence reason in two parts, the effect and the detail, naming pieces by library colour and plain garment name and the jacket when there is one (the screen puts the event's phrase between the parts: "Easy contrast for dinner out: …"; D39), every reason in the outfit's favour, strongest first ("Why this works"), and the tags (formality level, classic).
+9. **Nothing fits** (`whyStuck`, `stuck.ts`, D75): when nothing goes with the visitor's own pieces, the fewest of them at fault, each ruled out by the event (its range misses the event's window, target ± 1; one level of give between pieces is allowed, decision 2026-12-09) or by a rule it breaks with another piece whatever else is worn (tried over a spread of 200 outfits), and up to three events that take them all.
 10. **Check** says the biggest problem first and only that (D76): `atOdds` (`odds.ts`) finds the pieces the event rules out or never sees, or else the ones that clash, in the terms of `whyStuck`, with one change from the ranking that settles them. Only without either do the details below speak. **Details** (`check.ts`): no enumeration. Evaluate the user's outfit; the verdict lists failing gates, then penalties of 1 or more (`LARGE_PENALTY`), with their school and sources (`sources.ts`, checked against this file's sections). **Fixes:** for each piece outside the event's window or never right there (D58), the nearest garment in that slot that fits the event (same colour if it allows it, else its first usual colour, then closest formality midpoint); brown (tobacco, chocolate, espresso, saddle, first available) for black shoes whenever R10 fires; a white jacket at a wedding in its first usual colour that works; plus "both changes" when there are two or more. A suit gets no fix. Each fix is re-checked before it is offered: it must clear what it fixes and add nothing new. `objections(outfit)` is what Check has against an outfit, and empty for any the app could have suggested. The worker's `wear` message answers it with the outfit's explanation, for the result's own changes (D63). A verdict's `points` are the issues about one piece, each in a sentence about that piece alone, with its fix or none (D65).
 11. **One main path and two tools (D45–D47):** Suggest an outfit is today's whole outfit, Complete my outfit is today's find, and Check my outfit is today's check. **Find needs at least one chosen piece.** With nothing chosen the space is tens of millions of outfits. **Whole outfit** (`whole.ts`): one seed per canon pair that can hold at the event, as two pins: its most usual pieces for the event (formality fit and lean, then the most common colour, then catalogue order). An event adds one seed per top that leads there, with the garments that lead the other slots, in any colour (D58); a look seeds the tops it wears instead, and two kinds of trousers where no classic pair counts (D60). Rank each seed, merge lazily by score and tie-break (each outfit once; size by inclusion–exclusion), then diversify. Anything else is reachable by swaps. If the preferences rule out every canon pair, the most usual top that leaves any outfit seeds the list alone, so it is empty only when nothing fits (D51).
 12. **Budget:** with one chosen piece (the worst case: 400–630k *valid* outfits at casual, smart casual or Any), ranking takes under 300 ms on a mid-range phone, in the worker.
@@ -191,31 +175,21 @@ Pure functions, deterministic, no React. The rules, weights, canon, occasions, r
 - **Browser support:** `oklch()` is safe (Chrome/Edge 111+, Firefox 113+, Safari 15.4+). Relative colour syntax has been Baseline *Newly* available since Sept 2024, not yet *Widely* (expected March 2027). **JS computes every token**; relative colour syntax is used only inside `@supports (color: oklch(from white l c h))` for hover and pressed tweaks.
 
 ### 8.2 Theme from the outfit (`src/theme/deriveTheme.ts`)
-Goals: the outfit is the most chromatic thing on screen; text ≥ 4.5:1; outfit blocks and controls ≥ 3:1 (SC 1.4.11).
+Goals: the outfit is the most chromatic thing on screen, every piece stands clear of its backdrop, and text reaches 4.5:1. The roles are in `roles.ts`:
 1. **Outfit hue:** the circular mean of the hues, weighted by `areaWeight × chroma`, ignoring C < 0.02.
-2. **Surface:**
-   - A plain grey (D67): light mode L 0.95, dark mode L 0.20. The outfit colours only the figure's backdrop.
-   - **Raised surface:** L + 0.035 (light) or + 0.05 (dark). **Figure panel:** inverted against the page (L 0.915 on dark, 0.255 on light; C 0.004) **(first app)**.
-   - Every token is gamut-mapped and rounded as written (L and C to 3 places, H to 1) before anything is measured against it.
-   - **Before any piece is chosen:** derive from a neutral grey, `[0.62, 0, 0]`.
-3. **Block outline guard:** any block still below 3:1 gets a 1.5 px outline in its own hue (C 0.02–0.06), with L solved to reach 3.1:1. Solved separately for the figure panel and for the page (the harder of surface and raised).
-4. **Text:** same hue, C ≈ 0.02, L solved by binary search for ≥ 4.5:1 (aim for 7:1 on body copy). `textMuted` must also reach ≥ 4.5:1.
-5. **Accent:** the most chromatic garment colour, gamut-mapped, with L solved for ≥ 3:1 (controls). `accentText` is solved for ≥ 4.5:1. `onAccent` is whichever of surface, text, near-white and near-black contrasts most with the accent; if none reaches 4.5:1 (a mid-grey accent), pure white or black, one of which always does.
-   **Focus ring:** two 2 px rings, near-white `[0.99, 0.005, hue]` and near-black `[0.16, 0.01, hue]`, the tone nearer the surface inside.
-6. **Cache:** both modes, per outfit key.
-7. **Apply:**
+2. **Page:** `surface` is a plain grey (D67), L 0.95 light and 0.20 dark; `surface-raised` is L + 0.035 (light) or + 0.05 (dark). The outfit colours only the figure's backdrop.
+3. **`stage`:** a coloured backdrop (D67) that every piece in view is measured against (D70, `backdrop.ts`). It starts at the hue opposite the outfit's area-weighted mean colour (L 0.86, C 0.055 light; L 0.80, C 0.06 dark). If any piece is within 0.14 of it in OKLab, the nearest backdrop (L 0.70–0.92, C up to 0.08, up to 120° round) that clears them all takes its place, or the one that comes furthest. A top under a jacket doesn't count, and shoes count as much as a jacket. Before there is an outfit it's a plain grey.
+4. **`on-stage` and `on-stage-muted`:** fixed, #17181A and #44463F in both modes. An element with `data-on-stage` maps `--ink`, `--ink-muted`, `--surface-raised`, `--chip` and the focus ring to their light-mode look for everything inside it.
+5. **`ink` and `ink-muted`:** fixed, #17181A and #55574F light, #F7F6F1 and #A3A49C dark. Not solved: they clear 4.5:1 on the page and its cards.
+6. **Focus ring:** two 2 px rings, near-white `[0.99, 0.005, hue]` and near-black `[0.16, 0.01, hue]`, the tone nearer the surface inside.
+7. **Rounding and cache:** every token is gamut-mapped and rounded as written (L and C to 3 places, H to 1) before anything is measured against it. Both modes are cached per outfit key.
+8. **Apply:**
    - Write custom properties on `documentElement` in `useLayoutEffect`, outside React state, so nothing structural re-renders.
    - The stage's colour waits for the next figure to be drawn, then fades with it (D72, `useOutfitTheme`); light to dark fades through `move('mode')` (D68).
 
-The token *roles* are fixed by the approved design; the derivation above produces their values.
+`tokens.css` also holds the fixed colours (line, chip, note, stamp, veil), the type scale (`--type-d1` … `--type-fine`, Bricolage at 800 for display), corners, lifts and space. Storybook documents them all (§8.6).
 
-**The redesign's roles (D54),** beside the ones above until the cutover (D49), and covered by the same invariant (`roles.ts`):
-- `stage`: a coloured backdrop (D67) that every piece in view is measured against (D70, `backdrop.ts`). It starts at the hue opposite the outfit's area-weighted mean colour (L 0.86, C 0.055 light; L 0.80, C 0.06 dark). If any piece is within 0.14 of it in OKLab, the nearest backdrop (L 0.70–0.92, C up to 0.08, up to 120° round) that clears them all takes its place, or the one that comes furthest. A top under a jacket doesn't count, and shoes count as much as a jacket. Before there is an outfit it's a plain grey. It replaces the inverted `panel` at the cutover.
-- `on-stage` and `on-stage-muted`: fixed, #17181A and #44463F in both modes. An element with `data-on-stage` maps `--ink`, `--ink-muted`, `--surface-raised`, `--chip` and the focus ring to their light-mode look for everything inside it.
-- `ink` and `ink-muted`: fixed, #17181A and #55574F light, #F7F6F1 and #A3A49C dark. Not solved: they clear 4.5:1 on the page and its cards.
-- `tokens.css` also holds the redesign's fixed colours (line, chip, note, stamp, veil), its type scale (`--type-d1` … `--type-fine`, Bricolage at 800 for display), corners, lifts and space. Storybook: Foundations/Redesign (D54).
-
-**Invariant test** (`deriveTheme.invariant.test.ts`): in both modes, every role meets its floor on its grounds, every block reaches 3:1 on the panel and the page or has an outline that does, and the focus ring shows on the page and on every block. Exhaustive over single library colours and every top-and-bottom pair; property-tested over whole library outfits (suits included) and over colours of the visitor's own.
+**Invariant test** (`deriveTheme.invariant.test.ts`): in both modes, every role meets its floor on its grounds, and the focus ring shows on the page, on the stage and on every garment colour. Exhaustive over single library colours and every top-and-bottom pair; property-tested over whole library outfits (suits included).
 
 ### 8.3 The outfit figure (`OutfitView`)
 Every outfit on screen is the **photo figure** (session 13b's engine, decisions 2026-12-15, D35–D37; on screen since 13c). It is composed in its own Web Worker (`figure/worker.ts`; the engine's worker stays free for ranking) and painted on a canvas in `OutfitView`, at the photos' 332:880 shape. Until the picture arrives a silver skeleton stands in its place, at its size, with light passing over it, from 0.3 s on (D79). Photos that don't load are asked for three more times; after that the skeleton stays, without the light.
@@ -225,7 +199,7 @@ Every outfit on screen is the **photo figure** (session 13b's engine, decisions 
 - **Rules** (`plan.ts`): tucking (D35), shorter tops under hip-length jackets (D36), the top below a short jacket (D37).
 - **Tests:** the app's compositor against reference renders of eight outfits, with the photos' plain light and without the floor (`golden.test.ts`); exact colour on the lit cloth and no clipping, over library colours; a soft floor shadow; the rules; every garment has its assets.
 - **No outline on dark pieces** in the photo figure (a named exception to 1.4.11; 2026-12-15): pieces are named in text, so the figure isn't needed to tell them apart.
-- A suit draws its jacket and trousers in the same colour. The figure carries no captions; every piece is named in the editor beside its chip, and the figure has an accessible name listing the pieces, so **colour is never the only cue**. The component reads a `ResolvedOutfit`, plus the visitor's own colours by slot, shown exactly (D32; decision 2026-12-13).
+- A suit draws its jacket and trousers in the same colour. The figure carries no captions; every piece is named in the editor beside its chip, and the figure has an accessible name listing the pieces, so **colour is never the only cue**. The component reads a `ResolvedOutfit`.
 
 ### 8.4 Screens and interactions
 The canvas is the layout spec (desktop, 1440 × 900); the boards are in brackets. The shared controls and pieces are in `ui/parts/` (FD3, FD4). No visitor ever reads "he": the app speaks as "we" (D55).
@@ -246,7 +220,6 @@ The canvas is the layout spec (desktop, 1440 × 900); the boards are in brackets
 - **Theme:** neutral until there is an outfit on screen, then from that outfit.
 - **Phones (< 768 px):** designed after the desktop build: sheets for the picker and the piece options, targets ≥ 44 px, the native share sheet.
 - **Shortcuts** (v2, D71; single-key, can be turned off, per SC 2.1.4): `←`/`→` previous/next outfit · `1–4` change a piece · `S` save · `Shift+S` copy the link · `D` download the card · `B` Saved · `T` light or dark · `Enter` next step · `Alt+←` back · `?` this sheet · `Esc` close.
-- **(First app)**, until the cutover: the three steps, the garment combobox, the colour chooser (D32), the alternatives' cards, See all, and the editor with its Style options.
 
 ### 8.5 The outfit card (`src/card/`)
 A designed, collectible image of one outfit, the kind people keep. It is not a screenshot.
@@ -258,7 +231,7 @@ A designed, collectible image of one outfit, the kind people keep. It is not a s
 
 ### 8.6 Design system documentation (Storybook)
 The repo's design documentation is Storybook, not the design export.
-- **Foundations (MDX):** each token role and how `deriveTheme` solves it, with a live outfit control that shows the theme and contrast ratios updating; the type scale (Bricolage Grotesque, DM Sans); the focus ring; the colour library with roles, shopper families and aliases; the accessibility guarantees.
+- **Foundations (MDX):** each colour role and where it comes from, with a live outfit control that shows the theme and contrast ratios updating; the type scale (Bricolage Grotesque, DM Sans); corners, lifts and space; the focus ring; the colour library with roles, shopper families and aliases; the accessibility guarantees.
 - **Components:** a story per state from the approved component sheet (default, hover, selected, pressed, disabled, keyboard focus), under at least a light, a dark and a saturated outfit theme.
 - **Quality:** the a11y add-on runs axe on every story in CI; stories feed the screenshot review loop.
 - Published from CI next to the app, at `/styleversed/storybook/`.
@@ -272,32 +245,28 @@ The repo's design documentation is Storybook, not the design export.
 - **2.4.7 and 2.4.11:** focus is always visible and never obscured (a two-tone focus ring).
 - **2.5.8:** targets ≥ 24×24 (44 on touch).
 - **4.1.2:** correct roles and names. The results list is a list; the alternatives are buttons or links with full outfit names.
-- **Announcements:** each step's question, and each new result, via `aria-live="polite"`, for example "Colour Pop: coral dress shirt, sand wool trousers, chocolate Derbies. 5 alternatives." or "Two things to look at." Step-3 conflicts use `role="alert"`.
+- **Announcements:** each step's question, and each new result, via `aria-live="polite"`, for example "Colour Pop: coral dress shirt, sand wool trousers, chocolate Derbies. 5 alternatives." or "Two things to look at."
 - **Card:** the downloaded image comes with an accessible text equivalent on screen (the outfit's pieces and reason).
 - **Testing:** axe in CI, plus manual VoiceOver and NVDA passes before release.
 
 ## 10. URL and persistence
-- The keys below are the first app's, kept by the redesign's links as each screen joins.
-- **Encode the resolved outfit and the inputs, not a seed**, so links survive rule changes:
-  `?v=1&pa=f&ev=office&o=layer:none~top:dress-shirt.coral~bottom:wool-trousers.sand~footwear:derby.chocolate&p=0c&sh=c`
-  - `pa`: the path (`f` find, `c` check, `w` whole outfit). Kept by D47 for Complete, Check and Suggest; old links still decode.
-  - `ev`: the event id (`none` for Any); the occasion is derived from it.
-  - `o`: the outfit on stage (on the check path, the user's outfit). An own colour is written after its paired-as id: `top:ocbd.burgundy.6b2337` (the design wrote `~72303f`, but `~` separates slots).
-  - `p`: the pin bitmask in hex, i.e. what the user chose. Slot *i* in `SLOTS` order uses bit 2*i* for its garment and bit 2*i*+1 for its colour; `0c` means the top's garment and colour were chosen.
-  - A link with no `o` reopens on the step it describes. On step 3 it carries the pieces chosen so far in `c`, a colour only where one was chosen: `c=top:ocbd.optic-white~footwear:derby`.
-  - A query with none of these keys (a tracking tag on a visit) is a fresh start, not a broken link.
-  - `sh`: the shoe school (`c`/`e`), read from and decoded into `Answers.style`.
-  - `tm=1`: Temperature-matched is on.
-  - A suit is written once, on the layer: `layer:suit.navy`.
-  - `layer:none` is valid.
-- The redesign's questions (`next.html`, until the cutover joins them to the links above): `s=pieces`, `s=where`, `s=how`, `s=result` or `s=judged`, `ev` and, for a wedding, `t=day` or `t=evening` (`state/flow.ts`). How's answers follow under their own names when they aren't the default: `jacket`, `weather`, `look`, `colour`, and `avoid` as families joined by dots (`state/how.ts`). On the result, `o` (as above) is the outfit on the stage, once it isn't the first suggestion; a new answer drops it. Complete my outfit adds `pa=f`, and Check my outfit `pa=c`, with the visitor's pieces in `c` (as above, each with its colour). The options on How outfits are judged are `sh=e` and `tm=1`, left out when they are the usual ones; they outlast a journey, so the landing has them too (D77). A new screen adds a history entry, so the browser's Back works; an answer updates the entry. Going back or forward between the questions changes the screen and keeps the latest answers (each entry's `history.state` says when its answers were given).
-- Decode with Zod. Colour ids go through `resolveColorName`, so retired ids still open. On any failure, fall back to the default input and show a toast. Never crash.
+- **Encode the outfit and the answers, not a seed**, so links survive rule changes (`state/flow.ts`, `state/how.ts`, `state/url.ts`):
+  `?s=result&ev=office&o=layer:none~top:dress-shirt.coral~bottom:wool-trousers.sand~footwear:derby.chocolate`
+  - `s`: the screen (`pieces`, `where`, `how`, `result`, `judged`; none for the landing).
+  - `pa`: the tool, `f` for Complete and `c` for Check; left out for Suggest.
+  - `ev`: the event id (`none` for no particular event); the occasion is derived from it. A wedding adds `t=day` or `t=evening`.
+  - How's answers under their own names when they aren't the default: `jacket`, `weather`, `look`, `colour`, and `avoid` as families joined by dots.
+  - `c`: the visitor's own pieces, each with its colour: `c=top:ocbd.optic-white~footwear:derby.black`.
+  - `o`: the outfit on the stage, once it isn't the first suggestion; a new answer drops it. A shared link always has it (D78). `layer:none` says there is no jacket, and a suit is written once, on the layer: `layer:suit.navy`.
+  - `sh=e` and `tm=1`: the options on How outfits are judged, left out when they are the usual ones. They outlast a journey, so the landing has them too (D77).
+- A new screen adds a history entry, so the browser's Back works; an answer updates the entry. Going back or forward between the questions changes the screen and keeps the latest answers (each entry's `history.state` says when its answers were given).
+- Reading never throws. Colour ids go through `resolveColorName`, so retired ids still open. Anything off is left out: no event asks for one, and a bad outfit shows the best one.
 - **LocalStorage** (v2, with Saved, D71): `lookbook.v1` (array of `{id, name, url, savedAt}`) and `prefs.v1` (theme, shortcuts on/off, style options). Wrap in try/catch and keep the schema versioned.
 
 ## 11. Testing and the review loop
 - **Unit and property tests:**
   - `color/`: round-trips, gamut and contrast against colorjs.io.
-  - `engine/`: determinism (same input, same order); pins respected; no gated outfit ever emitted on the find or whole-outfit paths; conflicts; check fixes re-check clean; every valid outfit reachable by paging; diversity rules; swap lists; empty-result reasons.
+  - `engine/`: determinism (same input, same order); pins respected; no gated outfit ever emitted on the find or whole-outfit paths; check fixes re-check clean; diversity rules; swap lists; the pieces blamed when nothing fits are the fewest.
   - `theme/`: the contrast invariant.
   - `card/layout`: fit and contrast with the longest names.
   - `state/url`: encode → decode identity, retired ids, garbage rejected.
@@ -307,7 +276,7 @@ The repo's design documentation is Storybook, not the design export.
 - **E2E:** core flows plus axe on each state.
 - **Stories:** every component state has a story; the a11y add-on runs axe on each in CI, and stories double as interaction tests where useful.
 - **Visual review loop (required for UI work):**
-  - A Playwright script screenshots each screen and the card at 1440, 1024, 768 and 390 px, in light and dark, with at least three outfits: one light, one dark and one saturated.
+  - `REVIEW=1 pnpm exec playwright test review` photographs every screen and the card at 1440, 1024, 768 and 390 px, in light and dark. Look at a light, a dark and a saturated outfit.
   - E2E runs with reduced motion, so pages are checked at rest; `motion.spec.ts` turns it back on.
   - Look at the screenshots before calling a UI task done. Past exploration showed most visual defects appear in only one theme, width or colour.
 
@@ -329,12 +298,12 @@ One short-lived branch and PR per item, at about 2 hours a day. The first plan's
 - **The photo figure** (D35–D37) and the outfit card's layout (D50).
 - **The redesign:** research, every desktop screen approved, foundations and dark mode (D54), the shared parts.
 - **New screens:** Landing, Where, How, the result, Complete my outfit, Check my outfit, How outfits are judged and Share.
+- **The cutover** (D80): the redesign is the site, and the first app is gone.
 
 **Left for v1, in order**
 1. **Phones:** design, then build, then the native share sheet.
-2. **Cutover** (D49): the new app replaces the first; the first app's code, tests, fonts and notes here are deleted.
-3. **Accessibility audit** (with a manual screen-reader pass) and **Storybook polish**.
-4. **Launch:** first-load polish, README case study, the domain (and its address on the card), final deploy.
+2. **Accessibility audit** (with a manual screen-reader pass) and **Storybook polish**.
+3. **Launch:** first-load polish, README case study, the domain (and its address on the card), final deploy.
 
 **v2 (D71):** Saved (SV1, SV0) and what the device remembers (§10); single-key shortcuts (ST3).
 
@@ -344,15 +313,15 @@ One short-lived branch and PR per item, at about 2 hours a day. The first plan's
 1. An `outer` slot, so the overcoat can go over a suit and reach level 5.
 2. Photo upload + an accessible magnifier eyedropper.
 3. Later garments (from the research): knit polo, linen shirt, camp-collar shirt, henley, V-neck, quarter-zip, hoodie; corduroy, drawstring trousers; overshirt, Harrington, field jacket, cardigan, trench, peacoat, parka; monk strap, tassel loafer, work boot, boat shoe, espadrille; cargo trousers (D29). Brights: pale yellow (D15), royal blue, purple, fuchsia, orange, clear yellow, emerald, turquoise, peach, mint (D26).
-4. Patterns via `SurfaceSpec.pattern`.
+4. Patterns: a surface beside each piece's colour (§6).
 5. Womenswear catalogue (new slots, `covers`).
 6. Non-Western catalogues, with separately researched rule packs.
 7. Side-by-side compare.
 
 ## 14. Interview talking points (keep notes as you build)
 - **Gamut mapping:** naive clipping shifts hue; CSS Color 4 reduces chroma at constant L and h; property-tested against a reference implementation.
-- **Contrast against generated surfaces:** solved, not designed: binary search plus an outline guard, with an invariant enforced across the whole combination space.
-- **Deterministic ranking at scale:** exhaustive enumeration in a Web Worker; rules declare what they read, so the enumerator memoises each rule group by exactly those inputs, with pair tables and bitmasks for the rest; a differential test proves it equals the one-by-one evaluation; a fixed visible tie-break packed into integer keys; diversity on the first screen; full reachability by paging.
+- **A backdrop that shows every outfit:** the stage's colour is searched for, not picked: the nearest to the outfit's opposite hue that every visible piece stands clear of in OKLab, with a contrast invariant enforced across the whole combination space.
+- **Deterministic ranking at scale:** exhaustive enumeration in a Web Worker; rules declare what they read, so the enumerator memoises each rule group by exactly those inputs, with pair tables and bitmasks for the rest; a differential test proves it equals the one-by-one evaluation; a fixed visible tie-break packed into integer keys; diversity on the first screen; every outfit reachable by changing pieces.
 - **Rules as pair folds:** a three-piece rule rewritten as a function of the OR of its three pairs' flags ("every pair passes" as "no pair fails", a spread as its widest pair), so 600k outfits cost a few thousand rule evaluations; property-tested against the old direct definitions. Measured, not guessed: a profiler and a benchmark guided each step, and three plausible optimisations were dropped because they measured no faster.
 - **Rules as labelled data:** consensus vs one school vs heuristic, every threshold checked against named pairs, and golden plus ranking tests as the spec.
 - **Research to data:** a sourced catalogue (50 colours, 29 garments) with honest evidence tiers and an excluded-conventions list; retail evidence decides what can be picked, style authorities what is suggested.

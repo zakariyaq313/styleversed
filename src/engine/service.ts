@@ -1,16 +1,14 @@
 /**
  * The engine behind the worker (CLAUDE.md §4, §7): one message in, one plain-data answer out.
  * Ranked lists are lazy and hold closures, so they stay here; the page asks for what it shows
- * (the first screen, a page of See all, a slot's swaps, a check verdict). Pure and synchronous,
+ * (the first screen, a slot's swaps, a check verdict). Pure and synchronous,
  * so it is tested without a worker; `worker.ts` only wires it to `onmessage`.
  */
 import { checkOutfit, objections, type Issue, type Verdict } from './check';
 import { diversify } from './diversify';
-import { whyEmpty, whyEmptyWhole, type EmptyReason } from './empty';
 import { rankAll, type RankRequest, type RankedList } from './enumerate';
 import { explain, type Explanation } from './explain';
 import { atOdds, type Odds } from './odds';
-import { page, type PageQuery } from './page';
 import { prefsOf } from './prefs';
 import { resolve, type OutfitIds, type Piece, type PieceIds, type ResolvedOutfit } from './resolve';
 import type { EvalContext, SlotRead } from './rules';
@@ -23,9 +21,7 @@ import { rankWhole } from './whole';
 export type Ask = ({ path: 'find' } & RankRequest) | { path: 'whole'; ctx: EvalContext };
 
 export type Message =
-  /** `blame`: when nothing goes with the chosen pieces, say which are in the way, not `empty`. */
-  | { id: number; kind: 'results'; ask: Ask; blame?: true }
-  | { id: number; kind: 'page'; listId: number; query: PageQuery }
+  | { id: number; kind: 'results'; ask: Ask }
   | { id: number; kind: 'swaps'; listId: number; stage: OutfitIds; slot: SlotRead; limit?: number }
   | { id: number; kind: 'check'; outfit: OutfitIds; ctx: EvalContext }
   /** An outfit the visitor put together, explained like a suggestion. */
@@ -51,14 +47,11 @@ export type Reply =
       size: number;
       /** The first screen: the top pick, then the alternatives. */
       picks: Shown[];
-      /** Why nothing fits, when nothing does. */
-      empty: EmptyReason | null;
-      /** With `blame`: the pieces in the way, when nothing goes with them. */
+      /** The pieces in the way, when nothing goes with them. */
       stuck: Stuck | null;
       /** Time spent in the engine, for the budget (CLAUDE.md §7.12). */
       ms: number;
     }
-  | { id: number; kind: 'page'; rows: Shown[]; next: number | null }
   | { id: number; kind: 'swaps'; size: number; rows: Shown[] }
   | { id: number; kind: 'check'; verdict: Verdict }
   /**
@@ -119,11 +112,7 @@ export function createService(): { handle(message: Message): Reply } {
         const layer = m.ask.path === 'find' ? m.ask.chosen.layer : undefined;
         const deep = layer === undefined && prefsOf(ctx).jacket === 'either';
         const picks = diversify(list, ctx, { deep }).map((r) => shown(list, r, ctx));
-        const none = list.size === 0;
-        const { ask } = m;
-        const stuck = none && m.blame && ask.path === 'find' ? whyStuck(ask) : null;
-        const empty =
-          !none || m.blame ? null : ask.path === 'find' ? whyEmpty(ask) : whyEmptyWhole(ctx);
+        const stuck = list.size === 0 && m.ask.path === 'find' ? whyStuck(m.ask) : null;
         current = { listId: nextListId++, ask: m.ask, list };
         return {
           id: m.id,
@@ -131,19 +120,8 @@ export function createService(): { handle(message: Message): Reply } {
           listId: current.listId,
           size: list.size,
           picks,
-          empty,
           stuck,
           ms: performance.now() - start,
-        };
-      }
-      case 'page': {
-        const { list, ask } = listFor(m.listId);
-        const p = page(list, m.query);
-        return {
-          id: m.id,
-          kind: 'page',
-          rows: p.ranks.map((r) => shown(list, r, ask.ctx)),
-          next: p.next,
         };
       }
       case 'swaps': {

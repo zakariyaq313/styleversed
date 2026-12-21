@@ -9,7 +9,7 @@ import { HOW_OPTIONS } from '../state/how.ts';
 import { rankAll } from './enumerate.ts';
 import type { RankRequest, SlotChoice } from './enumerate.ts';
 import { GATES, failedGates } from './gates.ts';
-import { contrastBand, outfitLevel } from './metrics.ts';
+import { outfitLevel } from './metrics.ts';
 import { DEFAULT_PREFS } from './prefs.ts';
 import { compareRanked } from './rank.ts';
 import { resolve } from './resolve.ts';
@@ -437,36 +437,5 @@ describe('RankedList.outfit', () => {
       expect(list.outfit(r).key).toBe(list.at(r).outfit.key);
     }
     expect(() => list.outfit(list.size)).toThrow(RangeError);
-  });
-});
-
-describe('RankedList.band', () => {
-  it("gives each rank's contrast band, the same as from its outfit", () => {
-    for (const [occasion, chosen] of [
-      ['smart-casual', { top: pick('ocbd', 'optic-white') }],
-      ['business-formal', { layer: pick('suit', 'navy') }],
-    ] as const) {
-      const list = rankAll({ chosen, ctx: ctx(occasion) });
-      for (let r = 0; r < list.size; r += Math.max(1, Math.floor(list.size / 300))) {
-        const o = list.outfit(r);
-        expect(list.band(r)).toBe(contrastBand(o.top.color, o.bottom.color));
-      }
-    }
-  });
-});
-
-describe('RankedList.nextInBand', () => {
-  it('finds the first rank at or after a point in a band, the same as scanning', () => {
-    const list = rankAll({
-      chosen: { top: pick('dress-shirt', 'coral') },
-      ctx: ctx('business-casual'),
-    });
-    for (const band of ['high', 'balanced', 'soft'] as const) {
-      for (const from of [0, 1, 17, 400, list.size - 1, list.size]) {
-        let r = from;
-        while (r < list.size && list.band(r) !== band) r++;
-        expect(list.nextInBand(band, from)).toBe(r < list.size ? r : null);
-      }
-    }
   });
 });

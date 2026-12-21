@@ -16,8 +16,8 @@ body {
   margin: 0;
   min-height: 100dvh;
   background: var(--surface);
-  color: var(--text);
-  font: var(--type-ui-body);
+  color: var(--ink);
+  font: var(--type-body);
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
 }

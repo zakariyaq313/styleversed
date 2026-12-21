@@ -1,237 +1,244 @@
-import { useEffect, useId, useReducer, useRef, useState } from 'react';
-import {
-  answersReducer,
-  INITIAL_ANSWERS,
-  stepView,
-  type Answers,
-  type ColorRef,
-  type PieceSlot,
-  type StepId,
-} from './state/answers.ts';
-import { AppShell } from './ui/AppShell/AppShell.tsx';
-import { EventStep } from './ui/EventStep/EventStep.tsx';
-import { PathStep } from './ui/PathStep/PathStep.tsx';
-import { PiecesStep } from './ui/PiecesStep/PiecesStep.tsx';
-import { engineClient } from './ui/engine.ts';
-import { CheckScreen } from './ui/ResultsScreen/CheckScreen.tsx';
-import { ResultsScreen } from './ui/ResultsScreen/ResultsScreen.tsx';
-import { StepShell } from './ui/StepShell/StepShell.tsx';
-import { Toast } from './ui/Toast/Toast.tsx';
+import { useEffect, useRef, useState } from 'react';
+import type { SlotRead } from './engine/rules.ts';
+import { askOf, contextOf, type Screen, type Tool } from './state/flow.ts';
+import { EXAMPLE_OUTFIT } from './state/landing.ts';
+import { wornIds } from './state/pieces.ts';
+import { dropStoppedEngine, engineClient } from './ui/engine.ts';
+import { How } from './ui/How/How.tsx';
+import { Judged } from './ui/Judged/Judged.tsx';
+import { Landing } from './ui/Landing/Landing.tsx';
+import styles from './App.module.css';
+import { move } from './ui/motion.ts';
+import { Pieces } from './ui/Pieces/Pieces.tsx';
+import { Result } from './ui/Result/Result.tsx';
+import { SiteHeader } from './ui/SiteHeader/SiteHeader.tsx';
 import { useColorMode } from './ui/useColorMode.ts';
-import { useIsPhone } from './ui/useIsPhone.ts';
+import { useFlow } from './ui/useFlow.ts';
+import { useOutfitTheme } from './ui/useOutfitTheme.ts';
+import { useRanking } from './ui/useRanking.ts';
+import { Verdict } from './ui/Verdict/Verdict.tsx';
+import { Where } from './ui/Where/Where.tsx';
 
-const notYet = () => undefined;
-
-const QUESTIONS: Record<StepId, readonly [string, string]> = {
-  path: ['What do you need today?', 'Three ways in. You can change your answers at any point.'],
-  event: [
-    'Where are you going?',
-    'This sets how dressed-up the outfit should be. The small line under each shows the level we use.',
-  ],
-  pieces: [
-    'What do you already have?',
-    'Choose the pieces you own. Leave the rest on “Not decided” and we’ll suggest them.',
-  ],
+const TITLES: Record<Screen, string> = {
+  landing: 'StyleVersed',
+  pieces: 'What have you got? · StyleVersed',
+  where: 'Where are you going? · StyleVersed',
+  how: 'How do you like it? · StyleVersed',
+  result: 'Your outfit · StyleVersed',
+  judged: 'How outfits are judged · StyleVersed',
 };
-const CHECK_PIECES = [
-  'What are you wearing?',
-  'Fill in each piece and its colour. A jacket is optional.',
-] as const;
+
+const CHECK_TITLES: Partial<Record<Screen, string>> = {
+  pieces: 'What are you wearing? · StyleVersed',
+  result: 'Your outfit, checked · StyleVersed',
+};
+
+const STEPS: Record<Tool, readonly string[]> = {
+  suggest: ['Where', 'How'],
+  complete: ['Your pieces', 'Where', 'How'],
+  check: ['Your outfit', 'Where'],
+};
 
 /**
- * The guided start and the results: answers held in one reducer (src/state/answers.ts), ranking and
- * checking in the engine worker. The Lookbook and shortcuts buttons do nothing yet.
+ * The app: Suggest an outfit, the two tools beside it, and How outfits are judged (CLAUDE.md §2).
+ * Which screen is open and every answer live in one flow (state/flow.ts), kept in the address.
  */
 export function App() {
   const { mode, toggle } = useColorMode();
-  const phone = useIsPhone();
-  const headingId = useId();
-  const [answers, dispatch] = useReducer(answersReducer, INITIAL_ANSWERS);
-  const view = stepView(answers);
-  const results = answers.step === 'results';
-  const [resultNews, setResultNews] = useState('');
-  /**
-   * A confirmation with an optional Undo (the answers to put back), on the screen it was raised on,
-   * and where focus goes after Undo: the suit's "Wear separate trousers", or nowhere in particular
-   * (the results take focus to their heading).
-   */
-  const [raised, setToast] = useState<{
-    text: string;
-    undo: Answers | null;
-    screen: Answers['step'];
-    refocus: string | null;
-  } | null>(null);
-  const toast = raised?.screen === answers.step ? raised : null;
-  // Undo removes the toast that had focus, so focus goes where the toast says.
-  const refocus = useRef<string | null>(null);
-  useEffect(() => {
-    if (!refocus.current) return;
-    document.querySelector<HTMLElement>(refocus.current)?.focus();
-    refocus.current = null;
+  const [flow, act] = useFlow();
+  const { screen, tool } = flow;
+  const steps = STEPS[tool];
+  /** The piece to open on the way back to the pieces: "Change them", on a verdict. */
+  const [openSlot, setOpenSlot] = useState<SlotRead | null>(null);
+  // Started with the questions, so the first ranking doesn't pay for loading it (§7.12). Ranked as
+  // How is answered, so the outfit is usually ready before it's asked for.
+  // How outfits are judged has no questions of its own, but its options change the outfit.
+  const judged = screen === 'judged';
+  const client = screen === 'landing' || (judged && !flow.event) ? null : engineClient();
+  const ranks = screen === 'how' || screen === 'result' || judged;
+  const ranking = useRanking(client, ranks ? askOf(flow) : null, {
+    onRetry: dropStoppedEngine,
+    onScreen: screen === 'result',
   });
+  // Neutral until there is an outfit on screen to take the colours from; the result sets its own.
+  useOutfitTheme(screen === 'landing' ? EXAMPLE_OUTFIT : null, mode);
 
-  // Start the engine by step 2, so the first ranking doesn't pay for loading it (§7.12).
-  const engineWanted = answers.step !== 'path';
+  const page = useRef<HTMLDivElement>(null);
+  const shown = useRef(screen);
   useEffect(() => {
-    if (engineWanted) engineClient();
-  }, [engineWanted]);
-  const [question, sub] =
-    view.step === 'pieces' && answers.path === 'check' ? CHECK_PIECES : QUESTIONS[view.step];
-  // Start over clears every answer at once, so it can be undone (design 13c).
-  const startOver = () => {
-    if (answers.path) {
-      setToast({ text: 'Started over.', undo: answers, screen: 'path', refocus: null });
-    }
-    dispatch({ type: 'start-over' });
-  };
-  const editAnswers = () => {
-    dispatch({ type: 'back' });
-  };
-  // Step 3 and the results editor change pieces through the same actions.
-  const onGarment = (slot: PieceSlot, garmentId: string | null) => {
-    dispatch({ type: 'garment', slot, garmentId });
-  };
-  const onColor = (slot: PieceSlot, color: ColorRef | null) => {
-    dispatch({ type: 'color', slot, color });
+    document.title = (tool === 'check' ? CHECK_TITLES[screen] : undefined) ?? TITLES[screen];
+    if (shown.current === screen) return;
+    shown.current = screen;
+    // The control that opened the screen is gone, so focus carries on from the new heading.
+    window.scrollTo(0, 0);
+    page.current?.querySelector('h1')?.focus({ preventScroll: true });
+  }, [screen, tool]);
+
+  const outfit = tool === 'check' ? wornIds(flow.pieces) : null;
+  const ctx = contextOf(flow);
+  const openJudged = () => {
+    act({ type: 'judged' });
   };
 
   return (
-    <AppShell
-      mode={mode}
-      onToggleMode={toggle}
-      lookbookCount={0}
-      onOpenLookbook={notYet}
-      onOpenShortcuts={notYet}
-      onStartOver={startOver}
-      announcement={
-        results ? resultNews : `Step ${String(view.index)} of ${String(view.count)}: ${question}`
-      }
-    >
-      {results && answers.path === 'check' ? (
-        <CheckScreen
-          client={engineClient()}
-          answers={answers}
-          phone={phone}
-          onEvent={(event) => {
-            dispatch({ type: 'event', event });
+    <div ref={page} className={styles.page}>
+      <SiteHeader
+        onHome={() => {
+          act({ type: 'home' });
+        }}
+        onJudged={openJudged}
+        current={judged ? 'judged' : undefined}
+        mode={mode}
+        onToggleMode={() => {
+          move('mode', toggle);
+        }}
+      />
+      {screen === 'landing' ? (
+        <Landing
+          onSuggest={() => {
+            act({ type: 'suggest' });
           }}
-          onGarment={onGarment}
-          onColor={onColor}
-          onEditAnswers={editAnswers}
-          onStartOver={startOver}
-          onAnswers={(next) => {
-            dispatch({ type: 'restore', answers: next });
+          onComplete={() => {
+            setOpenSlot(null);
+            act({ type: 'complete' });
           }}
-          onAnnounce={setResultNews}
-        />
-      ) : results ? (
-        <ResultsScreen
-          client={engineClient()}
-          answers={answers}
-          phone={phone}
-          onStyle={(style) => {
-            dispatch({ type: 'style', style });
-          }}
-          onEvent={(event) => {
-            dispatch({ type: 'event', event });
-          }}
-          onGarment={onGarment}
-          onColor={onColor}
-          onEditAnswers={editAnswers}
-          onStartOver={startOver}
-          onAnnounce={setResultNews}
-        />
-      ) : (
-        <StepShell
-          headingId={headingId}
-          step={view.index}
-          of={view.count}
-          question={question}
-          sub={sub}
-          nextLabel={view.nextLabel}
-          nextNote={view.nextNote}
-          canContinue={view.canContinue}
-          onContinue={() => {
-            dispatch({ type: 'next' });
-          }}
-          {...(view.index > 1
-            ? {
-                onBack: () => {
-                  dispatch({ type: 'back' });
-                },
-              }
-            : {})}
-        >
-          {view.step === 'path' ? (
-            <PathStep
-              labelledBy={headingId}
-              path={answers.path}
-              onSelect={(path) => {
-                dispatch({ type: 'path', path });
-              }}
-            />
-          ) : null}
-          {view.step === 'event' ? (
-            <EventStep
-              labelledBy={headingId}
-              event={answers.event}
-              onSelect={(event) => {
-                dispatch({ type: 'event', event });
-              }}
-            />
-          ) : null}
-          {view.step === 'pieces' ? (
-            <PiecesStep
-              pieces={answers.pieces}
-              need={answers.path === 'check'}
-              jacket={answers.jacket}
-              suit={view.suit}
-              conflicts={view.conflicts}
-              flagged={view.flagged}
-              phone={phone}
-              onGarment={onGarment}
-              onColor={onColor}
-              onAddJacket={() => {
-                dispatch({ type: 'jacket/add' });
-              }}
-              onRemoveJacket={() => {
-                dispatch({ type: 'jacket/remove' });
-              }}
-              onSplitSuit={() => {
-                setToast({
-                  text: 'Suit removed, so the trousers are yours to choose.',
-                  undo: answers,
-                  screen: answers.step,
-                  refocus: '[data-split-suit]',
-                });
-                dispatch({ type: 'suit/split' });
-              }}
-              onChangeEvent={() => {
-                dispatch({ type: 'back' });
-              }}
-            />
-          ) : null}
-        </StepShell>
-      )}
-      {toast ? (
-        <Toast
-          text={toast.text}
-          {...(toast.undo
-            ? {
-                onUndo: () => {
-                  const before = toast.undo;
-                  if (!before) return;
-                  refocus.current = toast.refocus;
-                  setToast(null);
-                  dispatch({ type: 'restore', answers: before });
-                },
-              }
-            : {})}
-          onDismiss={() => {
-            setToast(null);
+          onCheck={() => {
+            setOpenSlot(null);
+            act({ type: 'check' });
           }}
         />
       ) : null}
-    </AppShell>
+      {screen === 'pieces' && tool !== 'suggest' ? (
+        <Pieces
+          key={tool}
+          tool={tool}
+          start={openSlot}
+          onCheck={() => {
+            act({ type: 'checkThese' });
+          }}
+          pieces={flow.pieces}
+          steps={steps}
+          mode={mode}
+          onPiece={(slot, piece) => {
+            act({ type: 'piece', slot, piece });
+          }}
+          onBack={() => {
+            act({ type: 'back' });
+          }}
+          onNext={() => {
+            setOpenSlot(null);
+            act({ type: 'next' });
+          }}
+        />
+      ) : null}
+      {screen === 'where' ? (
+        <Where
+          event={flow.event}
+          time={flow.time}
+          steps={steps}
+          check={tool === 'check'}
+          onBack={
+            tool === 'suggest'
+              ? undefined
+              : () => {
+                  act({ type: 'back' });
+                }
+          }
+          onEvent={(event) => {
+            act({ type: 'event', event });
+          }}
+          onTime={(time) => {
+            act({ type: 'time', time });
+          }}
+          onNext={() => {
+            act({ type: 'next' });
+          }}
+          onAnywhere={() => {
+            act({ type: 'anywhere' });
+          }}
+        />
+      ) : null}
+      {screen === 'how' && flow.event ? (
+        <How
+          event={flow.event}
+          time={flow.time}
+          how={flow.how}
+          steps={steps}
+          ownJacket={!!flow.pieces.layer}
+          onChange={(change) => {
+            act({ type: 'how', change });
+          }}
+          onBack={() => {
+            act({ type: 'back' });
+          }}
+          onSuggest={() => {
+            act({ type: 'result' });
+          }}
+        />
+      ) : null}
+      {screen === 'result' && client && outfit && ctx ? (
+        <Verdict
+          client={client}
+          flow={flow}
+          outfit={outfit}
+          ctx={ctx}
+          mode={mode}
+          onWear={(pieces) => {
+            act({ type: 'wear', pieces });
+          }}
+          onPiece={(slot) => {
+            setOpenSlot(slot);
+            act({ type: 'pieces' });
+          }}
+          onEvent={(event) => {
+            act({ type: 'event', event });
+          }}
+          onChange={() => {
+            act({ type: 'back' });
+          }}
+          onRetry={ranking.retry}
+        />
+      ) : null}
+      {judged ? (
+        <Judged
+          style={flow.style}
+          onStyle={(change) => {
+            act({ type: 'style', change });
+          }}
+          onBack={() => {
+            act({ type: 'back' });
+          }}
+        />
+      ) : null}
+      {screen === 'result' && client && tool !== 'check' ? (
+        <Result
+          onJudged={openJudged}
+          client={client}
+          ranking={ranking}
+          flow={flow}
+          mode={mode}
+          onOutfit={(outfit) => {
+            act({ type: 'outfit', outfit });
+          }}
+          onBuild={(slot, outfit) => {
+            const piece = outfit[slot];
+            if (piece) act({ type: 'build', slot, piece });
+          }}
+          onPiece={(slot) => {
+            setOpenSlot(slot);
+            act({ type: 'pieces' });
+          }}
+          onWear={(pieces) => {
+            act({ type: 'wear', pieces });
+          }}
+          onEvent={(event) => {
+            act({ type: 'event', event });
+          }}
+          onChange={() => {
+            act({ type: 'back' });
+          }}
+        />
+      ) : null}
+    </div>
   );
 }

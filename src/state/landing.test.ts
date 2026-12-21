@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createService, idsOf } from '../engine/service';
-import { INITIAL_ANSWERS } from './answers';
+import { askOf, START } from './flow';
 import { EXAMPLE, EXAMPLE_OUTFIT, exampleCaption } from './landing';
-import { askOf } from './results';
 
 /** The landing ships its outfit as data, so it must stay what the engine would really say. */
 describe('the landing’s example', () => {
-  const ask = askOf({ ...INITIAL_ANSWERS, path: 'whole', event: EXAMPLE.event });
+  const ask = askOf({ ...START, event: EXAMPLE.event });
   if (!ask) throw new Error('The example event is not one of ours.');
   const reply = createService().handle({ id: 1, kind: 'results', ask });
   if (reply.kind !== 'results') throw new Error(reply.kind);

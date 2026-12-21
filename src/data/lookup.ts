@@ -1,10 +1,8 @@
 /**
- * The picker's colour search and "Can't find your colour?" (D27, D31–D33; design v2.1). Pure;
+ * The picker's colour search (D27, D31–D33). Pure;
  * no React. Returns data only: the wording on screen belongs to the UI.
  */
-import type { Oklch } from '../color/convert';
-import { deltaEOK, toSrgbGamut } from '../color/gamut';
-import { COLORS, COLOR_BY_ID, normalise, resolveColorName } from './colors';
+import { COLOR_BY_ID, normalise, resolveColorName } from './colors';
 import type { ColorId } from './colors';
 import { pickerColors } from './garments';
 import type { GarmentDef } from './garments';
@@ -87,31 +85,4 @@ export function searchFor(garment: GarmentDef, query: string): ColorSearch {
     return !!color && [color.name, ...color.aliases].some((n) => normalise(n).includes(q));
   });
   return matches.length ? { kind: 'partial', matches } : { kind: 'none' };
-}
-
-/** Beyond this OKLab distance from every named colour, pairings are only a rough guide. */
-export const ROUGH_PAIRING = 0.1;
-
-export interface Pairing {
-  /** The named colour the rules judge the picked colour as (`pairedAs`). */
-  colorId: ColorId;
-  distance: number;
-  rough: boolean;
-}
-
-/**
- * "Can't find your colour?": the user's colour is kept exactly as picked, and the rules, which
- * need a named colour's roles and temperature, judge it as the nearest of every library colour.
- * Not limited to the garment's lists: those would pair a magenta shirt with a blue. Silent: the
- * user never sees the pairing, only a note when it is rough.
- */
-export function pairColor(picked: Oklch): Pairing {
-  const target = toSrgbGamut(picked);
-  let best: Pairing | undefined;
-  for (const c of COLORS) {
-    const distance = deltaEOK(target, c.oklch);
-    if (!best || distance < best.distance) best = { colorId: c.id, distance, rough: false };
-  }
-  if (!best) throw new Error('The colour library is empty.');
-  return { ...best, rough: best.distance > ROUGH_PAIRING };
 }

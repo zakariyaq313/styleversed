@@ -26,7 +26,7 @@ export interface FigureClient {
   draw(ask: FigureAsk): Promise<ImageBitmap>;
 }
 
-/** Enough for the stage, six cards and a page of See all. */
+/** Enough for the stage, the six in the rail and the ones looked at before. */
 const KEEP = 32;
 
 export function createFigureClient(

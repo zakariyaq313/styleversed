@@ -32,7 +32,7 @@ describe('checkOutfit: the verdict', () => {
       ),
       { occasion: 'smart-casual' },
     );
-    expect(v).toEqual({ contrast: 'high', issues: [], points: [], fixes: [], together: null });
+    expect(v).toEqual({ issues: [], points: [], fixes: [], together: null });
   });
 
   it('lists failing gates first, then large penalties, each with its tier and sources', () => {

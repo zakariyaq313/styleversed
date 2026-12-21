@@ -1,5 +1,5 @@
 /**
- * The redesign's Complete my outfit (canvas CP4, MC1): the pieces you have, then where, how, and an
+ * Complete my outfit (canvas CP4, MC1): the pieces you have, then where, how, and an
  * outfit built around them.
  */
 import AxeBuilder from '@axe-core/playwright';
@@ -15,7 +15,7 @@ const next = (page: Page) => button(page, 'Next: where you’re going');
 const CHINOS = '?s=pieces&pa=f&c=bottom:chinos.olive';
 
 async function open(page: Page, query: string) {
-  await page.goto(`./next.html${query}`);
+  await page.goto(`./${query}`);
   await expect(page.locator('canvas')).toHaveAttribute('data-drawn', '', { timeout: 15_000 });
   await page.evaluate(() => document.fonts.ready);
 }
@@ -38,7 +38,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test('from one piece to an outfit around it', async ({ page }) => {
-  await page.goto('./next.html');
+  await page.goto('./');
   await button(page, /^Complete my outfit/).click();
   await expect(heading(page)).toHaveText('What have you got?');
   await expect(heading(page)).toBeFocused();
@@ -160,7 +160,7 @@ test('a suit takes the trousers’ place, and a whole outfit leaves nothing to p
 });
 
 test('your own jacket answers How’s jacket question', async ({ page }) => {
-  await page.goto('./next.html?s=how&pa=f&ev=friends&c=layer:bomber.navy');
+  await page.goto('./?s=how&pa=f&ev=friends&c=layer:bomber.navy');
   await expect(heading(page)).toHaveText('How do you like it?');
   await expect(page.getByRole('main').getByText('No jacket')).toHaveCount(0);
   await expect(page.getByRole('main').getByText('Weather')).toBeVisible();
@@ -169,7 +169,7 @@ test('your own jacket answers How’s jacket question', async ({ page }) => {
 test('Build an outfit around these opens Complete with the piece, and Back undoes it', async ({
   page,
 }) => {
-  await page.goto('./next.html?s=result&ev=office');
+  await page.goto('./?s=result&ev=office');
   const suggested = await outfit(page).last().innerText();
   await outfit(page).last().click();
   await button(page, /^Build an outfit around these/).click();

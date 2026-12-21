@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
 import { OutfitView } from '../../OutfitView/OutfitView.tsx';
-import { BLAZER } from '../../ResultsScreen/storyEngine.ts';
+import { BLAZER } from '../../storyEngine.ts';
 import { focusFirst, swatch } from '../storyKit.tsx';
 import { SavedCard } from './SavedCard.tsx';
 

@@ -3,7 +3,7 @@ import { EVENTS } from '../data/occasions';
 import { GARMENTS, coveredSlots } from '../data/garments';
 import { rankAll } from './enumerate';
 import { AVOIDABLE, DEFAULT_PREFS } from './prefs';
-import { letGo, whyStuck } from './stuck';
+import { letGo, sampleIndices, whyStuck } from './stuck';
 import type { EvalContext, SlotRead } from './rules';
 
 const at = (event: string): EvalContext => {
@@ -120,4 +120,16 @@ describe('why nothing goes with your pieces', () => {
     });
     expect(seen).toBeGreaterThan(30);
   }, 20_000);
+});
+
+describe('sampleIndices', () => {
+  it('samples evenly, without aliasing on the fastest-changing slot', () => {
+    const indices = sampleIndices(200_000, 100_000);
+    expect(new Set(indices).size).toBe(100_000);
+    for (const i of indices) expect(i >= 0 && i < 200_000).toBe(true);
+    for (const shoes of [2, 6, 40]) {
+      expect(new Set(indices.map((i) => i % shoes)).size).toBe(shoes);
+    }
+    expect(sampleIndices(10, 100)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  });
 });

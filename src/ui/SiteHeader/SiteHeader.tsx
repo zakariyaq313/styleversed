@@ -15,7 +15,7 @@ export interface SiteHeaderProps {
 }
 
 /**
- * The top of every screen in the redesign (canvas L4): the name, how outfits are judged, Saved, and
+ * The top of every screen (canvas L4): the name, how outfits are judged, Saved, and
  * the switch between light and dark (D56), which shows where it goes: a moon in light, a sun in dark.
  */
 export function SiteHeader({

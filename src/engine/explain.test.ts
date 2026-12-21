@@ -14,6 +14,8 @@ const outfit = (
 ) => resolve({ layer, top, bottom, footwear });
 const explained = (o: ReturnType<typeof outfit>, ctx: EvalContext) =>
   explain(scoreOutfit(o, ctx), ctx);
+/** The reason as one sentence, without the event the screen puts in it. */
+const reason = ({ effect, detail }: ReturnType<typeof explained>) => `${effect}: ${detail}.`;
 
 describe('pieceName', () => {
   it('names a piece by its library colour and plain garment name, lowercased for a sentence', () => {
@@ -57,10 +59,10 @@ describe('explain', () => {
     ]);
     const e = explained(o, ctx);
     expect(e.strategy).toEqual({ id: 'business-classic', name: 'Business Classic' });
-    expect(e.reason).toBe(
+    expect(reason(e)).toBe(
       'The business-formal uniform: a charcoal suit with a light blue formal shirt and black closed formal lace-ups.',
     );
-    expect(e.tags).toEqual({ contrast: 'high', level: 5, classic: true });
+    expect(e.tags).toEqual({ level: 5, classic: true });
   });
 
   it('names the one colour in a Colour Pop and everything around it', () => {
@@ -71,12 +73,12 @@ describe('explain', () => {
       ['wool-trousers', 'navy'],
       ['derby', 'espresso'],
     );
-    expect(explained(o, ctx).reason).toMatch(
+    expect(reason(explained(o, ctx))).toMatch(
       /^One colour: the coral formal shirt, with the navy formal trousers and espresso open formal lace-ups kept quiet around it\.$/,
     );
   });
 
-  it('gives the best positive term as the note, as its rule wrote it', () => {
+  it('gives the strongest reason in its favour first, as its rule wrote it', () => {
     const ctx: EvalContext = { occasion: 'smart-casual' };
     const o = outfit(
       null,
@@ -85,36 +87,11 @@ describe('explain', () => {
       ['penny-loafer', 'saddle'],
     );
     const e = explained(o, ctx);
-    expect(e.reason).toBe(
+    expect(reason(e)).toBe(
       'Easy contrast: an optic white casual shirt a step lighter than the khaki chinos.',
     );
-    expect(e.note).toBe('Classic pairing: light trousers with tan or mid-brown shoes.');
+    expect(e.notes[0]).toBe('Classic pairing: light trousers with tan or mid-brown shoes.');
     expect(e.tags.classic).toBe(true);
-  });
-
-  it('has no note when no term is positive', () => {
-    const ctx: EvalContext = { occasion: 'smart-casual' };
-    const o = outfit(
-      null,
-      ['ocbd', 'optic-white'],
-      ['jeans', 'indigo-rinse'],
-      ['chukka', 'chocolate'],
-    );
-    const s = scoreOutfit(o, ctx);
-    const e = explain({ ...s, terms: s.terms.filter((t) => t.score < 0) }, ctx);
-    expect(e.reason).toBe(
-      'Denim works as a neutral: the optic white casual shirt sits easily on the indigo rinse jeans.',
-    );
-    expect(e).not.toHaveProperty('note');
-  });
-
-  it('does not repeat the canon pair a strategy is named after', () => {
-    const ctx: EvalContext = { occasion: 'business-formal' };
-    const o = outfit(['suit', 'charcoal'], ['dress-shirt', 'light-blue'], null, [
-      'oxford',
-      'black',
-    ]);
-    expect(explained(o, ctx).note ?? '').not.toMatch(/business-formal uniform/);
   });
 
   it('uses "an" before a vowel sound', () => {
@@ -123,7 +100,7 @@ describe('explain', () => {
       'oxford',
       'black',
     ]);
-    expect(explained(white, formal).reason).toMatch(
+    expect(reason(explained(white, formal))).toMatch(
       /^The business-formal uniform: a navy suit with an optic white formal shirt /,
     );
     const olive = outfit(
@@ -132,7 +109,7 @@ describe('explain', () => {
       ['chinos', 'stone'],
       ['leather-sneaker', 'optic-white'],
     );
-    expect(explained(olive, { occasion: 'smart-casual' }).reason).toMatch(
+    expect(reason(explained(olive, { occasion: 'smart-casual' }))).toMatch(
       /^An olive soft blazer over /,
     );
   });
@@ -145,7 +122,7 @@ describe('explain', () => {
       ['chinos', 'olive'],
       ['leather-sneaker', 'ecru'],
     );
-    expect(explained(o, ctx).reason).toBe(
+    expect(reason(explained(o, ctx))).toBe(
       'A navy soft blazer over olive chinos and ecru leather sneakers: one tailored piece lifts a casual base.',
     );
   });
@@ -163,7 +140,6 @@ describe('explain', () => {
     expect(e.detail).toBe(
       'an optic white casual shirt a step lighter than the khaki chinos, under a navy structured blazer',
     );
-    expect(e.reason).toBe(`${e.effect}: ${e.detail}.`);
   });
 
   it('names the jacket the top and bottom sit under (D39)', () => {
@@ -174,7 +150,7 @@ describe('explain', () => {
       ['wool-trousers', 'mid-grey'],
       ['oxford', 'espresso'],
     );
-    expect(explained(high, ctx).reason).toBe(
+    expect(reason(explained(high, ctx))).toBe(
       'A crisp light-dark split: the optic white casual shirt against the mid grey formal trousers, under an olive soft blazer.',
     );
     const soft = outfit(
@@ -183,7 +159,7 @@ describe('explain', () => {
       ['wool-trousers', 'light-grey'],
       ['oxford', 'espresso'],
     );
-    expect(explained(soft, ctx).reason).toBe(
+    expect(reason(explained(soft, ctx))).toBe(
       'Soft and quiet: the optic white casual shirt and light grey formal trousers are close in lightness, under a camel structured blazer.',
     );
   });
@@ -207,7 +183,7 @@ describe('explain', () => {
   it('does not put a suit over its own trousers', () => {
     const ctx: EvalContext = { occasion: 'business-casual' };
     const o = outfit(['suit', 'navy'], ['polo', 'optic-white'], null, ['penny-loafer', 'tobacco']);
-    expect(explained(o, ctx).reason).not.toMatch(/under a navy suit/);
+    expect(reason(explained(o, ctx))).not.toMatch(/under a navy suit/);
   });
 
   it('every strategy reads as one sentence with no doubled punctuation', () => {
@@ -240,7 +216,7 @@ describe('explain', () => {
     ];
     const ids = cases.map((o) => {
       const e = explained(o, ctx);
-      expect(e.reason).toMatch(/^[A-Z][^.]*\.$/);
+      expect(reason(e)).toMatch(/^[A-Z][^.]*\.$/);
       return e.strategy.id;
     });
     expect(ids).toEqual(['high-low', 'high-contrast', 'soft-contrast', 'tonal']);

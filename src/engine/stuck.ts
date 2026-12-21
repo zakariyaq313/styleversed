@@ -3,18 +3,23 @@
  * go so that something does, what is wrong with each, and the events that would take them all.
  */
 import { COLOR_BY_ID, type ColorId } from '../data/colors';
-import { coveredSlots } from '../data/garments';
-import { EVENTS, OCCASIONS } from '../data/occasions';
-import { conflicts, type ChosenPiece } from './conflicts';
-import { sampleIndices } from './empty';
+import { coveredSlots, type GarmentDef } from '../data/garments';
+import { EVENTS, OCCASIONS, windowAt } from '../data/occasions';
 import { rankAll, slotCandidates, type RankRequest } from './enumerate';
 import { colourLeanOf, leanOf } from './events';
 import { failedGates } from './gates';
-import { pieceRange } from './metrics';
+import { pieceRange, rangeGap, type Range } from './metrics';
 import { GARMENT_BY_ID, resolve, type Piece, type PieceIds } from './resolve';
 import { ALL_SLOTS, type EvalContext, type SlotRead } from './rules';
 
 type Chosen = RankRequest['chosen'];
+
+interface ChosenPiece {
+  slot: SlotRead;
+  garment: GarmentDef;
+  /** Null when left to the app. */
+  colorId: ColorId | null;
+}
 
 export type Fault =
   /** The event rules it out. `anyColour`: in every colour, not only this one. */
@@ -82,6 +87,20 @@ function pieceOf(chosen: Chosen, slot: SlotRead): ChosenPiece | null {
   return { slot, garment, colorId: choice.colorId ?? null };
 }
 
+/** A large prime (Knuth's multiplicative hash constant): coprime to any space we enumerate. */
+const SPREAD = 2_654_435_761;
+
+/**
+ * `tries` distinct indices into a space of `n`, spread over it deterministically: k × SPREAD
+ * mod n. An even stride would alias with the fastest-changing slot (a stride of 2 over an even
+ * number of shoes never samples the odd ones); a multiplier coprime to n can't.
+ */
+export function sampleIndices(n: number, tries: number): number[] {
+  if (tries >= n) return Array.from({ length: n }, (_, i) => i);
+  if (n >= SPREAD) throw new RangeError('The space is too large to sample.');
+  return Array.from({ length: tries }, (_, k) => (k * SPREAD) % n);
+}
+
 /** The rule that every outfit with these pieces breaks, tried over a spread of what else there is. */
 function always(chosen: Chosen, ctx: EvalContext): { rule: string; note: string | null } | null {
   const suit = pieceOf(chosen, 'layer')?.garment;
@@ -120,19 +139,27 @@ function always(chosen: Chosen, ctx: EvalContext): { rule: string; note: string 
   return first ? { rule: first[0], note: first[1] } : null;
 }
 
+/** The levels a piece can reach: with no colour yet, the garment's full range. */
+function rangeOf({ slot, garment, colorId }: ChosenPiece): Range {
+  const color = colorId ? COLOR_BY_ID.get(colorId) : undefined;
+  return color ? pieceRange({ slot, garment, color }) : garment.formality;
+}
+
+/** Nothing the piece can be worn as reaches the event's levels. */
+function missesEvent(piece: ChosenPiece, { occasion, event }: EvalContext): boolean {
+  if (!event) return false;
+  const [min, max] = windowAt(occasion, event);
+  return rangeGap(rangeOf(piece), { min, max }) > 0;
+}
+
 function faultOf(slot: SlotRead, chosen: Chosen, faults: readonly SlotRead[], ctx: EvalContext) {
   const piece = pieceOf(chosen, slot);
-  const event = ctx.event ?? null;
-  if (piece && conflicts([piece], event).length > 0) {
-    const color = piece.colorId ? COLOR_BY_ID.get(piece.colorId as ColorId) : undefined;
+  if (piece && missesEvent(piece, ctx)) {
     const target = OCCASIONS[ctx.occasion].target ?? 0;
-    const range = color
-      ? pieceRange({ slot, garment: piece.garment, color })
-      : piece.garment.formality;
     return {
       slot,
-      kind: range.max < target ? ('casual' as const) : ('dressy' as const),
-      anyColour: conflicts([{ ...piece, colorId: null }], event).length > 0,
+      kind: rangeOf(piece).max < target ? ('casual' as const) : ('dressy' as const),
+      anyColour: missesEvent({ ...piece, colorId: null }, ctx),
     };
   }
   // A piece that stays explains more than one that goes too.

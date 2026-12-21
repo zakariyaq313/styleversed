@@ -14,7 +14,7 @@ const card = (page: Page) => dialog(page).getByRole('img');
 const link = (page: Page) => dialog(page).getByRole('textbox', { name: 'Link to this outfit' });
 
 async function open(page: Page, query = '?s=result&ev=friends') {
-  await page.goto(`./next.html${query}`);
+  await page.goto(`./${query}`);
   await expect(pieces(page).first()).toBeVisible({ timeout: 15_000 });
   await button(page, 'Share').click();
   await expect(card(page)).toBeVisible({ timeout: 15_000 });
@@ -49,7 +49,7 @@ test('the copied link opens the exact outfit, whichever of the six it is', async
   context,
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('./next.html?s=result&ev=friends');
+  await page.goto('./?s=result&ev=friends');
   await expect(pieces(page).first()).toBeVisible({ timeout: 15_000 });
   await button(page, 'Next outfit').click();
   await expect(page).toHaveURL(/&o=/);
@@ -120,7 +120,7 @@ test('when the figure can’t be drawn it says so, and Try again draws the card'
 }) => {
   const photos = /\/figure\/[^/]+\.png$/;
   await page.route(photos, (route) => route.abort());
-  await page.goto('./next.html?s=result&ev=friends');
+  await page.goto('./?s=result&ev=friends');
   await expect(pieces(page).first()).toBeVisible({ timeout: 15_000 });
   await button(page, 'Share').click();
   await expect(dialog(page).getByRole('alert')).toContainText('The card couldn’t be drawn.');
@@ -134,7 +134,7 @@ test('when the figure can’t be drawn it says so, and Try again draws the card'
 
 test('an outfit we wouldn’t suggest has nothing to share', async ({ page }) => {
   await page.goto(
-    './next.html?s=result&ev=office&o=layer:none~top:crew-tee.optic-white~bottom:shorts.navy~footwear:running-sneaker.optic-white',
+    './?s=result&ev=office&o=layer:none~top:crew-tee.optic-white~bottom:shorts.navy~footwear:running-sneaker.optic-white',
   );
   await expect(page.locator('h1')).toHaveText('Not for the office.', { timeout: 15_000 });
   await expect(button(page, 'Share')).toHaveCount(0);

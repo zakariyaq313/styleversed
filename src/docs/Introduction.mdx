@@ -8,14 +8,14 @@ StyleVersed suggests outfit colours for menswear. This Storybook documents the i
 built from: the foundations below, then every component in every state.
 
 **There is no brand colour.** The page is a plain grey. The colour comes from the outfit: the
-backdrop behind the figure takes the hue opposite it, and the accent is its most colourful piece,
-both checked against their grounds. Design
-with the role names (`--surface`, `--text`, `--accent` and the rest), never with fixed colours.
+backdrop behind the figure takes the hue opposite it, checked against every piece in view. Design with
+the role names (`--surface`, `--ink`, `--stage` and the rest), never with fixed colours.
 
 ## Foundations
 
-- **Token roles:** each colour role, how it is derived, and its measured contrast in both modes.
-- **Typography:** four faces with one job each, and the type scale.
+- **Token roles:** each colour role, where it comes from, and its measured contrast in both modes.
+- **Typography:** two faces, and the type scale.
+- **Shape:** corners, lifts and space.
 - **Focus ring:** the two-tone ring that shows on any surface and any garment colour.
 - **Colour library:** the 50 garment colours, by shopper family.
 - **Accessibility:** what every screen guarantees, and how it is checked.
@@ -26,4 +26,4 @@ with the role names (`--surface`, `--text`, `--accent` and the rest), never with
   `data-mode` on `<html>`.
 - The **Accessibility** panel runs axe on the open story. CI runs axe on every story and docs page,
   in both modes, and fails on any violation.
-- Phone stories open at 390 px, the width the phone design was drawn at.
+- Phone stories open at 390 px.

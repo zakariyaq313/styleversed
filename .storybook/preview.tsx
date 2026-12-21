@@ -37,15 +37,13 @@ const preview: Preview = {
             'Introduction',
             'Token roles',
             'Typography',
+            'Shape',
             'Focus ring',
             'Colour library',
             'Accessibility',
           ],
           'Parts',
           'Screens',
-          'Shell',
-          'Steps',
-          'Results',
         ],
       },
     },
@@ -54,7 +52,7 @@ const preview: Preview = {
     // The a11y panel treats a violation as an error. In CI, tests/e2e/storybook.spec.ts runs axe
     // on every story and docs page in both modes and fails on any violation (CLAUDE.md §8.6).
     a11y: { test: 'error' },
-    // The widths the approved design was drawn at. Stories tagged 'phone' are also checked at 390.
+    // Stories tagged 'phone' are also checked at 390.
     viewport: {
       options: {
         phone: { name: 'Phone · 390', styles: { width: '390px', height: '844px' }, type: 'mobile' },

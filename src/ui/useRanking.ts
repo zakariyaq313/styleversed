@@ -43,7 +43,7 @@ export function useRanking(
     if (!client || !key) return;
     const asked = JSON.parse(key) as Ask;
     let live = true;
-    client.results(asked, { blame: true }).then(
+    client.results(asked).then(
       (reply) => {
         if (!live) return;
         const show = () => {

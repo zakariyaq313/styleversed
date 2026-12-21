@@ -26,12 +26,11 @@
  * Ids never change, so links and saved outfits keep working.
  *
  * A piece the user owns may be any library colour (D31): these lists only shape what the app
- * suggests and what the picker shows first. `otherColors` is the rest, behind "Show N more".
+ * suggests and what the picker shows first.
  *
  * Slots are data, so later catalogues can add slots. A garment can fill several slots through
  * `covers`: the suit is one garment covering Layer and Bottom, so a mismatched suit can't exist.
  */
-import { COLORS, SHOPPER_FAMILIES } from './colors';
 import type { ColorId, ColorRole } from './colors';
 
 export type SlotId = 'layer' | 'top' | 'bottom' | 'footwear' | (string & {});
@@ -241,21 +240,6 @@ export function coveredSlots(garment: GarmentDef): readonly SlotId[] {
 /** Every colour the garment is sold in, as the picker offers them: common first, then rare. */
 export function pickerColors(garment: GarmentDef): readonly ColorId[] {
   return [...garment.colors, ...(garment.rareColors ?? [])];
-}
-
-/**
- * Every library colour the picker doesn't list for a garment, for "Show N more colours" on a
- * piece the user owns (D31): grouped by shopper family, light to dark within each family.
- */
-export function otherColors(garment: GarmentDef): readonly ColorId[] {
-  const listed = new Set(pickerColors(garment));
-  return COLORS.filter((c) => !listed.has(c.id))
-    .sort(
-      (a, b) =>
-        SHOPPER_FAMILIES.indexOf(a.shopperFamily) - SHOPPER_FAMILIES.indexOf(b.shopperFamily) ||
-        b.oklch[0] - a.oklch[0],
-    )
-    .map((c) => c.id);
 }
 
 /** The colours the engine may propose for a slot it fills: the picker's, minus pick-only (D17). */

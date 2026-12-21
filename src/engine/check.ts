@@ -8,7 +8,7 @@ import { GARMENTS, coveredSlots, suggestedColors } from '../data/garments';
 import { OCCASIONS } from '../data/occasions';
 import { colourLeanOf, leanOf } from './events';
 import { GATES } from './gates';
-import { contrastBand, pieceRange, type ContrastBand } from './metrics';
+import { pieceRange } from './metrics';
 import { prefsOf, suggestable } from './prefs';
 import { resolve, type OutfitIds, type Piece, type PieceIds } from './resolve';
 import { ALL_SLOTS, type EvalContext, type School, type SlotRead } from './rules';
@@ -49,7 +49,6 @@ export interface Point {
 }
 
 export interface Verdict {
-  contrast: ContrastBand;
   issues: Issue[];
   /** The issues that are about one piece, outside in; the rest are about pieces together. */
   points: Point[];
@@ -279,5 +278,5 @@ export function checkOutfit(ids: OutfitIds, ctx: EvalContext): Verdict {
     together = combined && fixOf(combined, [...targets]);
   }
   const fixes = [...points.map((p) => p.fix), together].filter((fix) => fix !== null);
-  return { contrast: contrastBand(o.top.color, o.bottom.color), issues, points, fixes, together };
+  return { issues, points, fixes, together };
 }

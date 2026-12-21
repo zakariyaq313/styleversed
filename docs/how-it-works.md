@@ -22,23 +22,22 @@ Two tools sit beside it:
 
 Any outfit can be shared as a link or saved as a designed image (the outfit card). The colours of the page itself come from the outfit on screen.
 
-**Two apps for now.** This is the redesign, which is being built screen by screen at `next.html`. You can open it on the live site at `/styleversed/next.html`; the site's own address still runs the first app: three questions (what do you need, where, what do you have), then a results screen. Both use the same engine. When the last new screen is done, one pull request swaps them and deletes the first app (D49). Section 6 covers both, and the list at the end of this file says which screens are left.
-
 There is no server, no AI model and no randomness. The styling knowledge was researched ahead of time and turned into data plus numeric rules that run in the browser. The same answers always give the same results.
 
 ## 2. Where things live
 
 ```
 src/
+  main.tsx  the entry; App.tsx puts the screens together
   data/     the catalogue: 50 colours, 29 garments, 13 events → 6 occasions
   color/    colour science: conversions, gamut mapping, contrast
   engine/   the styling rules and the ranking; runs in a Web Worker
   theme/    the page's colours, generated from the outfit
   card/     the outfit card: its layout, and painting it
   figure/   the photo figure: which photo each piece uses, and the compositor that recolours them
-  state/    the answers, what the results screen says, links, and later saved outfits
+  state/    the answers, what each screen says, and links
   ui/       React components, one folder each (component, CSS module, stories)
-  ui/parts/ the redesign's shared pieces: buttons, chip, colour tile, piece row, stamp, toast…
+  ui/parts/ the shared pieces: buttons, chip, colour tile, piece row, stamp, toast…
   docs/     Storybook pages: the design system's foundations
   styles/   global CSS: tokens, fonts, base styles
 docs/       the spec's companions: rules, decisions, research, this guide
@@ -71,23 +70,16 @@ This is built from scratch (`color/`), because it is part of what the project de
 
 ### The theme from the outfit (`theme/deriveTheme.ts`)
 
-There is no brand colour. Every colour on the page is worked out from what is being worn, so the outfit stays the most colourful thing on screen. `deriveTheme(items, mode)` takes the outfit's coloured blocks and returns every colour role for light or dark mode:
+There is no brand colour. The page is a plain grey, pale in light mode and near-black in dark, and the outfit's own colour goes behind the figure, so the clothes stay the most colourful thing on screen (D54, D67). `deriveTheme(items, mode)` takes the outfit's coloured blocks and returns every colour role for one mode:
 1. **The outfit hue.** An average of the pieces' hues, taken around the colour circle (350° and 10° average to 0°, not 180°). Bigger, more colourful pieces count for more; near-greys have no real hue and don't count.
-2. **The page.** A plain grey: pale in light mode, near-black in dark. Cards sit slightly lighter. All the outfit's colour goes behind the figure instead (see the backdrop below).
-3. **Text, borders, the accent.** Each is *solved*, not picked: a binary search on lightness finds the value nearest the page that still reaches its contrast target (7.1:1 for body text, 4.7:1 for muted text, 3.1:1 for borders and the accent). The accent is the outfit's most colourful piece, moved in lightness only if it is too close to the page.
-4. **Outlines.** A piece that still blends into its background (a charcoal jacket on the dark stage) gets a thin outline in its own hue, solved to 3:1.
+2. **The backdrop** (`theme/backdrop.ts`, D70). The figure stands on the hue *opposite* the outfit's, like a photographer's paper roll: a navy outfit on sand, a brown one on pale blue. Then every piece you can see is measured against it, in lightness and colour together. If one is too close, the search tries about 800 other backdrops and takes the one nearest the first that clears them all. A light grey suit gets a deeper blue. It stays pale enough in both modes for dark text.
+3. **What sits on the backdrop** (arrows, dots, labels) uses the light mode's ink in both modes. One attribute, `data-on-stage`, swaps those tokens for everything inside the panel.
+4. **Text on the page** is two fixed colours per mode, because those already clear their contrast floors on the plain page.
 5. **Caching.** `themeFor` derives both modes once per outfit, so switching mode costs nothing.
 
-Before any piece is chosen, the theme comes from a neutral grey; that result is exactly what `tokens.css` ships, and a test keeps the two in step.
+Before any piece is chosen, the theme is a plain grey; that result is exactly what `tokens.css` ships, and a test keeps the two in step.
 
-**The redesign's colours (D54, D67).** The new screens use fewer solved colours:
-- **The backdrop** (`theme/backdrop.ts`, D70). The figure stands on the hue *opposite* the outfit's, like a photographer's paper roll: a navy outfit on sand, a brown one on pale blue. Then every piece you can see is measured against it, in lightness and colour together. If one is too close, the search tries about 800 other backdrops and takes the one nearest the first that clears them all. A light grey suit gets a deeper blue. It stays pale enough in both modes for dark text.
-- **What sits on it** (arrows, dots, labels) uses the light mode's ink in both modes. One attribute, `data-on-stage`, swaps those tokens for everything inside the panel.
-- **Text on the page** is two fixed colours per mode, because those already clear their contrast floors on the plain page.
-
-These roles sit beside the old ones until the cutover.
-
-**The contrast invariant** is the guarantee behind it: whatever the outfit, in both modes, text reaches 4.5:1 and controls and garment blocks 3:1 on whatever they sit on. It is tested over every library colour alone, every pair of library colours, the golden outfits, random whole outfits, and random colours of the visitor's own (since "Can't find your colour?" accepts any colour). Testing it that way found one real gap: see the session 10 log.
+**The contrast invariant** is the guarantee behind it: whatever the outfit, in both modes, text reaches 4.5:1 on whatever it sits on, and the focus ring shows everywhere. It is tested over every library colour alone, every pair of library colours, the golden outfits and random whole outfits. Testing it that way found one real gap: see the session 10 log.
 
 ## 5. The engine
 
@@ -150,18 +142,17 @@ Checking every outfit one by one, rule by rule, took seconds. The fast version a
 A differential test proves the fast result equals the slow one-by-one ranking exactly.
 
 ### After ranking
-- **Strategies and explanations** (`strategies.ts`, `explain.ts`): each outfit gets a name such as Business Classic, Colour Pop, Denim Anchor or Tonal Navy, a one-sentence reason and rule tags. Specific names are checked before the general contrast bands (High, Balanced, Soft). The reason comes in two parts (D39): what the outfit does ("Easy contrast") and the pieces that do it ("an optic white casual shirt a step lighter than the khaki chinos, under a navy structured blazer"). The screen puts the event between them: "Easy contrast for dinner out: …". The explanation also carries the strongest rule's own note, the evidence behind the pick, which the stage shows under "The Classic Choice".
+- **Strategies and explanations** (`strategies.ts`, `explain.ts`): each outfit gets a name such as Business Classic, Colour Pop, Denim Anchor or Tonal Navy, a one-sentence reason and rule tags. Specific names are checked before the general contrast bands (High, Balanced, Soft). The reason comes in two parts (D39): what the outfit does ("Easy contrast") and the pieces that do it ("an optic white casual shirt a step lighter than the khaki chinos, under a navy structured blazer"). The screen puts the event between them: "Easy contrast for dinner out: …". The explanation also carries every reason in the outfit's favour, strongest first, which the screen shows under "Why this works".
 - **The first screen** (`diversify.ts`): the top pick, then five alternatives in rank order. Each must differ from everything already shown in what you see (D40): the jacket's colour, or the trousers' when the jacket is the same colour; without a jacket, the top or the trousers. A jacket against no jacket always differs. A different cut in the same colour (linen trousers for chinos, a loafer for a lace-up) doesn't count: it barely shows. No jacket colour appears more than twice, and neither does a trouser colour among outfits without a jacket. The mix of jackets follows the event: an interview shows five or six suits and blazers, the office two or three, home none. Where the event welcomes both, at least two outfits have a jacket and two don't. The kind that is short can rank far down, so the search for it goes five times deeper than the 2,000 ranks it scans for the rest. If a list can't give all that (your own jacket is fixed), the rules relax one at a time, and in the end the screen fills by rank.
-- **See all** (`page.ts`): pages of 20 through the full list, filterable by contrast. Every valid outfit is reachable.
 - **Swaps** (`swaps.ts`): for one piece of the outfit on screen, the ranked alternatives with everything else held. The list leads with the best option in each colour, then the rest (D38), so the first five are five colours, not five cuts of one.
-- **Empty results** (`empty.ts`): when nothing fits, which rule removed the most outfits, the one piece whose release would bring back the most, and the one preference whose release would (the jacket back to Either, or one colour group allowed again).
+- **Nothing fits** (`stuck.ts`, D75): when nothing goes with your own pieces, the fewest of them to blame, what is wrong with each, and up to three events that would take them all.
 - **Check** (`check.ts`): no ranking at all, just the rules run on your outfit. Each fix is a small change (the nearest garment that fits the event, brown instead of black shoes) and is re-checked before it is offered.
 - **Whole outfits** (`whole.ts`): ranking 76 million outfits is too slow, so the app starts from the classic pairings. Each canon pair that can work at the event becomes a "seed" of two pieces, each seed is ranked like a find, and the lists are merged. An event adds seeds of its own, built from the garments that lead there in any colour, because the classic pairs never include a T-shirt with joggers. A look adds its own tops in the same way, and a second kind of trousers when no classic pair counts. If the preferences rule out every classic pair, the most usual top that still leaves an outfit seeds the list on its own, so the list is empty only when nothing at all fits.
 - **Preferences** (`prefs.ts`, D51): "Jacket" and "Avoid" from stage 2 only take outfits away. They remove candidates before ranking and never change a score, so the outfits left keep exactly their order. That makes them easy to prove: a test ranks with and without a preference and checks that the second list is the first with some outfits crossed out. Another test checks that the default preferences give exactly the old ranking. A colour you chose is never removed, even if you avoid its group. The look and the colour approach work the other way round: they lean the ranking and take nothing away (see "What the look and colour answers change").
 
 ### The worker
 The engine runs in a **Web Worker**, a background thread, so the page never freezes while it ranks.
-- `service.ts` holds the current ranked list and answers messages: results, a page, swaps, a check.
+- `service.ts` holds the current ranked list and answers messages: results, swaps, a check.
 - `wear` explains any one outfit, for when you change a piece on the result. It also says what Check would object to, which is nothing for an outfit the app could have suggested itself.
 - `client.ts` gives the UI a promise for each request. If you change an answer while results are on their way, the old results are discarded, so a stale list never flashes up.
 
@@ -173,29 +164,18 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `draw.ts` paints the list. It places letters one by one, each after the measured width of everything before it, which keeps the font's kerning and gives the tight spacing of the headings in every browser.
 - It stands on the outfit's backdrop colour, as the figure does in the app. Text on each colour block is dark or light, whichever contrasts more; for a few mid-tones neither the card's ink nor its paper reaches 4.5:1, so pure black or white is used.
 
-## 6. The interface (the first app, and the redesign so far)
+## 6. The interface
 
-**Design-first.** Nothing visual is invented in code. The owner designs each screen in Claude Design and approves it, and the code implements it. The design export is kept locally as a build reference.
+**Design-first.** Nothing visual is invented in code. Each screen is drawn in Claude Design first, the owner approves it there, and the code implements it.
 
-**The first app's state.** The answers live in one reducer (`state/answers.ts`), a pure function from the current answers and an action ("chose a garment", "back") to the next answers. `stepView` works out everything a step shows: progress, whether Continue is allowed, its label, and conflicts. So the rules for moving on are unit-tested without a browser.
-
-**The first app's components** (`ui/`), each with its CSS module and Storybook stories:
-- `AppShell` is the page frame.
-- `StepShell` holds one step: its question, progress, and Back and Continue.
-- `PathStep` and `EventStep` are radio cards.
-- `PiecesStep` holds a `PieceRow` per slot. Each row has a `GarmentCombobox` (plain name plus precise term) and a `ColorPicker` (search, usual colours, less common ones, "Can't find your colour?"). `GarmentCombobox` is a thin layer over `Combobox`, which the results' event list uses too. The results editor shows the same `PieceRow` in a compact form, under a piece's own row.
-- `ConflictAlert` flags pieces that can't go together, with the reason.
-- `Sheet` is the bottom sheet used on phones.
-- `Toast` confirms a change, with Undo where it can be undone, such as "Wear separate trousers". It stays until dismissed.
-
-**The redesign's shared pieces** (`ui/parts/`, session 13m) are the controls and small parts every new screen will use, built from the approved foundations (canvas FD3 and FD4) before any screen. Each is drawn only with the D54 tokens, so it follows the outfit's theme and both modes, and each has its stories under Parts in Storybook:
+**The shared pieces** (`ui/parts/`, session 13m) are the controls and small parts every screen uses, built from the approved foundations (canvas FD3 and FD4) before any screen. Each is drawn only with the design tokens, so it follows the outfit's theme and both modes, and each has its stories under Parts in Storybook:
 - *Controls:* `Button` (the ink main button and the quiet one), `RoundButton` (the stage's arrows, and Back beside a title), `Choices` (answers as chips that press and let go), `Question` (one optional question: a row that opens), `Chip` (a toggle with a tick when on), `ColourTile` (one colour in the picker: a radio, chosen by a ring, a badge and a bold name), `Switch`, `SearchField` and `LinkButton`.
 - *Pieces:* `PieceRow` in a `PieceList` (a piece you wear, or a slot the app picks), `Tell`, `Summary` (where and how, with Change), `SavedCard`, `Steps`, `Stamp`, `Toast` and `Keys`.
 - *Unavailable* is `aria-disabled`, not `disabled`: the control stays in the tab order and is announced as unavailable, so a keyboard or screen-reader user can still find it.
-- They sit beside the old components until the cutover (D49), when the screens move onto them and the old ones go.
+- `SavedCard` and `Keys` wait for v2 (D71): their designs are approved, and nothing shows them yet.
 
-**The redesign's screens** are built one at a time beside the current app, on their own page: `next.html` starts `NextApp`, as `index.html` starts `App`. The site's own address keeps the old app until every screen is ready; then one PR swaps them (D49). Until then the new one is online beside it, and a button shows only once the screen it opens exists (D64). `pnpm dev` serves the new page at `/styleversed/next.html`. A normal build leaves it out, and CI, which builds it to test it, deletes it before deploying.
-- `SiteHeader` is the top of every new screen: the name, How outfits are judged, Saved, and the switch between light and dark (a moon or a sun, D56). The page follows the device's setting until the visitor uses the switch.
+**The screens.** `main.tsx` starts `App`, which shows the screen that `state/flow.ts` says is open.
+- `SiteHeader` is the top of every screen: the name, How outfits are judged, Saved, and the switch between light and dark (a moon or a sun, D56). The page follows the device's setting until the visitor uses the switch.
 - `Landing` is the front door (canvas L4): the promise, the main button, the two tools, and an outfit with its reason. That outfit is the engine's real first pick for the everyday office. It ships as data (`state/landing.ts`), so the page doesn't wait for a ranking, and a test asks the engine the same question: if the engine ever changes its mind, the test fails.
 - `Where` is the first question (canvas S1f and S1d). The events are radio buttons in three groups, drawn as tiles; beside them is what the chosen one means. Those texts live in `data/eventGuide.ts`, each condensed from the events report. A wedding also asks for the time of day, through the shared `Segmented` control.
 - `How` is the second question (D69): jacket, weather, look, colour, and colours to avoid, as five closed rows with nothing chosen, so the outfit is one press away. A row opens only when pressed; an answer closes it and shows on it. The card beside it repeats in words what was asked for and leaves the rest to the app. The answers, their labels and those words live in `state/how.ts`, tested without a browser.
@@ -206,7 +186,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `state/suggestion.ts` holds the result's words and what changing a piece does, as pure functions. A suit counts as one piece: taking it off leaves trousers in its colour.
 - `useRanking` asks the engine as soon as there is an event and again as How is answered, so the outfit is usually ready before the result opens. If it isn't, the stage says what it's doing.
 - `Pieces` is the first question of Complete my outfit (canvas CP4): "What have you got?". Each slot is a row that opens to a picker. The figure wears your pieces in their colours and the rest in grey. One to three pieces lead on to Where and How, and the result keeps yours in every outfit, marked "yours".
-  - **The picker** shows the garments, then the colours: the usual ones first, and every library colour under its family (D73). `pickColours.ts` decides which chip a colour is under and what a search shows. Search chooses the colour you name. Its rules come from the first app's picker, and `ColourGroups` draws the colours here and on the result.
+  - **The picker** shows the garments, then the colours: the usual ones first, and every library colour under its family (D73). `pickColours.ts` decides which chip a colour is under and what a search shows. Search chooses the colour you name. `ColourGroups` draws the colours here and on the result.
   - **"Build an outfit around these"** on a result opens this screen with that piece in it and your answers kept.
 - `Verdict` answers Check my outfit (canvas KV7). Check starts on the same `Pieces` screen ("What are you wearing?"), asks Where, and skips How. Each point sits under the piece it is about, with the change that settles it; a point about the outfit together has the first row, "The whole outfit" (D74).
   - **The words** come from `state/verdict.ts`. It says "Change the shoes and it works." only when the engine has checked the changed outfit and found nothing left.
@@ -222,20 +202,9 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - **Back keeps your answers.** An address is only as new as the visit to it, so going back from How to change the event would lose what was said on How. `goTo` settles it: between the questions, Back and Forward change the screen and the latest answers stay. Each history entry also remembers two things. One is when its answers were given, so after a jump through the history menu the newest answers win, wherever they are. The other is the screen it was opened from, so the Back button on the page goes back in the history instead of adding to it. A link straight to How has nothing to go back to, so there it opens Where.
 - `useOutfitTheme` colours the page from an outfit. `applyTheme` writes the theme's tokens on `<html>` as custom properties, before the browser paints, and the CSS picks them up. From one outfit to the next it waits for the figure to be drawn, so the two fade together (D72). Its undo removes them, which brings back the neutral first-load values.
 - `useBoxHeight` measures the stage, because the figure is drawn at a height in pixels and the stage follows the window.
-- `motion.ts` is how the new app moves. `move(kind, update, { way })` makes a change as one movement, with a direction (in, out, open or close), and `useLinger` keeps something on screen while it fades out; `styles/motion.css` says which parts glide. `Reveal` (in `ui/parts`) opens and closes in place, and `OutfitView/crossfade.ts` fades one outfit into the next.
+- `motion.ts` is how the app moves. `move(kind, update, { way })` makes a change as one movement, with a direction (in, out, open or close), and `useLinger` keeps something on screen while it fades out; `styles/motion.css` says which parts glide. `Reveal` (in `ui/parts`) opens and closes in place, and `OutfitView/crossfade.ts` fades one outfit into the next.
 
-**The first app's results screen** (session 13) shows the find and whole-outfit results:
-- `ResultsScreen` asks the engine worker for the ranking, holds which outfit is on stage, and lays the parts out: stage and cards on the left, the editor on the right; on phones, one column.
-- `OutfitView` draws an outfit as the photo figure (below) on a `<canvas>`: it asks the figure worker for the picture and paints it at the screen's pixel density. Until the picture arrives (about a second the very first time, while the photos download; then a few milliseconds) a `Skeleton` stands in its place at the same size, so nothing moves. If the photos don't load, it asks again after 1.5, 4 and 10 seconds; then the skeleton stays, without its light. Its accessible name lists the pieces, so colour is never the only cue. Every outfit on screen goes through it.
-- `ResultStage` is the outfit on stage: its figure (440 px tall; 420 on tablets, 400 on phones), rank line ("BEST MATCH · 01 OF 214"), name, reason, "The Classic Choice" with its evidence note, and the tags as one quiet line ("Balanced contrast · Formality 3 of 5"). The seal and tags are plain text: as outlined pills they looked like buttons (D39).
-- `Alternatives` are the first screen's six outfits as cards, each with its figure at 64 × 170 px so outfits are compared by eye. A card is named by what it changes from the outfit on stage, jacket first ("Navy soft blazer, ecru leather sneakers"), with what it keeps on a quiet "Same khaki chinos" line. The card on stage is filled and badged "On stage". Three columns on desktop, two on tablets; on phones a sideways rail that leaves out the outfit on stage, already shown above it.
-- `ResultEditor` ("Your choices") holds the event and every piece as yours or suggested, and everything in it changes in place (session 14c). The event is the same kind of list as the garment list: step 2's events, grouped, each with its level. Change on one of yours opens step 3's own fields under its row, the garment list and the colour button, with the colour picker open; each change re-ranks. Start over sits at the top; it clears every answer, so it raises a toast with Undo. The pieces run outside in, Jacket, Top, Bottom, Shoes, the order the figure shows them. On the whole-outfit path the editor is "Your outfit", since nothing in it is yours yet. Swap on a suggested piece (Add, for no jacket) opens its `SwapList`: the options with everything else held, the best in each colour first ("5 colours · 75 options for the shoes"), then Show all. A dropdown on wider screens, a bottom sheet on phones. A pick goes on stage with the engine's own explanation; the rank line then says "YOUR SWAP · FROM NO. 01", since the swapped outfit doesn't hold that rank, and "Back to No. 01" returns to it. Under the pieces, Style options holds the shoe school and temperature matching; changing either re-ranks in place. On tablets the editor spans the width under the cards, in two columns.
-- `SeeAll` is every outfit that fits, twenty at a time, filtered by contrast. It's a native modal `<dialog>`, so focus stays inside it, Escape closes it and focus returns to the button that opened it.
-- **While a change ranks**, the last result stays on screen. If the answer takes more than 150 ms, the photo dims, the words go quiet and the rank line says "RANKING FOR DINNER OUT…"; a quicker answer never flickers. A swap list or See all page that fails to load says so in its place, with Try again.
-
-**The first app's check result** (session 14) is `CheckScreen`, built from the same parts. The stage shows a verdict ("Two things to look at") and a list of what was checked: the colours first, as a pass, then each issue with its source. Fix cards sit where the alternatives would. A fix changes your pieces and the outfit is re-checked at once; "Back to what you had" undoes it. The editor is "Your outfit": every piece is yours, changed in place as on Find, and Add on No jacket opens the jacket's fields. Its rows come from the pieces you entered, so a piece you are changing says what it still needs ("Choose a colour"). A change only holds once the outfit is complete again: close a piece with its colour still to choose and what you had comes back; swap a suit for a blazer and the trousers open next.
-
-What the screen says is worked out in `state/results.ts`, pure functions tested without a browser: the ranking request built from the answers, the card names (what differs from the stage, and the "Same …" line), the editor rows, the swap lists, the check verdict's words and fix cards, the counts and the announcement read out when a result arrives.
+**Drawing the outfit.** `OutfitView` draws every outfit in the app as the photo figure (below) on a `<canvas>`. It asks the figure worker for the picture and paints it at the screen's pixel density. Until the picture arrives (about a second the very first time, while the photos download; then a few milliseconds) a `Skeleton` stands in its place at the same size, so nothing moves. If the photos don't load, it asks again after 1.5, 4 and 10 seconds; then the skeleton stays, without its light. Its accessible name lists the pieces, so colour is never the only cue.
 
 ### The photo figure (built in session 13b, on screen since 13c)
 
@@ -296,15 +265,15 @@ The ratio can reach 7 (a jacket's lining is far brighter than its dark-grey clot
 A share link stores the answers and the outfit itself, not a random seed or a rank. A rule change can't make an old link open a different outfit. For example:
 
 ```
-?v=1&pa=f&ev=office&o=layer:none~top:dress-shirt.coral~bottom:wool-trousers.sand~footwear:derby.chocolate&p=0c&sh=c
+?s=result&ev=office&o=layer:none~top:dress-shirt.coral~bottom:wool-trousers.sand~footwear:derby.chocolate
 ```
-- `pa`: the path (here find).
+- `s`: the screen.
 - `ev`: the event.
 - `o`: the outfit.
-- `p`: which pieces you chose yourself.
-- `sh`: the shoe school.
+- `pa` and `c`: which tool, and your own pieces, in Complete and Check.
+- How's answers and the two options follow under their own names, only when you changed them.
 
-A link that can't be read opens the start and says so; it never crashes. Old colour names keep working through aliases.
+A link that can't be read falls back to the nearest thing that works: no event asks for one, a bad outfit shows the best. It never crashes. Old colour names keep working through aliases.
 
 ## 8. How it's tested
 
@@ -335,10 +304,10 @@ The plan of 7 December had 25 sessions (1 to 22, plus 6b, 6c and 7b). The redesi
 | 1–4 | Scaffold, colour science, catalogue | Done, in use |
 | 5–10 | The engine, links, the theme | Done, in use; later taught events, looks, colours and weather |
 | 11 | Tokens, Storybook, the page frame | Storybook in use; tokens and frame replaced by the redesign's |
-| 12–14 | The three steps, the results, swaps, the check | Built and live. The redesign replaces the screens and keeps the logic under them |
-| 15 | Theme on the page, dark mode | Done but for the colour transitions |
-| 16 | The outfit card | Layout done; the drawing is left |
-| 17–19 | Share, Saved (then "the Lookbook"), shortcuts | Left |
+| 12–14 | The three steps, the results, swaps, the check | Built, then replaced: the redesign's screens took over, and these were deleted at the cutover (D80) |
+| 15 | Theme on the page, dark mode | Done |
+| 16 | The outfit card | Done |
+| 17–19 | Share, Saved (then "the Lookbook"), shortcuts | Share done; Saved and shortcuts wait for v2 (D71) |
 | 20–22 | Accessibility audit, Storybook polish, launch | Left |
 
 Added on the way: the photo figure, the events research and the rules that came from it, and the redesign itself. What's left is one ordered list in `CLAUDE.md` §13.
@@ -774,11 +743,18 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *How the skeleton works:* its outline was traced once from the photos' masks and is kept as three SVG paths in the code (`outline.ts`). A picture would have had to load, which is the very thing being waited for. The light is a slanted white gradient that slides across, clipped to the outline. One skeleton often replaces another, first while ranking and then while drawing, so each starts its light at the point the page's clock says and they look like one.
 - *Why opening a piece moved the page:* the words were centred in the window while the list was showing, but started from the top, under reserved space, once a piece was open. Two layouts for one screen meant a jump between them at most window sizes. Now there is one.
 
+**Session 33 (21 Dec): the cutover (D80).**
+- *Built:* the redesign is the site, and the first app is deleted: its screens, state, tests, fonts and colour roles, and the parts of the engine only it used.
+- *From the owner:* keep a record of the old app before it goes. Every main screen of both apps was photographed at two widths in both modes, with a working copy of both, kept locally. The last commit with both apps is `d0b280d`.
+- *How we know nothing changed:* the new app's screens were photographed again after the deletion and compared pixel by pixel with the ones from before. They match, except that How outfits are judged and the phone view of Where grew by a pixel or two: some of their lines had borrowed their height from the old app.
+- *Worth understanding:* deleting code safely is mostly finding out what still uses it. A script listed every export that nothing in the app imports, and it was run again after each round, since each deletion exposes the next. That is how the paged list, the contrast filter and the first explanation of an empty result turned out to be unused, and with them the last use of Zod.
+- *A speed test that failed for a good reason:* it failed only on GitHub, on its slower machines, and by little. Its limit was set when drawing the figure took 57 ms. The softer light and the jacket's shadow had since made it 140 ms, which a fast machine still passed. Three quarters of that was blurring the shadows. The blur now works out a row's mirrored ends once instead of at every pixel, skips empty rows, and reads memory in the order it lies. Drawing takes about 60 ms again, every pixel is the same, and the limit didn't move.
+- *Before phones, not after:* designing phones first would have meant keeping two apps working through it, and the site's own address would have kept showing the old one.
+
 **Still to come,** in order:
 1. Phones: design, then build.
-2. The cutover: the new app goes live and the first one is deleted.
-3. The accessibility audit and Storybook polish.
-4. Launch polish and the README case study.
+2. The accessibility audit and Storybook polish.
+3. Launch polish and the README case study.
 
 Then v2: Saved, and the keyboard shortcuts.
 

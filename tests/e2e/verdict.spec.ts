@@ -1,5 +1,5 @@
 /**
- * The redesign's Check my outfit (canvas KP, KV7): what you have on, then where, then a verdict with
+ * Check my outfit (canvas KP, KV7): what you have on, then where, then a verdict with
  * the smallest change that settles it.
  */
 import AxeBuilder from '@axe-core/playwright';
@@ -16,7 +16,7 @@ const BOARD =
   '&pa=c&ev=office&c=layer:sport-coat.navy~top:ocbd.light-blue~bottom:chinos.olive~footwear:derby.black';
 
 async function open(page: Page, query: string) {
-  await page.goto(`./next.html${query}`);
+  await page.goto(`./${query}`);
   await expect(page.locator('canvas').first()).toHaveAttribute('data-drawn', '', {
     timeout: 15_000,
   });
@@ -42,7 +42,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test('from what you have on to a verdict, a change and back', async ({ page }) => {
-  await page.goto('./next.html');
+  await page.goto('./');
   await button(page, /^Check my outfit/).click();
   await expect(heading(page)).toHaveText('What are you wearing?');
   const next = button(page, 'Next: where you’re going');

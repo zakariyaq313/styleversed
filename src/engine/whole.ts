@@ -15,7 +15,7 @@ import { rankAll, slotCandidates, type RankedList, type SlotChoice } from './enu
 import { leanOf } from './events';
 import { GATES } from './gates';
 import { lookOf, approachFit, approachOf, belongs, lookLean, tooBlack } from './looks';
-import { pieceRange, rangeGap, type ContrastBand } from './metrics';
+import { pieceRange, rangeGap } from './metrics';
 import { prefsOf, suggestable } from './prefs';
 import { compareRanked } from './rank';
 import type { Piece, ResolvedOutfit } from './resolve';
@@ -439,15 +439,6 @@ export function rankWhole(ctx: EvalContext): RankedList {
     score(rank) {
       const [l, r] = src(rank);
       return l.score(r);
-    },
-    band(rank) {
-      const [l, r] = src(rank);
-      return l.band(r);
-    },
-    nextInBand(b: ContrastBand, from) {
-      if (from !== 0 && from !== sizeOf()) src(from);
-      for (let r = from; reach(r); r++) if (this.band(r) === b) return r;
-      return null;
     },
     outfit(rank) {
       const [l, r] = src(rank);

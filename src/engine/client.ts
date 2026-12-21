@@ -3,7 +3,6 @@
  * supersede older ones still in flight (their promise rejects with `Superseded`), so a quick
  * change of answers never shows a stale list.
  */
-import type { PageQuery } from './page';
 import type { OutfitIds } from './resolve';
 import type { EvalContext, SlotRead } from './rules';
 import type { Ask, Message, Reply } from './service';
@@ -17,7 +16,7 @@ export interface WorkerLike {
   terminate(): void;
 }
 
-/** Results, or a page or swaps of a list, that newer results replaced before they arrived. */
+/** Results, or the swaps of a list, that newer results replaced before they arrived. */
 export class Superseded extends Error {
   constructor() {
     super('Superseded by a newer request.');
@@ -31,9 +30,7 @@ type MessageBody = Message extends infer M ? (M extends Message ? Omit<M, 'id'> 
 export interface EngineClient {
   /** It was closed or has crashed: every request rejects, so only a new engine can answer. */
   readonly stopped: boolean;
-  /** `blame`: when nothing fits, which of the chosen pieces are in the way. */
-  results(ask: Ask, how?: { blame?: true }): Promise<ReplyOf<'results'>>;
-  page(listId: number, query: PageQuery): Promise<ReplyOf<'page'>>;
+  results(ask: Ask): Promise<ReplyOf<'results'>>;
   swaps(
     listId: number,
     stage: OutfitIds,
@@ -94,8 +91,7 @@ export function createClient(worker: WorkerLike): EngineClient {
     get stopped() {
       return stopped !== null;
     },
-    results: (ask, how) => send<'results'>({ kind: 'results', ask, ...how }),
-    page: (listId, query) => send<'page'>({ kind: 'page', listId, query }),
+    results: (ask) => send<'results'>({ kind: 'results', ask }),
     swaps: (listId, stage, slot, limit) =>
       send<'swaps'>({
         kind: 'swaps',
