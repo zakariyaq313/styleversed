@@ -21,7 +21,7 @@ The full log, with reasons, is in `docs/decisions.md`.
 - **The outfit card is in v1:** a designed, collectible image drawn on a canvas by our own code.
 - **Static app.** No backend, no login, no paid APIs. Persistence lives in LocalStorage.
 - **Photo upload and eyedropper are stretch**, not v1.
-- **The design is approved** (desktop, 2026-12-19). The spec is the Claude Design canvas "StyleVersed redesign"; §8.4 names the board for each screen. Phones are designed after the desktop build. The first design (2026-12-09, exported to the git-ignored `design-reference/`) and the app built from it are history (D80). The repo's design documentation is Storybook (§8.6). No OKLCH values, scores or ranks in the app.
+- **The design is approved** (desktop, 2026-12-19). The spec is the Claude Design canvas "StyleVersed redesign"; §8.4 names the board for each screen. The phone layouts are D81. The first design (2026-12-09, exported to the git-ignored `design-reference/`) and the app built from it are history (D80). The repo's design documentation is Storybook (§8.6). No OKLCH values, scores or ranks in the app.
 - **UI is design-first.** No UI work (layout, components, tokens, typography, visual styling) starts until the owner has approved its design. Since 2026-12-14 the agent creates the designs as Claude Design artifacts from Claude Code and the owner reviews them on the canvas. The agent implements approved designs; it doesn't invent UI. Logic, data, tests and infrastructure need no design.
 - **The agent commits; the owner merges.** Each session gets a short-lived branch off `main` (e.g. `session-6-scoring`). The agent commits with the `Co-Authored-By: Claude` trailer, pushes, and opens a pull request whose description says what changed and why. Each session also updates `docs/how-it-works.md`: the guide to the app's structure, and a session log entry (what was built, the owner's calls, what is worth understanding). CI runs on the PR; the owner merges. If the previous PR isn't merged yet, the new branch stacks on it and the PR says so. The agent never merges or pushes to `main`. A GitHub ruleset enforces it on the public repo: pull requests only, CI must pass, no force-push.
 
@@ -34,7 +34,7 @@ The full log, with reasons, is in `docs/decisions.md`.
 6. **Nothing fits:** names the pieces at fault, the fewest that explain it (D75), swaps them on request with Undo, and lists the events the pieces still work for.
 7. **How outfits are judged:** every rule in plain words with its source and evidence tier, and the two options: shoe school (Continental or English) and Temperature-matched (off by default, labelled weakly sourced).
 8. **Suit:** a suit is one piece and fills Bottom. Another jacket, or none, releases it and leaves trousers in its colour.
-9. **Share:** Copy link (reopens the exact outfit and answers, §10) and **Download the card** (§8.5); on phones, the native share sheet.
+9. **Share:** Copy link (reopens the exact outfit and answers, §10) and **Download the card** (§8.5); on phones, the phone's own share menu first.
 10. **Saved:** moved to v2 (D71).
 11. **Theme:** generated from the outfit, in light and dark (following the device, with a switch in the header, D56), with zero layout shift and no lost state on switch. Neutral until there is an outfit.
 12. **Accessibility:** WCAG 2.2 AA; everything in §9 passes, and axe reports no violations.
@@ -218,7 +218,11 @@ The canvas is the layout spec (desktop, 1440 × 900); the boards are in brackets
 - **Search for a colour** (D33, `searchFor`): a colour's own name, a shop name or an alias selects exactly that colour ("“maroon” is called Burgundy here."), under "Not usual for …" when the garment isn't usually made in it. Thirteen family words ("green", "greys") filter the garment's colours, or show the whole family as not usual. Part of a name filters. Search never jumps to a different colour.
 - **A piece you own** may be any library colour (D31), under "Not usual for chinos · yours might be".
 - **Theme:** neutral until there is an outfit on screen, then from that outfit.
-- **Phones (< 768 px):** designed after the desktop build: sheets for the picker and the piece options, targets ≥ 44 px, the native share sheet.
+- **Phones (< 768 px, D81).** Targets ≥ 44 px, nothing overflows at 360 px, and every swipe has a button. `usePhone` switches parts that differ; sizes are in each module's `max-width: 767px` block. Tablets keep the desktop's parts in one column.
+  - *Landing:* a row of three real outfits to swipe, each opening its event's result. *Main buttons* sit in a `Dock` at the bottom.
+  - *Result:* the stage fills the screen, with a `Sheet` at the bottom (where, Share, the name, the effect). Pulled up, it lies over the figure, which stays as it is; with a piece open, the figure shrinks to stay whole above the options.
+  - *Pieces:* tags beside the figure, each opening a `Sheet` with the picker. *Check, Nothing fits:* the words, the figure, then the piece to change first.
+  - *Judged:* the labels and the options fold; the groups stick to the top. *Share:* a bottom sheet with the phone's own share menu (`nativeShare.ts`).
 - **Shortcuts** (v2, D71; single-key, can be turned off, per SC 2.1.4): `←`/`→` previous/next outfit · `1–4` change a piece · `S` save · `Shift+S` copy the link · `D` download the card · `B` Saved · `T` light or dark · `Enter` next step · `Alt+←` back · `?` this sheet · `Esc` close.
 
 ### 8.5 The outfit card (`src/card/`)
@@ -226,7 +230,7 @@ A designed, collectible image of one outfit, the kind people keep. It is not a s
 - `layout.ts` turns a `RankedOutfit` plus theme into a **draw list** (rects, text runs, positions) at a fixed card size. This is pure and unit-tested: text fits, contrast passes, and nothing overflows with the longest names.
 - `draw.ts` paints the list on a canvas. It gamut-maps every colour with `src/color/` and converts it to sRGB, and places letters one by one, since a canvas's own `letterSpacing` isn't in every browser.
 - **The face (D50, D78, canvas OC11; built in `layout.ts`):** 1080 × 1512 on the outfit's backdrop (the light mode's `stage`, D67). Left: "StyleVersed" above the name (Bricolage, 108 px on two lines, smaller if it doesn't fit), then the event's phrase and "{effect} · {level name}". The figure stands centred in the 760 px column, 1070 px tall, 44 px off the bottom; "Classic." is stamped by the figure's shoulder when the outfit holds a canon pair. Right: a 320 px column of one colour block per piece by area weight (a suit is one block), each named with its colour and garment (shoes in the plural), in ink or paper by contrast (black or white if neither reaches 4.5:1). No raw numbers on the face: the level is named. The site's address joins "StyleVersed" once there is a domain (D78).
-- `ui/Share/paintCard.ts` loads the fonts and the figure, then paints the card on the dialog's canvas; Download saves that canvas as a PNG with `toDataURL` (not `toBlob`, which Chrome puts off until the page is idle). `state/share.ts` makes the link and the file name, which carries the outfit's strategy and colours. Phones will use the Web Share API with files.
+- `ui/Share/paintCard.ts` loads the fonts and the figure, then paints the card on the dialog's canvas; Download saves that canvas as a PNG with `toDataURL` (not `toBlob`, which Chrome puts off until the page is idle). `state/share.ts` makes the link and the file name, which carries the outfit's strategy and colours. On phones `nativeShare.ts` hands the same picture to the Web Share API.
 - Text is measured by a function the caller passes (the canvas's `measureText` in the app), so the layout is tested without a canvas: fit with every strategy name, event and the longest names, and contrast for every library colour and backdrop hue (`layout.test.ts`).
 
 ### 8.6 Design system documentation (Storybook)
@@ -299,11 +303,11 @@ One short-lived branch and PR per item, at about 2 hours a day. The first plan's
 - **The redesign:** research, every desktop screen approved, foundations and dark mode (D54), the shared parts.
 - **New screens:** Landing, Where, How, the result, Complete my outfit, Check my outfit, How outfits are judged and Share.
 - **The cutover** (D80): the redesign is the site, and the first app is gone.
+- **Phones** (D81): their own layouts for every screen, and the phone's share menu.
 
 **Left for v1, in order**
-1. **Phones:** design, then build, then the native share sheet.
-2. **Accessibility audit** (with a manual screen-reader pass) and **Storybook polish**.
-3. **Launch:** first-load polish, README case study, the domain (and its address on the card), final deploy.
+1. **Accessibility audit** (with a manual screen-reader pass) and **Storybook polish**.
+2. **Launch:** first-load polish, README case study, the domain (and its address on the card), final deploy.
 
 **v2 (D71):** Saved (SV1, SV0) and what the device remembers (§10); single-key shortcuts (ST3).
 

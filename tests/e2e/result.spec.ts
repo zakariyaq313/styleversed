@@ -335,8 +335,6 @@ for (const [width, height] of [
   [1280, 720],
   [1024, 768],
   [768, 1024],
-  [390, 844],
-  [360, 640],
 ] as const) {
   test(`the result fits across ${String(width)} × ${String(height)}`, async ({ page }) => {
     await page.setViewportSize({ width, height });

@@ -16,7 +16,9 @@ import { Chip } from '../parts/Chip/Chip.tsx';
 import { Choices } from '../parts/Choices/Choices.tsx';
 import { ColourGroups } from '../parts/ColourGroups/ColourGroups.tsx';
 import { SearchField } from '../parts/SearchField/SearchField.tsx';
+import { SwipeRow } from '../parts/SwipeRow/SwipeRow.tsx';
 import { Tell } from '../parts/Tell/Tell.tsx';
+import { usePhone } from '../usePhone.ts';
 import styles from './Picker.module.css';
 
 export interface PickerProps {
@@ -36,6 +38,7 @@ const CHIPS = COLOUR_TABS.map(({ value, label, dots }) => ({
  * other is under its family (D73), since theirs may be one the garment isn't usually sold in (D31).
  */
 export function Picker({ slot, piece, onPick }: PickerProps) {
+  const phone = usePhone();
   const garments = GARMENT_PICKER[slot];
   const garment = garments.find((g) => g.id === piece?.[0]);
   const changed = useChanged(garment?.id);
@@ -49,7 +52,7 @@ export function Picker({ slot, piece, onPick }: PickerProps) {
 
   return (
     <div className={styles.picker}>
-      <div className={styles.garments} role="group" aria-label="Garment">
+      <SwipeRow label="Garment" chosen={garment?.id}>
         {garments.map((g) => (
           <Chip
             key={g.id}
@@ -64,7 +67,7 @@ export function Picker({ slot, piece, onPick }: PickerProps) {
             {g.name}
           </Chip>
         ))}
-      </div>
+      </SwipeRow>
       {garment ? (
         <>
           {garment.tell ? (
@@ -75,7 +78,7 @@ export function Picker({ slot, piece, onPick }: PickerProps) {
           <div className={styles.search}>
             <SearchField
               label={`Search colours for ${garment.plural}`}
-              placeholder="Search a colour, or a shop’s name for it"
+              placeholder={phone ? 'Search a colour' : 'Search a colour, or a shop’s name for it'}
               value={query}
               onChange={(typed) => {
                 setQuery(typed);
@@ -91,6 +94,7 @@ export function Picker({ slot, piece, onPick }: PickerProps) {
             </p>
           </div>
           <Choices
+            row
             label="Kind of colour"
             options={CHIPS}
             chosen={found ? [] : [tab]}

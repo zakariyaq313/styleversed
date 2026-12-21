@@ -197,7 +197,7 @@
   font: var(--type-small);
 }
 
-/* One column until phones and tablets get their own design. */
+/* Tablets: one column. */
 @media (max-width: 899px) {
   .panel {
     --share-pad: var(--space-24);
@@ -212,6 +212,98 @@
   .words {
     order: -1;
     padding: var(--space-24);
+  }
+}
+
+/* Phones: a sheet from the bottom, as tall as what's in it (D81). */
+@media (max-width: 767px) {
+  .dialog {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - var(--space-20));
+    margin: auto 0 0;
+    border-radius: var(--corner-dialog) var(--corner-dialog) 0 0;
+    translate: 0 40px;
+  }
+
+  .panel {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 28px var(--space-20) var(--space-20);
+  }
+
+  /* It always fits, unless the phone is on its side. */
+  @media (min-height: 480px) {
+    .panel {
+      touch-action: pinch-zoom;
+    }
+  }
+
+  /* The handle, to swipe it away by; Close does the same. */
+  .panel::before {
+    position: absolute;
+    top: 11px;
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 5px;
+    border-radius: var(--corner-pill);
+    background: color-mix(in oklch, var(--ink) 22%, transparent);
+    content: '';
+  }
+
+  .words {
+    display: contents;
+  }
+
+  .title {
+    max-width: none;
+    font-size: 26px;
+    letter-spacing: var(--tracking-d3);
+  }
+
+  .close {
+    position: static;
+  }
+
+  .lead {
+    display: none;
+  }
+
+  /* The title's row, then the card, then the ways. */
+  .side {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding: 0;
+    background: none;
+  }
+
+  .card {
+    width: min(100%, (100dvh - 260px) * 1080 / 1512);
+    height: auto;
+    box-shadow: 0 14px 36px rgb(20 20 10 / 18%);
+  }
+
+  .ways {
+    display: grid;
+    grid-row: 3;
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 0;
+  }
+
+  .ways > button {
+    min-height: 50px;
+    padding-inline: 8px;
+  }
+
+  /* The phone's own menu, when there is one, over the other two. */
+  .ways > button:first-child:nth-last-child(n + 5),
+  .link,
+  .note {
+    grid-column: 1 / -1;
   }
 }
 

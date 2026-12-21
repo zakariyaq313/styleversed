@@ -4,12 +4,6 @@
   gap: 12px;
 }
 
-.garments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
 .search {
   display: grid;
   grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
@@ -41,6 +35,23 @@
 @media (max-width: 767px) {
   .search {
     grid-template-columns: 1fr;
-    gap: 4px;
+    gap: 8px;
+  }
+
+  .search > :first-child {
+    max-width: none;
+    min-height: var(--target);
+  }
+
+  .note {
+    min-height: 0;
+  }
+
+  .note:empty {
+    position: absolute;
+  }
+
+  .colours {
+    min-height: 168px;
   }
 }

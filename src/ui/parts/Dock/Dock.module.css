@@ -1,0 +1,22 @@
+.dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 10px;
+  margin: auto calc(-1 * var(--space-20)) 0;
+  padding: 14px var(--space-20) var(--space-20);
+  border-radius: 26px 26px 0 0;
+  background: var(--surface-raised);
+  box-shadow: 0 -8px 30px rgb(0 0 0 / 9%);
+}
+
+.dock > button {
+  min-height: 50px;
+}
+
+@media (forced-colors: active) {
+  .dock {
+    border-top: 1px solid CanvasText;
+  }
+}

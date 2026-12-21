@@ -25,7 +25,7 @@ export const SLOT_NAME: Record<SlotRead, string> = {
 const GARMENT_BY_ID: ReadonlyMap<string, GarmentDef> = new Map(GARMENTS.map((g) => [g.id, g]));
 const isSuit = (garment: GarmentDef | undefined): boolean =>
   !!garment && garment.slot === 'layer' && coveredSlots(garment).includes('bottom');
-const phraseOf = (event: string | null): string =>
+export const phraseOf = (event: string | null): string =>
   (event ? EVENT_BY_ID.get(event)?.phrase : undefined) ?? '';
 
 /** "Meeting friends · Rugged look · No reds or pinks". */

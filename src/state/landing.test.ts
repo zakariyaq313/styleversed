@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createService, idsOf } from '../engine/service';
-import { askOf, START } from './flow';
-import { EXAMPLE, EXAMPLE_OUTFIT, exampleCaption } from './landing';
+import { askOf, flowReducer, START } from './flow';
+import { EXAMPLE, EXAMPLE_OUTFIT, EXAMPLES, exampleCaption } from './landing';
 
 /** The landing ships its outfit as data, so it must stay what the engine would really say. */
 describe('the landing’s example', () => {
@@ -22,6 +22,14 @@ describe('the landing’s example', () => {
 
   it('is stamped Classic only if the engine calls it one', () => {
     expect(best?.tags.classic).toBe(EXAMPLE.classic);
+  });
+
+  it.each(EXAMPLES)('leads the phone’s row to what it shows: $name', ({ event, outfit }) => {
+    const flow = flowReducer(START, { type: 'example', event });
+    expect(flow).toMatchObject({ screen: 'result', tool: 'suggest', event, outfit: null });
+    const its = askOf(flow);
+    const answer = its && createService().handle({ id: 1, kind: 'results', ask: its });
+    expect(answer?.kind === 'results' && answer.picks[0]?.ids).toEqual(idsOf(outfit));
   });
 
   it('captions it with the event first', () => {

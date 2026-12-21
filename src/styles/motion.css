@@ -32,6 +32,30 @@
   view-transition-class: part fold;
 }
 
+/* On a phone the sheet slides over the stage as one piece, and the figure grows or shrinks to the
+ * room left above it (D81). */
+:root[data-moving='sheet'] [data-move='stage'] {
+  view-transition-name: stage;
+}
+
+:root[data-moving='sheet'] [data-move='stage'] [data-room] > * {
+  view-transition-name: figure;
+}
+
+:root[data-moving='sheet'] [data-move='sheet'] {
+  view-transition-name: sheet;
+}
+
+:root[data-moving='sheet'] [data-move='header'] {
+  view-transition-name: header;
+}
+
+::view-transition-group(sheet) {
+  overflow: clip;
+  border-radius: var(--corner-dialog) var(--corner-dialog) 0 0;
+  background: var(--surface-raised);
+}
+
 /* Words that are replaced, not moved. */
 :root[data-moving='panel'] [data-move='swap'] {
   view-transition-name: match-element;

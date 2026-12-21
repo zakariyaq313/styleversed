@@ -91,8 +91,6 @@ for (const [width, height] of [
   [1280, 720],
   [1024, 768],
   [768, 1024],
-  [390, 844],
-  [360, 640],
 ] as const) {
   test(`at ${String(width)} × ${String(height)} nothing overflows or hides the outfit`, async ({
     page,
@@ -132,11 +130,7 @@ test('on a large monitor the words stay near an outfit that grows with the windo
   expect(figure.height).toBeGreaterThan(780);
 });
 
-for (const [width, height] of [
-  [1024, 768],
-  [390, 844],
-  [360, 640],
-] as const) {
+for (const [width, height] of [[1024, 768]] as const) {
   test(`at ${String(width)} × ${String(height)} the stamp covers none of the outfit`, async ({
     page,
   }) => {

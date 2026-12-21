@@ -22,6 +22,8 @@ import { Stage } from '../Result/Stage.tsx';
 import type { ColorMode } from '../useColorMode.ts';
 import { move } from '../motion.ts';
 import { useOutfitTheme } from '../useOutfitTheme.ts';
+import { usePhone } from '../usePhone.ts';
+import { PhonePieces } from './PhonePieces.tsx';
 import { Picker } from './Picker.tsx';
 import styles from './Pieces.module.css';
 
@@ -40,17 +42,21 @@ export interface PiecesProps {
   onCheck?: () => void;
 }
 
-const HINT = {
+export const HINT = {
   none: 'Add at least one piece, and we’ll pick the rest.',
   ready: '',
   whole: 'That’s a whole outfit, so there’s nothing left to pick.',
 };
 
+/** The first question of both tools: canvas CP4, and the phone's own (D81). */
+export const Pieces = (props: PiecesProps) =>
+  usePhone() ? <PhonePieces {...props} /> : <WidePieces {...props} />;
+
 /**
  * The first question of both tools (canvas CP4, KP, MC1): the visitor's pieces, on the figure in their
  * colours with the rest in grey, and a row for each slot that opens to add, change or remove one.
  */
-export function Pieces({
+function WidePieces({
   tool,
   pieces,
   start = null,

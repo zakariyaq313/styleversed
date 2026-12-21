@@ -27,6 +27,7 @@ describe('Nothing fits', () => {
       ['Bottom', 'Our pick, once the top works'],
       ['Shoes', 'Our pick, once the top works'],
     ]);
+    expect(v.rest).toBe('Bottom and shoes: our pick, once the top works.');
     expect(v.swap).toEqual({ label: 'Swap it for me', pieces: { layer: COAT.layer } });
     expect(v.events.map((e) => e.name)).toEqual([
       'Relaxed workplace',

@@ -88,9 +88,15 @@ export const ToCheck: Story = {
   args: { tool: 'check', pieces: { ...CHINOS, top: ['ocbd', 'light-blue'] } },
 };
 
-/** Phones: one column. A phone design comes after the desktop build. */
+/** Phones: a tag for each piece beside the figure (D81). */
 export const Phone: Story = {
   args: { pieces: CHINOS },
   tags: ['phone'],
   globals: { viewport: { value: 'phone', isRotated: false } },
+};
+
+/** A tag opened: its choices in a sheet, with the figure above. */
+export const PhoneOpen: Story = {
+  ...Phone,
+  play: ({ canvasElement }) => open(canvasElement, /^Bottom/),
 };

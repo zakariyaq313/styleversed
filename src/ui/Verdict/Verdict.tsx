@@ -8,7 +8,13 @@ import { capital, pieceName, type EvalContext, type SlotRead } from '../../engin
 import type { Flow } from '../../state/flow.ts';
 import { isMine, mineLabel, type Mine } from '../../state/pieces.ts';
 import { reasonParts, summaryText } from '../../state/suggestion.ts';
-import { changeName, oddsView, verdictView, wearing } from '../../state/verdict.ts';
+import {
+  changeName,
+  oddsView,
+  verdictView,
+  wearing,
+  type VerdictRow,
+} from '../../state/verdict.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { Button } from '../parts/Button/Button.tsx';
 import { Elsewhere } from '../parts/Elsewhere/Elsewhere.tsx';
@@ -20,6 +26,7 @@ import { Toast } from '../parts/Toast/Toast.tsx';
 import type { ColorMode } from '../useColorMode.ts';
 import { useLinger } from '../motion.ts';
 import { useOutfitTheme } from '../useOutfitTheme.ts';
+import { usePhone } from '../usePhone.ts';
 import { CompareStage } from './CompareStage.tsx';
 import { useVerdict } from './useVerdict.ts';
 import styles from './Verdict.module.css';
@@ -44,7 +51,8 @@ export interface VerdictProps {
 
 /**
  * Check my outfit's answer (canvas KV7): whether what the visitor has on works, what each point is
- * about, and the smallest change that settles it, which can be compared, put on and undone.
+ * about, and the smallest change that settles it, which can be compared, put on and undone. On phones
+ * the verdict comes before the figure, and the piece to change before the others (D81).
  */
 export function Verdict({
   client,
@@ -66,6 +74,7 @@ export function Verdict({
   const [toast, setToast] = useState(false);
   const note = useLinger(toast && before ? before : null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const phone = usePhone();
   useOutfitTheme(resolve(outfit), mode);
 
   // The button that put a fix on goes with it, so the focus moves to the new verdict once it's in.
@@ -79,11 +88,13 @@ export function Verdict({
   const event = judged ? (judged.ctx.event ?? null) : flow.event;
   const summary = <Summary text={summaryText({ ...flow, event })} onChange={onChange} />;
   if (failed || !judged) {
+    const waiting = <CompareStage outfit={outfit} label={mineLabel(flow.pieces, 'check')} />;
     return (
       <main className={styles.verdict} aria-busy={!failed}>
-        <CompareStage outfit={outfit} label={mineLabel(flow.pieces, 'check')} />
+        {phone ? null : waiting}
         <section className={styles.words}>
           {summary}
+          {phone && !failed ? waiting : null}
           <h1 tabIndex={-1} className={failed ? styles.title : 'visually-hidden'}>
             {failed ? 'That didn’t work.' : 'Checking your outfit'}
           </h1>
@@ -131,20 +142,85 @@ export function Verdict({
     onWear(wearing(fix.outfit));
   };
 
+  const figure = (
+    <CompareStage
+      outfit={ids}
+      label={mineLabel(flow.pieces, 'check')}
+      stamp={
+        works
+          ? worn.tags.classic
+            ? { text: 'Classic.', warn: false }
+            : null
+          : phone
+            ? null // The verdict is right above it.
+            : { text: stamp ?? '', warn: true }
+      }
+      compare={compare && { outfit: compare.outfit, name: changeName(ids, compare) }}
+    />
+  );
+  const together =
+    whole.length > 0 ? (
+      <PieceListItem move="part">
+        <PieceRow
+          slot="Together"
+          piece={{ name: 'The whole outfit', color: wheel(rows.map((row) => row.color)) }}
+        />
+        <PieceFlag notes={whole.map((issue) => issue.note)} />
+      </PieceListItem>
+    ) : null;
+  const pieceRow = (row: VerdictRow) => {
+    const yours = isMine(given, row.slot, ids);
+    const flagged = row.notes.length > 0;
+    return (
+      <PieceListItem key={row.slot} move="part">
+        <PieceRow
+          slot={row.color && yours ? `${row.label} · yours` : row.label}
+          piece={{ name: row.name, color: row.color && cssColor(row.color) }}
+          onOpen={
+            phone && !flagged
+              ? () => {
+                  onPiece(row.slot);
+                }
+              : undefined
+          }
+        />
+        {flagged ? (
+          <PieceFlag notes={row.notes} inline={!!odds && row.offers.length === 0}>
+            {row.offers.map(({ fix, label, color }) => (
+              <Button
+                key={label}
+                onClick={() => {
+                  putOn(fix);
+                }}
+              >
+                {color ? (
+                  <span className={styles.dot} style={{ background: cssColor(color) }} />
+                ) : null}
+                {label}
+              </Button>
+            ))}
+            <Button
+              variant="quiet"
+              onClick={() => {
+                onPiece(row.slot);
+              }}
+            >
+              {!row.color
+                ? 'Add one'
+                : row.slot === 'footwear' || now[row.slot]?.garment.name.endsWith('s')
+                  ? 'Change them'
+                  : 'Change it'}
+            </Button>
+          </PieceFlag>
+        ) : null}
+      </PieceListItem>
+    );
+  };
+  const toChange = rows.filter((row) => row.notes.length > 0);
+
   return (
     <main className={styles.verdict}>
-      <CompareStage
-        outfit={ids}
-        label={mineLabel(flow.pieces, 'check')}
-        stamp={
-          works
-            ? worn.tags.classic
-              ? { text: 'Classic.', warn: false }
-              : null
-            : { text: stamp ?? '', warn: true }
-        }
-        compare={compare && { outfit: compare.outfit, name: changeName(ids, compare) }}
-      />
+      {phone ? null : figure}
       <section className={styles.words} data-moves>
         {summary}
         <h1 ref={heading} tabIndex={-1} data-move="swap" className={styles.title}>
@@ -159,57 +235,12 @@ export function Verdict({
             {lead}
           </p>
         )}
+        {phone ? figure : null}
         <div className={styles.card} data-move="card">
           <PieceList label="Your outfit">
-            {whole.length > 0 ? (
-              <PieceListItem move="part">
-                <PieceRow
-                  slot="Together"
-                  piece={{ name: 'The whole outfit', color: wheel(rows.map((row) => row.color)) }}
-                />
-                <PieceFlag notes={whole.map((issue) => issue.note)} />
-              </PieceListItem>
-            ) : null}
-            {rows.map((row) => {
-              const yours = isMine(given, row.slot, ids);
-              return (
-                <PieceListItem key={row.slot} move="part">
-                  <PieceRow
-                    slot={row.color && yours ? `${row.label} · yours` : row.label}
-                    piece={{ name: row.name, color: row.color && cssColor(row.color) }}
-                  />
-                  {row.notes.length > 0 ? (
-                    <PieceFlag notes={row.notes} inline={!!odds && row.offers.length === 0}>
-                      {row.offers.map(({ fix, label, color }) => (
-                        <Button
-                          key={label}
-                          onClick={() => {
-                            putOn(fix);
-                          }}
-                        >
-                          {color ? (
-                            <span className={styles.dot} style={{ background: cssColor(color) }} />
-                          ) : null}
-                          {label}
-                        </Button>
-                      ))}
-                      <Button
-                        variant="quiet"
-                        onClick={() => {
-                          onPiece(row.slot);
-                        }}
-                      >
-                        {!row.color
-                          ? 'Add one'
-                          : row.slot === 'footwear' || now[row.slot]?.garment.name.endsWith('s')
-                            ? 'Change them'
-                            : 'Change it'}
-                      </Button>
-                    </PieceFlag>
-                  ) : null}
-                </PieceListItem>
-              );
-            })}
+            {phone ? toChange.map(pieceRow) : null}
+            {together}
+            {(phone ? rows.filter((row) => row.notes.length === 0) : rows).map(pieceRow)}
           </PieceList>
         </div>
         {all ? (

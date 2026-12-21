@@ -1,4 +1,5 @@
 import { Icon } from '../../icons/Icon.tsx';
+import { SwipeRow } from '../SwipeRow/SwipeRow.tsx';
 import styles from './Choices.module.css';
 
 export interface ChoicesProps<T extends string> {
@@ -9,6 +10,8 @@ export interface ChoicesProps<T extends string> {
   chosen: readonly T[];
   /** Called with the chip pressed, chosen or not: the caller decides what a second press does. */
   onChoose: (value: T) => void;
+  /** On phones, one row to swipe instead of several lines (D81). */
+  row?: boolean;
 }
 
 /**
@@ -16,33 +19,47 @@ export interface ChoicesProps<T extends string> {
  * every chip is a toggle button, and a chosen one is let go by pressing it again. On a chosen colour
  * group the tick takes the dots' place: a chip never changes width, so choosing never rewraps them.
  */
-export function Choices<T extends string>({ label, options, chosen, onChoose }: ChoicesProps<T>) {
+export function Choices<T extends string>({
+  label,
+  options,
+  chosen,
+  onChoose,
+  row = false,
+}: ChoicesProps<T>) {
+  const chips = options.map(({ value, label: name, dots, count }) => (
+    <button
+      key={value}
+      type="button"
+      className={styles.chip}
+      aria-pressed={chosen.includes(value)}
+      onClick={() => {
+        onChoose(value);
+      }}
+    >
+      {dots ? (
+        <span className={styles.dots} aria-hidden="true">
+          {dots.map((dot) => (
+            <span key={dot} className={styles.dot} style={{ background: dot }} />
+          ))}
+          <span className={styles.tick} data-enter="pop">
+            <Icon name="check" size={15} weight={2.8} />
+          </span>
+        </span>
+      ) : null}
+      {name}
+      {count === undefined ? null : <span className={styles.count}>{count}</span>}
+    </button>
+  ));
+  if (row) {
+    return (
+      <SwipeRow label={label} chosen={chosen.join()}>
+        {chips}
+      </SwipeRow>
+    );
+  }
   return (
     <div role="group" aria-label={label} className={styles.chips}>
-      {options.map(({ value, label: name, dots, count }) => (
-        <button
-          key={value}
-          type="button"
-          className={styles.chip}
-          aria-pressed={chosen.includes(value)}
-          onClick={() => {
-            onChoose(value);
-          }}
-        >
-          {dots ? (
-            <span className={styles.dots} aria-hidden="true">
-              {dots.map((dot) => (
-                <span key={dot} className={styles.dot} style={{ background: dot }} />
-              ))}
-              <span className={styles.tick} data-enter="pop">
-                <Icon name="check" size={15} weight={2.8} />
-              </span>
-            </span>
-          ) : null}
-          {name}
-          {count === undefined ? null : <span className={styles.count}>{count}</span>}
-        </button>
-      ))}
+      {chips}
     </div>
   );
 }

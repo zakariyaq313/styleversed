@@ -51,6 +51,8 @@ export const START: Flow = {
 export type FlowAction =
   | { type: 'home' }
   | { type: 'suggest' }
+  /** An outfit in the landing's row: its event's result, with nothing to answer first (D81). */
+  | { type: 'example'; event: string }
   | { type: 'complete' }
   | { type: 'check' }
   /** A whole outfit in Complete: nothing to add, so check it. */
@@ -108,6 +110,8 @@ export function flowReducer(flow: Flow, action: FlowAction): Flow {
       return fresh;
     case 'suggest':
       return { ...fresh, screen: 'where' };
+    case 'example':
+      return { ...fresh, screen: 'result', event: action.event };
     case 'complete':
       return { ...fresh, screen: 'pieces', tool: 'complete' };
     case 'check':

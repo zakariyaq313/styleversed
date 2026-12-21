@@ -670,3 +670,16 @@ Decided while building:
 - *Old addresses aren't kept.* `next.html` is deleted and nothing forwards from it, which replaces the note under D64: only the owner has used the site so far, so there are no shared links to protect. The code that read the first app's links is gone too.
 - *The record:* the owner asked to keep the old app for comparison. Screenshots of both apps with the same answers, a working copy and the measurements are local, in `Outfit Creators/Evolution/First app/`. `d0b280d` is the last commit that holds both.
 - *Until phones are designed,* the site works on a phone but has no layout made for one, which the first app had.
+
+**2026-12-21 · D81 The phone layouts (owner, session 34).** For windows under 768 px. Drawn as a page of phones and approved there; the owner picked "Full screen" from three results and "A row of outfits" from three landings.
+- *The landing* shows three real suggestions to swipe through (the office, a weekend, a wedding), each on its own backdrop. Tapping one opens that event's result, with nothing to answer first.
+- *The main button sits in a bar at the bottom*, in reach of the thumb whatever is scrolled. On Where the bar arrives with what the chosen event means, and on How it says the rest is our call.
+- *The result fills the screen.* The rest is in a sheet at the bottom, which is pulled up for the reason and the pieces.
+- *The figure is covered while reading, and shrinks while choosing* (the owner's question, after trying the first build, where it always shrank). The details slide over the large figure, which stays still. Once a piece is being changed the whole outfit moves into view above its options: under the sheet, the trousers and shoes would be hidden while they're chosen.
+- *Your pieces* are tags beside the figure, so nothing scrolls, and each opens the same kind of sheet.
+- *Check and Nothing fits* put the words before the figure. The piece to change comes first in the list, and the other pieces can be opened too. In Nothing fits, the pieces that are ours to pick take one line.
+- *How outfits are judged:* "Your options" folds into a row, and the groups stay at the top while the rules scroll. "What the labels mean" is a second row that wasn't on the drawing, which had left out what the evidence labels say.
+- *Share* is a sheet whose main button opens the phone's own share menu with the card and the link. Where the browser can't hand over a picture, Copy link is the main button.
+- *Every swipe has a button*: arrows for the outfits, the handle for the sheet, Close for Share (WCAG 2.5.1).
+- *An objection to a change of yours* shows as a stamp by the figure while the options are open, since they take the place of the words.
+- *Tablets* keep the desktop's parts in one column.

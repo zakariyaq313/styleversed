@@ -13,6 +13,7 @@ import { PieceList, PieceListItem, PieceRow } from '../parts/PieceRow/PieceRow.t
 import { Summary } from '../parts/Summary/Summary.tsx';
 import type { ColorMode } from '../useColorMode.ts';
 import { useOutfitTheme } from '../useOutfitTheme.ts';
+import { usePhone } from '../usePhone.ts';
 import styles from './Result.module.css';
 import { Stage } from './Stage.tsx';
 
@@ -36,7 +37,8 @@ export interface NothingFitsProps {
 
 /**
  * Nothing goes with the visitor's own pieces (canvas N7): which one is in the way and why, a swap
- * that settles it, and the events that would take them all.
+ * that settles it, and the events that would take them all. On phones the figure is small, under the
+ * words, and the pieces that are ours to pick take one line (D81).
  */
 export function NothingFits({
   flow,
@@ -51,6 +53,7 @@ export function NothingFits({
   onEvent,
 }: NothingFitsProps) {
   const { pieces, event } = flow;
+  const phone = usePhone();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (takeFocusRef.current) heading.current?.focus({ preventScroll: true });
@@ -58,7 +61,11 @@ export function NothingFits({
   }, [takeFocusRef, stuck]);
   const figure = useMemo(() => standIn(pieces), [pieces]);
   useOutfitTheme(figure, mode);
-  const { title, stamp, lead, rows, swap, events } = stuckView(pieces, event ?? 'none', stuck);
+  const { title, stamp, lead, rows, rest, swap, events } = stuckView(
+    pieces,
+    event ?? 'none',
+    stuck,
+  );
   const together = stuck.faults.length > 1;
   const swapIt = (
     <Button
@@ -70,16 +77,11 @@ export function NothingFits({
       {swap.label}
     </Button>
   );
+  const stage = { outfit: figure, label: mineLabel(pieces), pending: waiting };
   return (
-    <main className={styles.result} aria-busy={busy}>
-      <Stage
-        outfit={figure}
-        label={mineLabel(pieces)}
-        pending={waiting}
-        stamp={stamp}
-        stampTone="warn"
-      />
-      <section className={styles.words} data-moves>
+    <main className={phone ? styles.stuck : styles.result} aria-busy={busy}>
+      {phone ? null : <Stage {...stage} stamp={stamp} stampTone="warn" />}
+      <section className={phone ? styles.stuckWords : styles.words} data-moves>
         <div className={styles.talk} data-move="talk">
           <Summary text={summaryText(flow)} onChange={onChange} />
           <h1 ref={heading} tabIndex={-1} className={styles.name}>
@@ -87,9 +89,10 @@ export function NothingFits({
           </h1>
           <p className={styles.reason}>{lead}</p>
         </div>
+        {phone ? <Stage {...stage} shape="low" /> : null}
         <div data-move="card">
           <PieceList label="Your pieces">
-            {rows.map((row) => (
+            {(phone ? rows.filter((row) => row.name) : rows).map((row) => (
               <PieceListItem key={row.slot}>
                 <PieceRow
                   slot={row.name ? `${row.label} · yours` : row.label}
@@ -114,6 +117,11 @@ export function NothingFits({
                 ) : null}
               </PieceListItem>
             ))}
+            {phone && rest ? (
+              <PieceListItem>
+                <p className={styles.rest}>{rest}</p>
+              </PieceListItem>
+            ) : null}
           </PieceList>
         </div>
         {together ? <div className={styles.actions}>{swapIt}</div> : null}

@@ -42,7 +42,7 @@ export const Chosen: Story = { args: { event: 'friends' } };
 /** A wedding also asks for the time of day, because its colours follow it. */
 export const Wedding: Story = { args: { event: 'wedding' } };
 
-/** Phones: one column. A phone design comes after the desktop build. */
+/** Phones: the events' names, and the chosen one's meaning in a bar at the bottom (D81). */
 export const Phone: Story = {
   args: { event: 'wedding' },
   tags: ['phone'],

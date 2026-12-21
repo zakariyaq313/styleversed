@@ -72,7 +72,7 @@ export const Failed: Story = { args: { paint: () => Promise.reject(new Error('Of
 
 export const Dark: Story = { globals: { mode: 'dark' } };
 
-/** Phones: one column. A phone design comes after the desktop build. */
+/** Phones: a sheet from the bottom (D81). */
 export const Phone: Story = {
   tags: ['phone'],
   globals: { viewport: { value: 'phone', isRotated: false } },

@@ -204,6 +204,13 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `useBoxHeight` measures the stage, because the figure is drawn at a height in pixels and the stage follows the window.
 - `motion.ts` is how the app moves. `move(kind, update, { way })` makes a change as one movement, with a direction (in, out, open or close), and `useLinger` keeps something on screen while it fades out; `styles/motion.css` says which parts glide. `Reveal` (in `ui/parts`) opens and closes in place, and `OutfitView/crossfade.ts` fades one outfit into the next.
 
+**On phones** (under 768 px, D81) every screen has a layout of its own. `usePhone` tells a component which one to draw, only where the parts differ; where just the sizes do, it's CSS.
+- `Dock` is the bar at the bottom with the screen's main button. `SwipeRow` turns wrapping chips into one line to swipe, and keeps the chosen chip in view.
+- `Sheet` is the panel that comes up from the bottom, on the result and on your pieces. The stage takes the room that's left, and since the figure follows the stage's height (`useBoxHeight`), it shrinks by itself. For reading the details it shouldn't, so the stage is told to go on leaving only the room the resting sheet had (`--resting`), and the sheet lies over it.
+- `StageShape` names what the stage is on a phone: a card, the whole screen, partly covered, and so on. The header reads it from the page (`:has`) to know when it lies on the stage.
+- `useSwipe` (`ui/swipe.ts`) turns a finger's movement into left, right, up or down. The stylesheet's `touch-action` decides which movements reach it.
+- `nativeShare.ts` hands the card and the link to the phone's own share menu.
+
 **Drawing the outfit.** `OutfitView` draws every outfit in the app as the photo figure (below) on a `<canvas>`. It asks the figure worker for the picture and paints it at the screen's pixel density. Until the picture arrives (about a second the very first time, while the photos download; then a few milliseconds) a `Skeleton` stands in its place at the same size, so nothing moves. If the photos don't load, it asks again after 1.5, 4 and 10 seconds; then the skeleton stays, without its light. Its accessible name lists the pieces, so colour is never the only cue.
 
 ### The photo figure (built in session 13b, on screen since 13c)
@@ -751,10 +758,16 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *A speed test that failed for a good reason:* it failed only on GitHub, on its slower machines, and by little. Its limit was set when drawing the figure took 57 ms. The softer light and the jacket's shadow had since made it 140 ms, which a fast machine still passed. Three quarters of that was blurring the shadows. The blur now works out a row's mirrored ends once instead of at every pixel, skips empty rows, and reads memory in the order it lies. Drawing takes about 60 ms again, every pixel is the same, and the limit didn't move.
 - *Before phones, not after:* designing phones first would have meant keeping two apps working through it, and the site's own address would have kept showing the old one.
 
+**Session 34 (21 Dec): phones (D81).**
+- *Built:* the phone layouts for every screen, from the approved drawings, and the phone's own share menu.
+- *From the owner, while it was being built:* should the figure shrink when the sheet comes up, or stay large underneath? Both, by purpose. For reading, the sheet covers it. For changing a piece it shrinks, because the sheet would hide the very shoes being chosen.
+- *How we know the desktop didn't change:* 21 screens and states were photographed at three widths in both modes before the work and after it, and compared pixel by pixel.
+- *Worth understanding:* a browser reads a quick flick as a scroll that is still gathering speed, and takes the next tap for a finger stopping it. So after swiping to the next outfit, the first tap on an arrow did nothing. A test with real touches found it (0 of 40 taps arrived), and stopping the browser from the first movement fixed it (40 of 40). Stopping it later, or at the end, was too late.
+- *Also worth understanding:* on a phone the figure and the details compete for one small screen. Desktop shows both side by side; a phone has to decide which one matters at each moment. Most of D81 is that decision, screen by screen.
+
 **Still to come,** in order:
-1. Phones: design, then build.
-2. The accessibility audit and Storybook polish.
-3. Launch polish and the README case study.
+1. The accessibility audit and Storybook polish.
+2. Launch polish and the README case study.
 
 Then v2: Saved, and the keyboard shortcuts.
 

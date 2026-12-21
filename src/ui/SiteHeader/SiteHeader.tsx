@@ -1,5 +1,6 @@
 import { Icon } from '../icons/Icon.tsx';
 import type { ColorMode } from '../useColorMode.ts';
+import { usePhone } from '../usePhone.ts';
 import styles from './SiteHeader.module.css';
 
 export interface SiteHeaderProps {
@@ -17,6 +18,7 @@ export interface SiteHeaderProps {
 /**
  * The top of every screen (canvas L4): the name, how outfits are judged, Saved, and
  * the switch between light and dark (D56), which shows where it goes: a moon in light, a sun in dark.
+ * On phones it lies on the result's stage, and makes way while the sheet is up (D81).
  */
 export function SiteHeader({
   onHome,
@@ -26,9 +28,10 @@ export function SiteHeader({
   mode,
   onToggleMode,
 }: SiteHeaderProps) {
+  const phone = usePhone();
   const other = mode === 'dark' ? 'light' : 'dark';
   return (
-    <header className={styles.header}>
+    <header className={styles.header} data-move="header">
       <button
         type="button"
         className={styles.wordmark}
@@ -45,7 +48,7 @@ export function SiteHeader({
             aria-current={current === 'judged' ? 'page' : undefined}
             onClick={onJudged}
           >
-            How outfits are judged
+            {phone ? 'How we judge' : 'How outfits are judged'}
           </button>
         ) : null}
         {onSaved ? (

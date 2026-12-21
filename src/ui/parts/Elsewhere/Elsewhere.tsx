@@ -1,4 +1,5 @@
 import { Button } from '../Button/Button.tsx';
+import { SwipeRow } from '../SwipeRow/SwipeRow.tsx';
 import styles from './Elsewhere.module.css';
 
 export interface ElsewhereProps {
@@ -10,9 +11,9 @@ export interface ElsewhereProps {
 export function Elsewhere({ events, onEvent }: ElsewhereProps) {
   if (events.length === 0) return null;
   return (
-    <div className={styles.elsewhere} role="group" aria-label="It still works for">
+    <div className={styles.elsewhere}>
       <p aria-hidden="true">It still works for</p>
-      <div className={styles.events}>
+      <SwipeRow label="It still works for">
         {events.map(({ id, name }) => (
           <Button
             key={id}
@@ -24,7 +25,7 @@ export function Elsewhere({ events, onEvent }: ElsewhereProps) {
             {name}
           </Button>
         ))}
-      </div>
+      </SwipeRow>
     </div>
   );
 }

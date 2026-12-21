@@ -5,8 +5,8 @@ import { useOutfitTheme } from '../useOutfitTheme.ts';
 import { Landing, type LandingProps } from './Landing.tsx';
 
 /** The landing under its outfit's theme, as the app shows it. */
-function Themed({ mode, ...props }: LandingProps & { mode: 'light' | 'dark' }) {
-  useOutfitTheme(EXAMPLE_OUTFIT, mode);
+function Themed(props: LandingProps) {
+  useOutfitTheme(EXAMPLE_OUTFIT, props.mode);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
       <Landing {...props} />
@@ -17,7 +17,7 @@ function Themed({ mode, ...props }: LandingProps & { mode: 'light' | 'dark' }) {
 const meta = {
   title: 'Screens/Landing',
   component: Themed,
-  args: { mode: 'light', onSuggest: fn(), onComplete: fn(), onCheck: fn() },
+  args: { mode: 'light', onSuggest: fn(), onExample: fn(), onComplete: fn(), onCheck: fn() },
   render: (args, { globals }) => (
     <Themed {...args} mode={globals['mode'] === 'dark' ? 'dark' : 'light'} />
   ),
@@ -31,12 +31,16 @@ export const Default: Story = {};
 
 /** Before the two tools are built: only the main way in. */
 export const SuggestOnly: Story = {
-  render: ({ onSuggest }, { globals }) => (
-    <Themed onSuggest={onSuggest} mode={globals['mode'] === 'dark' ? 'dark' : 'light'} />
+  render: ({ onSuggest, onExample }, { globals }) => (
+    <Themed
+      onSuggest={onSuggest}
+      onExample={onExample}
+      mode={globals['mode'] === 'dark' ? 'dark' : 'light'}
+    />
   ),
 };
 
-/** Phones: one column, the words before the outfit. A phone design comes after the desktop build. */
+/** Phones: a row of outfits to swipe, and the three ways in under the thumb (D81). */
 export const Phone: Story = {
   tags: ['phone'],
   globals: { viewport: { value: 'phone', isRotated: false } },

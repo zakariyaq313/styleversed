@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { EVENT_GUIDE } from '../../data/eventGuide.ts';
 import { EVENT_BY_ID, EVENTS, type EventDef } from '../../data/occasions.ts';
 import { asksTime, type TimeOfDay } from '../../state/flow.ts';
@@ -7,6 +7,7 @@ import { Button } from '../parts/Button/Button.tsx';
 import { RoundButton } from '../parts/RoundButton/RoundButton.tsx';
 import { Segmented } from '../parts/Segmented/Segmented.tsx';
 import { Steps } from '../parts/Steps/Steps.tsx';
+import { usePhone } from '../usePhone.ts';
 import styles from './Where.module.css';
 
 export interface WhereProps {
@@ -34,7 +35,8 @@ const TIMES = [
 
 /**
  * The first question (canvas S1f and S1d): where you're going, and beside it what the chosen event
- * means. Nothing is chosen on arrival, since people tend to keep a default they didn't pick.
+ * means. Nothing is chosen on arrival, since people tend to keep a default they didn't pick. On
+ * phones the events are names only, and the meaning comes up from the bottom with Next (D81).
  */
 export function Where({
   event,
@@ -48,8 +50,15 @@ export function Where({
   check = false,
 }: WhereProps) {
   const id = useId();
+  const phone = usePhone();
   const chosen = event ? EVENT_BY_ID.get(event) : undefined;
   const means = event ? EVENT_GUIDE[event] : undefined;
+  const groups = useRef<HTMLDivElement>(null);
+  // The bar that comes up with the meaning can cover the event it's about.
+  useEffect(() => {
+    if (!phone || !event) return;
+    groups.current?.querySelector('label:has(:checked)')?.scrollIntoView({ block: 'nearest' });
+  }, [phone, event]);
   const anywhere = EVENT_BY_ID.get('none');
   return (
     <main className={styles.where} aria-labelledby={id}>
@@ -63,7 +72,7 @@ export function Where({
             Where are you going?
           </h1>
         </div>
-        <div role="radiogroup" aria-labelledby={id} className={styles.groups}>
+        <div ref={groups} role="radiogroup" aria-labelledby={id} className={styles.groups}>
           {GROUPS.map((group) => (
             <div
               key={group}
@@ -78,6 +87,7 @@ export function Where({
                 <EventTile
                   key={e.id}
                   name={id}
+                  hint={!phone}
                   event={e}
                   chosen={e.id === event}
                   onChoose={onEvent}
@@ -90,7 +100,7 @@ export function Where({
           <button type="button" className={styles.anywhere} onClick={onAnywhere}>
             <span>
               <span className={styles.name}>{anywhere.name}</span>{' '}
-              <span className={styles.hint}>· {anywhere.hint}</span>
+              {phone ? null : <span className={styles.hint}>· {anywhere.hint}</span>}
             </span>
             <Icon name="arrow-right" size={18} weight={2.4} />
           </button>
@@ -115,7 +125,7 @@ export function Where({
                 {means}
               </p>
             </>
-          ) : (
+          ) : phone ? null : (
             <p className={styles.lead}>
               Choose where you’re going. You’ll see what people usually wear there, and anything
               worth knowing, before we {check ? 'check your' : 'pick the'} outfit.
@@ -132,7 +142,7 @@ export function Where({
             <Button iconEnd="arrow-right" onClick={onNext}>
               {check ? 'Check my outfit' : 'Next'}
             </Button>
-            {check ? null : (
+            {check || phone ? null : (
               <p className={styles.after}>
                 Next, tell us more if you like, or go straight to the outfit.
               </p>
@@ -146,12 +156,14 @@ export function Where({
 
 interface EventTileProps {
   name: string;
+  /** What people wear there, under the name. */
+  hint: boolean;
   event: EventDef;
   chosen: boolean;
   onChoose: (event: string) => void;
 }
 
-function EventTile({ name, event, chosen, onChoose }: EventTileProps) {
+function EventTile({ name, hint, event, chosen, onChoose }: EventTileProps) {
   return (
     <label className={styles.tile}>
       <input
@@ -166,9 +178,9 @@ function EventTile({ name, event, chosen, onChoose }: EventTileProps) {
       />
       <span className={styles.tileText}>
         <span className={styles.name}>{event.name}</span>{' '}
-        <span className={styles.hint}>{event.hint}</span>
+        {hint ? <span className={styles.hint}>{event.hint}</span> : null}
       </span>
-      {chosen ? (
+      {chosen && hint ? (
         <span className={styles.tick} data-enter="pop">
           <Icon name="check" size={16} weight={2.8} />
         </span>

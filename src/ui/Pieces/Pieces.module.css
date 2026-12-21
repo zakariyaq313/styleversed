@@ -116,7 +116,7 @@
   }
 }
 
-/* One column until phones and tablets get their own design: the outfit, then the words. */
+/* Tablets: one column, the outfit and then the words. */
 @media (max-width: 899px) {
   .pieces {
     flex: none;
@@ -126,20 +126,6 @@
 
   .words {
     max-width: none;
-  }
-}
-
-@media (max-width: 767px) {
-  .pieces {
-    padding-inline: var(--space-20);
-  }
-
-  .title {
-    font-size: 30px;
-  }
-
-  .next {
-    flex-wrap: wrap;
   }
 }
 

@@ -15,7 +15,7 @@ const link = (page: Page) => dialog(page).getByRole('textbox', { name: 'Link to 
 
 async function open(page: Page, query = '?s=result&ev=friends') {
   await page.goto(`./${query}`);
-  await expect(pieces(page).first()).toBeVisible({ timeout: 15_000 });
+  await expect(button(page, 'Share')).toBeVisible({ timeout: 15_000 });
   await button(page, 'Share').click();
   await expect(card(page)).toBeVisible({ timeout: 15_000 });
 }

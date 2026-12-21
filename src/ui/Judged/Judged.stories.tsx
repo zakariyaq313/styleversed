@@ -50,7 +50,7 @@ export const Changed: Story = {
 
 export const Dark: Story = { globals: { mode: 'dark' } };
 
-/** Phones: one column. A phone design comes after the desktop build. */
+/** Phones: the labels and the options fold into a row each (D81). */
 export const Phone: Story = {
   tags: ['phone'],
   globals: { viewport: { value: 'phone', isRotated: false } },

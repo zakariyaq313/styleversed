@@ -1,9 +1,3 @@
-.garments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
 .colours {
   padding-top: 12px;
   border-top: 1px solid var(--line);

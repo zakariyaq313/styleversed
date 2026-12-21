@@ -61,7 +61,7 @@ export const Everything: Story = {
   },
 };
 
-/** Phones: one column. A phone design comes after the desktop build. */
+/** Phones: the bar at the bottom says the rest is up to us (D81). */
 export const Phone: Story = {
   args: { how: { ...NO_PREFERENCE, look: 'rugged', avoid: ['pink-red'] } },
   tags: ['phone'],
