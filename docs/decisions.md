@@ -619,3 +619,11 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 
 **2026-12-21 · D74 The verdict lists everything it counts in one place (owner's report; Claude, session 28).** "Three things to look at." used to put some points above the pieces and the rest on them, so the number never matched what was in one place. Now every point is in the card. What is said of the outfit as a whole has its own first row, "The whole outfit", with every piece's colour in its disc. A missing jacket is said on the jacket's row, with "Add one". The number counts the sentences shown, where it used to count rules, and one rule can speak of three pieces. This amends KV7.
 - *Not chosen:* repeating the pieces' points above the card, which says everything twice.
+
+**2026-12-21 · D75 Nothing fits blames the fewest pieces, never an answer (Claude, session 29).** The approved board (N7) shows one piece that an event rules out. In a sample of 959 random combinations of one to three pieces, about 40% have no outfit, so the other cases needed rules too:
+- *Which pieces:* the fewest whose going leaves outfits. If there is a choice, the one that leaves the most.
+- *Several at once:* each has its reason and its own Change, and one "Swap them for me" under the card.
+- *Two that clash,* with no event to blame: "These don’t go together.", the stamp "A clash.", and the rule they break, in its own words.
+- *All of them swapped:* what is left is an ordinary suggestion, with Undo.
+- *What How asks is never to blame.* In 26,000 sampled outfits, no jacket preference or avoided colour emptied a list that had outfits without it. A test holds this. This drops the preference from N7's plan.
+- *The events offered* are the nearest in how dressed-up they are, three at most, and only ones where none of the pieces looks out of place.
