@@ -3,8 +3,9 @@ import { composeFigure } from './compose';
 import { loadFromDisk } from './figure.test-helpers';
 import { figurePlan } from './plan';
 
-// The slowest case: a short jacket over an untucked top, so the top's hem shadow is blurred.
-// About 55 ms in Node on a desktop (session 13b); the bound is a guard against regressions, not a budget.
+// The slowest case: a short jacket over an untucked top, so the top's hem shadow is blurred too.
+// About 60 ms in Node on a desktop, and up to two and a half times that on a slow CI runner. The bound
+// is a guard against regressions, not a budget.
 it('composes the slowest figure within a generous bound', () => {
   const plan = figurePlan({ layer: 'bomber', top: 'crew-tee', bottom: 'jeans', footwear: 'derby' });
   const garments = loadFromDisk(plan);
