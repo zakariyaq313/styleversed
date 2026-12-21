@@ -2,7 +2,7 @@
  * Motion (D68): what moves, and that movement never costs a click, the focus or a step. Every other
  * spec runs with reduced motion, so this is the only one that sees the page moving.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
@@ -185,6 +185,46 @@ test('the questions follow from the right, and Back comes from the left', async 
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Where are you going?' })).toBeVisible();
   expect(await seen(page)).toEqual(['screen in', 'screen out']);
+});
+
+/** Presses a button that changes the screen: where the old one stood, and where its picture does. */
+const leavingFrom = (button: Locator) =>
+  button.evaluate(async (el: HTMLElement) => {
+    const root = document.documentElement;
+    const before = document.querySelector('main')?.getBoundingClientRect().top ?? 0;
+    el.click();
+    const picture = '::view-transition-old(screen)';
+    const drawn = () =>
+      document
+        .getAnimations()
+        .filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith('::view-transition'));
+    // Until the browser has both pictures there is nothing to measure.
+    while (drawn().length === 0) await new Promise(requestAnimationFrame);
+    for (const animation of drawn()) animation.pause();
+    const group = new DOMMatrix(
+      getComputedStyle(root, '::view-transition-group(screen)').transform,
+    );
+    const during = group.f + parseFloat(getComputedStyle(root, picture).top);
+    for (const animation of drawn()) animation.finish();
+    return { before, during };
+  });
+
+test('a screen left while scrolled down leaves from where it was', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 520 });
+  await page.goto('./next.html?s=pieces&pa=f&c=footwear:derby.black');
+  await page.locator('[data-slot=footwear] button').click();
+  await settled(page);
+  const next = page.getByRole('button', { name: /^Next: where/ });
+  await next.scrollIntoViewIfNeeded();
+  const on = await leavingFrom(next);
+  expect(on.before).toBeLessThan(0);
+  expect(on.during).toBeCloseTo(on.before, 0);
+  await expect(page.getByRole('heading', { name: 'Where are you going?' })).toBeInViewport();
+  await settled(page);
+
+  // Back: the browser mustn't scroll this screen to where the pieces had been left.
+  const back = await leavingFrom(page.getByRole('button', { name: 'Back', exact: true }));
+  expect(back.during).toBeCloseTo(back.before, 0);
 });
 
 /** Both halves of the sliding card must travel together: a gap or an overlap shows as a tear. */
