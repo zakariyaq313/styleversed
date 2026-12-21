@@ -3,8 +3,12 @@ import { COLORS } from '../../data/colors';
 import { GARMENTS } from '../../data/garments';
 import { COLOUR_TABS, coloursIn, pickColours, tabOf } from './pickColours';
 
-const chinos = GARMENTS.find((g) => g.id === 'chinos');
-if (!chinos) throw new Error('no chinos');
+const garment = (id: string) => {
+  const found = GARMENTS.find((g) => g.id === id);
+  if (!found) throw new Error(`no ${id}`);
+  return found;
+};
+const [chinos, shirt, formal] = [garment('chinos'), garment('ocbd'), garment('dress-shirt')];
 const families = COLOUR_TABS.map((t) => t.value).filter((t) => t !== 'usual');
 
 describe('the picker for a piece you own', () => {
@@ -39,9 +43,26 @@ describe('the picker for a piece you own', () => {
     expect(green.named).toBeNull();
     expect(green.found).toContain('olive');
     expect(pickColours(chinos, '').found).toBeNull();
+    expect(pickColours(shirt, 'optic').note).toBe('1 match.');
   });
 
-  it('never mentions a chooser the new app doesn’t have', () => {
+  it('says how many a family has, and lists all of it when the garment has none', () => {
+    const greens = pickColours(shirt, 'greens');
+    expect(greens.note).toBe(`Showing ${String(greens.found?.length)} greens for ${shirt.plural}.`);
+    const yellow = pickColours(formal, 'yellow');
+    expect(yellow.note).toBe('Formal shirts aren’t usually yellow. If yours is, choose it below.');
+    expect(yellow.found).toEqual(['ochre', 'mustard']);
+  });
+
+  it('still chooses a colour the garment isn’t usually made in, and says so', () => {
+    expect(pickColours(formal, 'mustard')).toEqual({
+      found: null,
+      named: 'mustard',
+      note: 'Formal shirts aren’t usually Mustard, but if yours is, it’s selected.',
+    });
+  });
+
+  it('says when nothing matches, and offers a way on', () => {
     expect(pickColours(chinos, 'zzz')).toMatchObject({
       found: null,
       note: 'No colour called “zzz”. Try a family, like green or brown.',

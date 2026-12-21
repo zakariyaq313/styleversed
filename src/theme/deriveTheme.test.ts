@@ -7,14 +7,7 @@ import { deltaEOK } from '../color/gamut';
 import { COLOR_BY_ID, COLORS } from '../data/colors';
 import { ROLES } from './roles';
 import type { ColorId } from '../data/colors';
-import {
-  deriveTheme,
-  NEUTRAL,
-  outfitHue,
-  themeFor,
-  themeVars,
-  type ThemeItem,
-} from './deriveTheme';
+import { deriveTheme, outfitHue, themeFor, themeVars, type ThemeItem } from './deriveTheme';
 
 const colour = (id: string): Oklch => {
   const c = COLOR_BY_ID.get(id as ColorId);
@@ -42,16 +35,12 @@ describe('deriveTheme before any piece is chosen', () => {
   ] as const)('gives the %s first-load theme tokens.css ships', (mode, selector) => {
     const vars = themeVars(deriveTheme([], mode));
     const expected = firstLoad(selector);
-    expect(expected.size).toBeGreaterThan(10);
+    expect(expected.size).toBe(9);
     for (const [name, value] of expected) {
       const got = parseOklch(vars[`--${name}`] ?? '');
       expect(got, name).not.toBeNull();
       if (got) expect(deltaEOK(got, value), name).toBeLessThan(0.002);
     }
-  });
-
-  it('derives from the neutral grey', () => {
-    expect(NEUTRAL).toEqual([0.62, 0, 0]);
   });
 });
 
@@ -108,58 +97,20 @@ describe('deriveTheme', () => {
     expect(deriveTheme(outfit, 'dark').tokens['surface-raised'][0]).toBeCloseTo(0.25, 3);
   });
 
-  it('inverts the figure panel against the page', () => {
-    expect(deriveTheme(outfit, 'light').tokens.panel[0]).toBeCloseTo(0.255, 3);
-    expect(deriveTheme(outfit, 'dark').tokens.panel[0]).toBeCloseTo(0.915, 3);
-    expect(deriveTheme(outfit, 'dark').tokens.panel[1]).toBeLessThanOrEqual(0.012);
+  it('puts the figure on its coloured backdrop, and on a plain grey before there is one (D70)', () => {
+    const light = deriveTheme(outfit, 'light').tokens.stage;
+    expect(light[1]).toBeGreaterThan(0.04);
+    expect(deriveTheme([], 'light').tokens.stage.slice(0, 2)).toEqual([0.86, 0]);
+    expect(deriveTheme([], 'dark').tokens.stage.slice(0, 2)).toEqual([0.8, 0]);
   });
 
-  describe('the redesign (D54)', () => {
-    it('puts the figure on its coloured backdrop, and on a plain grey before there is one (D70)', () => {
-      const light = deriveTheme(outfit, 'light').tokens.stage;
-      expect(light[1]).toBeGreaterThan(0.04);
-      expect(deriveTheme([], 'light').tokens.stage.slice(0, 2)).toEqual([0.86, 0]);
-      expect(deriveTheme([], 'dark').tokens.stage.slice(0, 2)).toEqual([0.8, 0]);
-    });
-
-    it('fixes the ink and the muted text for each mode, whatever the outfit', () => {
-      const near = (t: Oklch, code: string) => deltaEOK(t, hexToOklch(code) ?? [0, 0, 0]) < 0.002;
-      for (const items of [outfit, [{ slot: 'top' as const, color: colour('coral') }]]) {
-        const light = deriveTheme(items, 'light').tokens;
-        const dark = deriveTheme(items, 'dark').tokens;
-        expect(near(light.ink, '#17181A') && near(light['ink-muted'], '#55574F')).toBe(true);
-        expect(near(dark.ink, '#F7F6F1') && near(dark['ink-muted'], '#A3A49C')).toBe(true);
-      }
-    });
-  });
-
-  it('keeps the most chromatic colour as the accent when it already reaches 3.1:1', () => {
-    const t = deriveTheme(outfit, 'light');
-    expect(deltaEOK(t.tokens.accent, colour('navy'))).toBeLessThan(0.002);
-  });
-
-  it('moves the accent in lightness, not hue, when it is too close to the page', () => {
-    const t = deriveTheme([{ slot: 'top', color: colour('coral') }], 'light');
-    const ground = t.tokens['surface-raised'];
-    expect(contrastRatio(colour('coral'), ground)).toBeLessThan(3.1);
-    expect(contrastRatio(t.tokens.accent, ground)).toBeGreaterThanOrEqual(3);
-    expect(Math.abs(t.tokens.accent[2] - colour('coral')[2])).toBeLessThan(2);
-  });
-
-  it('finds text for the accent even on a mid grey, where neither near tone reaches 4.5:1', () => {
-    // A visitor's own grey can be the outfit's most chromatic colour (found by the invariant suite).
-    for (let l = 0.4; l <= 0.75; l += 0.005) {
-      for (const mode of ['light', 'dark'] as const) {
-        const t = deriveTheme(
-          [
-            { slot: 'top', color: [0.05, 0, 0] },
-            { slot: 'bottom', color: [l, 0.007, 0] },
-          ],
-          mode,
-        );
-        const ratio = contrastRatio(t.tokens['on-accent'], t.tokens.accent);
-        expect(ratio, `${mode} L ${l.toFixed(3)}`).toBeGreaterThanOrEqual(4.5);
-      }
+  it('fixes the ink and the muted text for each mode, whatever the outfit', () => {
+    const near = (t: Oklch, code: string) => deltaEOK(t, hexToOklch(code) ?? [0, 0, 0]) < 0.002;
+    for (const items of [outfit, [{ slot: 'top' as const, color: colour('coral') }]]) {
+      const light = deriveTheme(items, 'light').tokens;
+      const dark = deriveTheme(items, 'dark').tokens;
+      expect(near(light.ink, '#17181A') && near(light['ink-muted'], '#55574F')).toBe(true);
+      expect(near(dark.ink, '#F7F6F1') && near(dark['ink-muted'], '#A3A49C')).toBe(true);
     }
   });
 
@@ -169,7 +120,7 @@ describe('deriveTheme', () => {
         const t = deriveTheme([{ slot: 'top', color: c.oklch }], mode);
         const tokens: Readonly<Record<string, Oklch>> = t.tokens;
         for (const role of ROLES) {
-          if (!role.against || role.token === 'on-accent') continue;
+          if (!role.against) continue;
           for (const g of role.against.tokens) {
             const [fg, bg] = [tokens[role.token], tokens[g]];
             if (!fg || !bg) throw new Error(role.token);
@@ -181,15 +132,6 @@ describe('deriveTheme', () => {
         }
       }
     }
-  });
-
-  it('outlines a block that would vanish into its ground, in its own hue', () => {
-    const t = deriveTheme([{ slot: 'top', color: colour('charcoal') }], 'light');
-    const outline = t.outlines.top?.panel;
-    expect(contrastRatio(colour('charcoal'), t.tokens.panel)).toBeLessThan(3);
-    expect(outline).toBeDefined();
-    if (outline) expect(contrastRatio(outline, t.tokens.panel)).toBeGreaterThanOrEqual(3);
-    expect(t.outlines.top?.page).toBeNull();
   });
 
   it('puts the ring tone nearer the surface inside', () => {

@@ -1,5 +1,5 @@
 /**
- * The redesign's landing (canvas L4) at next.html, beside the current app until the cutover (D49).
+ * The landing (canvas L4).
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -7,7 +7,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function openLanding(page: Page) {
-  await page.goto('./next.html');
+  await page.goto('./');
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('canvas')).toHaveAttribute('data-drawn', '', { timeout: 15_000 });
 }

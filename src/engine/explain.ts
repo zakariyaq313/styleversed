@@ -1,13 +1,11 @@
 import { WHITELIST } from '../data/garments';
-import { clothing, contrastBand, garmentPieces, outfitLevel, type ContrastBand } from './metrics';
+import { clothing, garmentPieces, outfitLevel } from './metrics';
 import type { Piece, ResolvedOutfit } from './resolve';
 import { capital, hasRole, matches, midSentence, pieceName, type EvalContext } from './rules';
 import type { Scored } from './score';
 import { strategyOf, type Strategy } from './strategies';
 
 export interface Tags {
-  /** The top against the bottom (R2). */
-  contrast: ContrastBand;
   /** The outfit's formality level, before colour nudges. */
   level: number;
   /** Holds a canon pair: the top pick can be "The Classic Choice". */
@@ -16,14 +14,10 @@ export interface Tags {
 
 export interface Explanation {
   strategy: Strategy;
-  /** One sentence from the strategy's template, naming the pieces: `${effect}: ${detail}.` */
-  reason: string;
-  /** What the outfit does ("Easy contrast"); the screen follows it with the event's phrase (D39). */
+  /** The reason in two parts, from the strategy's template. What the outfit does ("Easy contrast"): the screen follows it with the event's phrase (D39). */
   effect: string;
   /** The pieces that do it ("an optic white casual shirt a step lighter than the khaki chinos"). */
   detail: string;
-  /** The best positive score term's note, as its rule wrote it: the evidence behind the pick. */
-  note?: string;
   /** Every reason in the outfit's favour, strongest first: "Why this works" (canvas R6). */
   notes: string[];
   tags: Tags;
@@ -96,22 +90,10 @@ function parts(id: Strategy['id'], o: ResolvedOutfit): [effect: string, detail: 
   }
 }
 
-/** The strategies named after a canon pair already say it; their canon note would repeat it. */
-const NAMED_BY_CANON: readonly Strategy['id'][] = ['business-classic', 'high-low'];
-
 /** The strategy, a one-sentence reason, its evidence and the rule tags for a scored outfit. */
 export function explain(scored: Scored, ctx: EvalContext): Explanation {
   const o = scored.outfit;
   const strategy = strategyOf(o, ctx);
-  const best = scored.terms
-    .filter(
-      (t) =>
-        t.score > 0 && t.note && !(t.ruleId === 'canon' && NAMED_BY_CANON.includes(strategy.id)),
-    )
-    .reduce<(typeof scored.terms)[number] | undefined>(
-      (a, t) => (a && a.score >= t.score ? a : t),
-      undefined,
-    );
   const notes = scored.terms
     .filter((t) => t.score > 0 && t.note)
     .sort((a, b) => b.score - a.score)
@@ -119,13 +101,10 @@ export function explain(scored: Scored, ctx: EvalContext): Explanation {
   const [effect, detail] = parts(strategy.id, o);
   return {
     strategy,
-    reason: `${effect}: ${detail}.`,
     effect,
     detail,
-    ...(best?.note ? { note: best.note } : {}),
     notes: [...new Set(notes)],
     tags: {
-      contrast: contrastBand(o.top.color, o.bottom.color),
       level: Math.round(outfitLevel(o, ctx.occasion).base),
       classic: scored.canon.length > 0,
     },

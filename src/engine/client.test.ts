@@ -42,18 +42,11 @@ describe('the engine client', () => {
     const client = createClient(fakeWorker());
     const results = await client.results(find);
     expect(results.picks).toHaveLength(6);
-    const page = await client.page(results.listId, { from: 20 });
-    expect(page.rows[0]?.rank).toBe(20);
-    const check = await client.check(
-      results.picks[0]?.ids ?? {
-        layer: null,
-        top: ['ocbd', 'optic-white'],
-        bottom: ['chinos', 'stone'],
-        footwear: ['derby', 'black'],
-      },
-      find.ctx,
-    );
-    expect(check.verdict.contrast).toBeDefined();
+    const stage = results.picks[0]?.ids ?? OUTFIT;
+    const swaps = await client.swaps(results.listId, stage, 'footwear', 5);
+    expect(swaps.rows).toHaveLength(5);
+    const check = await client.check(stage, find.ctx);
+    expect(check.verdict.issues).toEqual([]);
   });
 
   it('supersedes older results when newer ones are asked for', async () => {
@@ -71,11 +64,11 @@ describe('the engine client', () => {
     ).rejects.toThrow(/at least one piece/);
   });
 
-  it('treats a page of a list replaced in the meantime as superseded, not as a failure', async () => {
+  it('treats the swaps of a list replaced in the meantime as superseded, not as a failure', async () => {
     const client = createClient(fakeWorker());
     const { listId } = await client.results(find);
     const newer = client.results({ ...find, ctx: { occasion: 'casual' } });
-    const stale = client.page(listId, { from: 20 });
+    const stale = client.swaps(listId, OUTFIT, 'footwear');
     await newer;
     await expect(stale).rejects.toBeInstanceOf(Superseded);
   });

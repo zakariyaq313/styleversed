@@ -5,14 +5,12 @@ import { figureKey, type FigureAsk } from '../../figure/service.ts';
 import { figureClient } from '../figures.ts';
 import { useLinger } from '../motion.ts';
 import { crossfade } from './crossfade.ts';
-import { figureAsk, figureLabel, type OwnColors } from './figure.ts';
+import { figureAsk, figureLabel } from './figure.ts';
 import styles from './OutfitView.module.css';
 import { Skeleton } from './Skeleton.tsx';
 
 export interface OutfitViewProps {
   outfit: ResolvedOutfit;
-  /** Your own colours, shown exactly (D32). */
-  own?: OwnColors;
   /** The figure's height in pixels; the width follows the photos' 332:880. */
   height: number;
   /** Inside a control already named by its pieces: hidden from assistive technology. */
@@ -32,16 +30,10 @@ const RETRIES = [1500, 4000, 10_000];
  * same size. Photos that don't load are asked for again a few times; after that the skeleton stays,
  * without the passing light.
  */
-export function OutfitView({
-  outfit,
-  own = {},
-  height,
-  decorative = false,
-  label,
-}: OutfitViewProps) {
+export function OutfitView({ outfit, height, decorative = false, label }: OutfitViewProps) {
   const width = Math.round((height * FIGURE_W) / FIGURE_H);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const key = figureKey(figureAsk(outfit, own));
+  const key = figureKey(figureAsk(outfit));
   /** Nothing to show yet; `stopped` once we've given up asking. */
   const [missing, setMissing] = useState<'loading' | 'stopped' | null>('loading');
   const skeleton = useLinger(missing);
@@ -88,7 +80,7 @@ export function OutfitView({
 
   const name = decorative
     ? { 'aria-hidden': true as const }
-    : { role: 'img', 'aria-label': label ?? figureLabel(outfit, own) };
+    : { role: 'img', 'aria-label': label ?? figureLabel(outfit) };
   return (
     <span className={styles.figure} style={{ width, height }}>
       {skeleton.shown ? (

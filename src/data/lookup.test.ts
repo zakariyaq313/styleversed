@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { hexToSrgb, srgbToOklch } from '../color/convert.ts';
 import { COLORS } from './colors.ts';
-import { GARMENTS, otherColors, pickerColors } from './garments.ts';
+import { GARMENTS, pickerColors } from './garments.ts';
 import type { GarmentDef } from './garments.ts';
-import { FAMILY_WORDS, ROUGH_PAIRING, pairColor, searchFor } from './lookup.ts';
+import { FAMILY_WORDS, searchFor } from './lookup.ts';
 
 const garment = (id: string): GarmentDef => {
   const g = GARMENTS.find((x) => x.id === id);
   if (!g) throw new Error(id);
   return g;
 };
-const fromHex = (hex: string) => srgbToOklch(hexToSrgb(hex));
 
 describe('searchFor (the picker’s search, design v2.1)', () => {
   const shirt = garment('dress-shirt');
@@ -85,50 +83,5 @@ describe('searchFor (the picker’s search, design v2.1)', () => {
     const covered = new Set(Object.values(FAMILY_WORDS).flat());
     for (const id of covered) expect.soft(ids.has(id), id).toBe(true);
     for (const id of ids) expect.soft(covered.has(id), id).toBe(true);
-  });
-});
-
-describe('pairColor ("Can’t find your colour?", silent pairing)', () => {
-  it('pairs a picked colour with the nearest of every library colour', () => {
-    expect(pairColor(fromHex('#6b2337'))).toMatchObject({ colorId: 'burgundy', rough: false });
-    expect(pairColor(fromHex('#c8b48c')).colorId).toBe('sand');
-  });
-
-  it('is not limited to the garment’s colours: a deep magenta is a red, not cornflower', () => {
-    const { colorId } = pairColor(fromHex('#8a1650'));
-    expect(['burgundy', 'red', 'aubergine', 'oxblood']).toContain(colorId);
-  });
-
-  it('flags a colour far from every named colour as rough', () => {
-    const neon = pairColor([0.88, 0.25, 142]);
-    expect(neon.distance).toBeGreaterThan(ROUGH_PAIRING);
-    expect(neon.rough).toBe(true);
-  });
-
-  it('pairs every library colour with itself, at distance zero', () => {
-    for (const c of COLORS) {
-      expect.soft(pairColor(c.oklch), c.id).toEqual({ colorId: c.id, distance: 0, rough: false });
-    }
-  });
-});
-
-describe('otherColors ("Show N more colours" for a piece you own)', () => {
-  it('lists every library colour the picker doesn’t, once', () => {
-    for (const g of GARMENTS) {
-      const all = [...pickerColors(g), ...otherColors(g)];
-      expect.soft(new Set(all).size, g.id).toBe(COLORS.length);
-      expect.soft(all.length, g.id).toBe(COLORS.length);
-    }
-  });
-
-  it('groups them by shopper family, light to dark within a family', () => {
-    const others = otherColors(garment('dress-shirt'));
-    const colors = others.map((id) => COLORS.find((c) => c.id === id));
-    colors.forEach((b, i) => {
-      const a = colors[i - 1];
-      if (a?.shopperFamily === b?.shopperFamily && a && b) {
-        expect.soft(a.oklch[0], `${a.id} before ${b.id}`).toBeGreaterThanOrEqual(b.oklch[0]);
-      }
-    });
   });
 });

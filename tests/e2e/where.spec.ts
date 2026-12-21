@@ -1,5 +1,5 @@
 /**
- * The redesign's first question, "Where are you going?" (canvas S1f on arrival, S1d once chosen).
+ * The first question, "Where are you going?" (canvas S1f on arrival, S1d once chosen).
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -12,7 +12,7 @@ const choose = (page: Page, name: string) =>
   page.getByRole('main').locator('label').filter({ hasText: name }).click();
 
 async function open(page: Page, query = '?s=where') {
-  await page.goto(`./next.html${query}`);
+  await page.goto(`./${query}`);
   await expect(heading(page)).toHaveText('Where are you going?');
   await page.evaluate(() => document.fonts.ready);
 }
@@ -30,7 +30,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test('the landing’s main button opens it, and Back returns', async ({ page }) => {
-  await page.goto('./next.html');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Suggest an outfit' }).click();
   await expect(heading(page)).toHaveText('Where are you going?');
   // Keyboard and screen-reader users carry on from the question.
@@ -119,7 +119,7 @@ test('the answers still work when the browser refuses to write the address', asy
 test('a screen whose address was refused gets its history entry once the browser allows it', async ({
   page,
 }) => {
-  await page.goto('./next.html');
+  await page.goto('./');
   await page.evaluate(() => {
     const push = window.history.pushState.bind(window.history);
     window.history.pushState = () => {
@@ -143,7 +143,7 @@ test('a screen whose address was refused gets its history entry once the browser
     };
   });
   await page.getByRole('button', { name: 'StyleVersed, home' }).click();
-  await expect(page).toHaveURL(/next\.html$/);
+  await expect(page).toHaveURL(/\/styleversed\/$/);
 });
 
 test('the arrow keys move through the events, then Tab reaches Next', async ({ page }) => {

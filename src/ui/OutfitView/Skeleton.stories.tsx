@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Skeleton } from './Skeleton.tsx';
 
 const meta = {
-  title: 'Results/Skeleton',
+  title: 'Parts/Skeleton',
   component: Skeleton,
   args: { height: 480 },
   decorators: [

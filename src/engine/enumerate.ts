@@ -30,16 +30,7 @@ import { GARMENTS, coveredSlots, suggestedColors } from '../data/garments';
 import type { GarmentDef } from '../data/garments';
 import { belongs } from './looks';
 import { GATES } from './gates';
-import {
-  contrastBand,
-  isRare,
-  lightness,
-  outfitLevel,
-  pieceRange,
-  tonalBits,
-  tonalFromBits,
-} from './metrics';
-import type { ContrastBand } from './metrics';
+import { isRare, lightness, outfitLevel, pieceRange, tonalBits, tonalFromBits } from './metrics';
 import { resolve } from './resolve';
 import type { OutfitIds, OutfitLevels, Piece, ResolvedOutfit } from './resolve';
 import { ALL_SLOTS, matches } from './rules';
@@ -65,13 +56,6 @@ export interface RankedList {
   readonly size: number;
   /** The score at a rank, without building the outfit. */
   score(rank: number): number;
-  /** The top-against-bottom contrast band at a rank, from a table: for filtered paging. */
-  band(rank: number): ContrastBand;
-  /**
-   * The first rank at or after `from` in a band, or null. Skips whole score classes with no
-   * outfit in the band, so they are never put in tie-break order.
-   */
-  nextInBand(band: ContrastBand, from: number): number | null;
   /** The outfit at a rank, resolved but not scored: cheap enough to scan many ranks. */
   outfit(rank: number): ResolvedOutfit;
   /** The outfit at a rank, resolved and scored with its explanation terms. */
@@ -984,33 +968,6 @@ export function rankAll(request: RankRequest): RankedList {
     };
   };
 
-  const BANDS: readonly ContrastBand[] = ['high', 'balanced', 'soft'];
-  const bandOf = new Uint8Array(tops.length * bottoms.length);
-  tops.forEach((t, i) => {
-    bottoms.forEach((b, j) => {
-      if (t.piece && b.piece)
-        bandOf[i * bottoms.length + j] = BANDS.indexOf(contrastBand(t.piece.color, b.piece.color));
-    });
-  });
-
-  const bandAt = (rank: number): number => {
-    const p = packed[indexAt(rank)] ?? 0;
-    return bandOf[part(p, T) * bottoms.length + part(p, B)] ?? 0;
-  };
-  /** Per score class, a bit per band it holds; built on the first filtered read. */
-  let classBands: Uint8Array | null = null;
-  const bandsOfClass = (): Uint8Array => {
-    if (classBands) return classBands;
-    classBands = new Uint8Array(classStart.length);
-    for (let i = 0; i < n; i++) {
-      const p = packed[i] ?? 0;
-      const c = classOfId[valueId[i] ?? 0] ?? 0;
-      classBands[c] =
-        (classBands[c] ?? 0) | (1 << (bandOf[part(p, T) * bottoms.length + part(p, B)] ?? 0));
-    }
-    return classBands;
-  };
-
   const check = (rank: number): void => {
     if (!Number.isInteger(rank) || rank < 0 || rank >= n) {
       throw new RangeError(`No outfit at rank ${String(rank)}.`);
@@ -1021,25 +978,6 @@ export function rankAll(request: RankRequest): RankedList {
     score: (rank) => {
       check(rank);
       return scores[indexAt(rank)] ?? 0;
-    },
-    band(rank) {
-      check(rank);
-      return BANDS[bandAt(rank)] ?? 'high';
-    },
-    nextInBand(band, from) {
-      if (from !== n) check(from);
-      const want = BANDS.indexOf(band);
-      const bits = bandsOfClass();
-      for (let r = from; r < n;) {
-        const c = classAt(r);
-        if (!((bits[c] ?? 0) & (1 << want))) {
-          r = classStart[c + 1] ?? n;
-          continue;
-        }
-        if (bandAt(r) === want) return r;
-        r++;
-      }
-      return null;
     },
     outfit(rank) {
       check(rank);
@@ -1084,13 +1022,6 @@ function emptyList(): RankedList {
     size: 0,
     score: () => {
       throw new RangeError('The list is empty.');
-    },
-    band: () => {
-      throw new RangeError('The list is empty.');
-    },
-    nextInBand: (_band, from) => {
-      if (from !== 0) throw new RangeError(`No outfit at rank ${String(from)}.`);
-      return null;
     },
     outfit: () => {
       throw new RangeError('The list is empty.');

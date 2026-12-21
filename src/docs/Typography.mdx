@@ -5,21 +5,14 @@ import { TypeScale } from './blocks/TypeScale.tsx';
 
 # Typography
 
-Four roles, three families, one job each. All are free (SIL Open Font License), self-hosted from
-Fontsource with `font-display: swap`, and the outfit card uses the same set.
+Two families, both free (SIL Open Font License), self-hosted from Fontsource with
+`font-display: swap`. The outfit card uses the same two.
 
-- **Display, Fraunces.** A soft old-style serif with optical sizes: tight at 48 px on stage, sturdy
-  at 19 px in a list. Strategy names, headings, the wordmark.
-- **Voice, Fraunces Italic.** The stylist’s voice: reason sentences and notes. Sharing the display
-  family keeps one serif personality instead of two competing ones.
-- **Data, IBM Plex Mono.** Tabular figures and a distinct zero that hold at 11 px. Ranks, counts,
-  rule tags.
-- **Interface, DM Sans.** A quiet geometric sans for labels, buttons and body copy; wide-tracked
-  capitals give labels their editorial voice.
+- **Bricolage Grotesque at 800** for display: page titles, the outfit’s name, the stamp.
+- **DM Sans at 400 and 600** for everything else.
 
-Each size is a `font` shorthand token (`font: var(--type-display-l)`); tracking, where a role has
-it, is a separate token. Nothing goes below 10.5 px, and small-caps labels are used only where they
-reach 4.7:1.
+Each size is a `font` shorthand token (`font: var(--type-lead)`); tracking, where a step has it, is a
+separate token. Nothing goes below 12 px.
 
 {/* Unstyled: Storybook's docs styles would override the theme colours. */}
 

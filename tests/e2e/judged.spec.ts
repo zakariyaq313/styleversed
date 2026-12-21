@@ -19,7 +19,7 @@ const school = (page: Page, name: string) =>
   page.getByRole('radiogroup', { name: 'Shoe school' }).getByText(name).click();
 
 async function open(page: Page, query = '?s=judged') {
-  await page.goto(`./next.html${query}`);
+  await page.goto(`./${query}`);
   await expect(heading(page)).toHaveText(TITLE);
   await page.evaluate(() => document.fonts.ready);
 }
@@ -36,7 +36,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test('opens from the header of any screen, and Back returns there', async ({ page }) => {
-  await page.goto('./next.html');
+  await page.goto('./');
   await link(page).click();
   await expect(heading(page)).toHaveText(TITLE);
   await expect(heading(page)).toBeFocused();
@@ -45,7 +45,7 @@ test('opens from the header of any screen, and Back returns there', async ({ pag
   await back(page).click();
   await expect(heading(page)).toHaveText(/^Say where you’re going/);
 
-  await page.goto('./next.html?s=how&ev=friends&look=rugged');
+  await page.goto('./?s=how&ev=friends&look=rugged');
   await link(page).click();
   await expect(heading(page)).toHaveText(TITLE);
   // Kept through a reload, too.
@@ -90,7 +90,7 @@ test('each group shows its rules, and choosing one never moves the page', async 
 });
 
 test('an option changes the outfit, and stays on for the next one', async ({ page }) => {
-  await page.goto('./next.html?s=result&ev=interview');
+  await page.goto('./?s=result&ev=interview');
   await expect(pieces(page).first()).toBeVisible({ timeout: 15_000 });
   const before = await pieces(page).allInnerTexts();
   await button(page, 'Why this works').click();

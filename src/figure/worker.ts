@@ -1,6 +1,6 @@
 /**
- * The figure's worker: composing a figure takes up to about 55 ms, and a results screen draws seven
- * (See all twenty), so it happens here and the page only paints the finished picture.
+ * The figure's worker: composing a figure takes up to about 55 ms, and the result draws
+ * seven, so it happens here and the page only paints the finished picture.
  */
 import { assetUrls, decodeGarment, FIGURE_H, FIGURE_W } from './assets';
 import type { FigureMessage, FigureReply } from './client';

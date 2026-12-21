@@ -96,11 +96,4 @@ describe('rankWhole', () => {
         expect(merged.score(r)).toBeGreaterThanOrEqual(merged.score(r + 1) - 1e-9);
     }
   });
-
-  it('finds bands like any ranked list', () => {
-    const merged = rankWhole(ctx('smart-casual'));
-    const r = merged.nextInBand('soft', 0);
-    if (r !== null) expect(merged.band(r)).toBe('soft');
-    for (let i = 0; i < (r ?? 0); i++) expect(merged.band(i)).not.toBe('soft');
-  });
 });

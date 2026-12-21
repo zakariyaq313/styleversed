@@ -4,7 +4,7 @@ import { COLORS } from '../data/colors';
 import { GARMENTS, SLOTS } from '../data/garments';
 import type { SlotRead } from '../engine/rules';
 import { backdrop, clearance, CLEAR, inView, oppositeHue, type Piece } from './backdrop';
-import { token } from './guard';
+import { token } from './deriveTheme';
 
 const OKLCH: ReadonlyMap<string, Oklch> = new Map(COLORS.map((c) => [c.id, c.oklch]));
 const colour = (id: string): Oklch => {

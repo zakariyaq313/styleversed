@@ -433,7 +433,7 @@ describe('what the visitor reads', () => {
       const lean = scored.terms.find((t) => t.ruleId === 'event-lean');
       expect(lean?.score, event).toBeGreaterThan(0);
       expect(lean?.note).toBeUndefined();
-      expect(explain(scored, at(event)).note).not.toBe('');
+      expect(explain(scored, at(event)).notes).not.toContain('');
     }
   });
 });

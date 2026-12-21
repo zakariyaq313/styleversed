@@ -4,7 +4,7 @@ import { fn, userEvent, within } from 'storybook/test';
 import type { EngineClient } from '../../engine/client.ts';
 import { contextOf, START, type Flow } from '../../state/flow.ts';
 import { wornIds, type Mine } from '../../state/pieces.ts';
-import { inlineEngine } from '../ResultsScreen/storyEngine.ts';
+import { inlineEngine } from '../storyEngine.ts';
 import type { ColorMode } from '../useColorMode.ts';
 import { Verdict } from './Verdict.tsx';
 

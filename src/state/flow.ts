@@ -1,5 +1,5 @@
 /**
- * The redesign's flow: which screen is open and what the visitor has answered, as a pure reducer,
+ * The flow: which screen is open and what the visitor has answered, as a pure reducer,
  * and the same thing in the address (CLAUDE.md §10), so Back and a reload work.
  */
 import { EVENT_BY_ID } from '../data/occasions';

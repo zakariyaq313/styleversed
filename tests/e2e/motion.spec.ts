@@ -7,8 +7,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
 const RESULT =
-  './next.html?s=result&ev=office&o=layer:sport-coat.navy~top:ocbd.light-blue~bottom:wool-trousers.charcoal~footwear:derby.black';
-const COMPLETE = './next.html?s=pieces&pa=f&c=top:ocbd.light-blue';
+  './?s=result&ev=office&o=layer:sport-coat.navy~top:ocbd.light-blue~bottom:wool-trousers.charcoal~footwear:derby.black';
+const COMPLETE = './?s=pieces&pa=f&c=top:ocbd.light-blue';
 
 /** Notes each movement the page starts and its direction, in order. */
 async function watch(page: Page) {
@@ -67,7 +67,7 @@ test('a click lands while the page is still moving', async ({ page }) => {
 });
 
 test('a click on the search field while the row still grows lets you type', async ({ page }) => {
-  await page.goto('./next.html?s=pieces&pa=f');
+  await page.goto('./?s=pieces&pa=f');
   await page.locator('[data-slot=top] button').click();
   await settled(page);
   await page.getByRole('button', { name: 'Casual shirt' }).click();
@@ -81,7 +81,7 @@ test('a click on the search field while the row still grows lets you type', asyn
 
 test('a question unfolds, and an answer folds it up and lands on its row', async ({ page }) => {
   await watch(page);
-  await page.goto('./next.html?s=how&ev=office');
+  await page.goto('./?s=how&ev=office');
   const weather = page.getByRole('button', { name: /^Weather/ });
   await weather.click();
   await page.getByRole('button', { name: 'Cold', exact: true }).click();
@@ -104,7 +104,7 @@ test('two quick presses on Next move one screen, not two', async ({ page }) => {
 });
 
 test('two quick presses on Back move one screen, not two', async ({ page }) => {
-  await page.goto('./next.html?s=where&ev=office');
+  await page.goto('./?s=where&ev=office');
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByRole('heading', { name: 'How do you like it?' })).toBeFocused();
   await settled(page);
@@ -178,7 +178,7 @@ test('a list that arrives after its piece was closed moves nothing', async ({ pa
 
 test('the questions follow from the right, and Back comes from the left', async ({ page }) => {
   await watch(page);
-  await page.goto('./next.html?s=where&ev=office');
+  await page.goto('./?s=where&ev=office');
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByRole('heading', { name: 'How do you like it?' })).toBeFocused();
   await settled(page);
@@ -211,7 +211,7 @@ const leavingFrom = (button: Locator) =>
 
 test('a screen left while scrolled down leaves from where it was', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 520 });
-  await page.goto('./next.html?s=pieces&pa=f&c=footwear:derby.black');
+  await page.goto('./?s=pieces&pa=f&c=footwear:derby.black');
   await page.locator('[data-slot=footwear] button').click();
   await settled(page);
   const next = page.getByRole('button', { name: /^Next: where/ });

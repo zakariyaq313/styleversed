@@ -1,5 +1,5 @@
 /**
- * The redesign's second question, "How do you like it?" (D69): five rows, nothing chosen, each
+ * The second question, "How do you like it?" (D69): five rows, nothing chosen, each
  * opening only when the visitor wants it.
  */
 import AxeBuilder from '@axe-core/playwright';
@@ -20,7 +20,7 @@ async function choose(page: Page, name: string, answer: string) {
 const soFar = (page: Page) => page.getByRole('region', { name: 'So far' });
 
 async function open(page: Page, query = '?s=how&ev=friends') {
-  await page.goto(`./next.html${query}`);
+  await page.goto(`./${query}`);
   await expect(heading(page)).toHaveText('How do you like it?');
   await page.evaluate(() => document.fonts.ready);
 }
@@ -131,7 +131,7 @@ test('colours to avoid take several, Done closes them, and they last a reload', 
 });
 
 test('Next opens it, and the answers survive going back to change the event', async ({ page }) => {
-  await page.goto('./next.html?s=where&ev=dinner');
+  await page.goto('./?s=where&ev=dinner');
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(heading(page)).toHaveText('How do you like it?');
   await expect(heading(page)).toBeFocused();
@@ -158,7 +158,7 @@ test('Next opens it, and the answers survive going back to change the event', as
 });
 
 test('the newest answers win after a jump over the questions in the history', async ({ page }) => {
-  await page.goto('./next.html');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Suggest an outfit' }).click();
   await page.getByRole('main').locator('label').filter({ hasText: 'Dinner out' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
@@ -186,7 +186,7 @@ test('the newest answers win after a jump over the questions in the history', as
 });
 
 test('No particular event goes straight to it', async ({ page }) => {
-  await page.goto('./next.html?s=where');
+  await page.goto('./?s=where');
   await page.getByRole('button', { name: /^No particular event/ }).click();
   await expect(soFar(page).getByRole('heading')).toHaveText('No particular event');
 });

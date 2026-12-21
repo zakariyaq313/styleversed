@@ -21,27 +21,18 @@ describe('the engine service', () => {
     expect(res.picks).toHaveLength(6);
     expect(res.picks[0]?.rank).toBe(0);
     expect(res.picks[0]?.strategy.name.length).toBeGreaterThan(0);
-    expect(res.picks[0]?.reason).toMatch(/\.$/);
+    expect(res.picks[0]?.detail).toMatch(/optic white casual shirt/);
     expect(res.picks[0]?.ids.top).toEqual(['ocbd', 'optic-white']);
-    expect(res.empty).toBeNull();
+    expect(res.stuck).toBeNull();
     expect(res.ms).toBeGreaterThanOrEqual(0);
     // Plain data: it survives structured cloning to and from a worker.
     expect(structuredClone(res)).toEqual(res);
   });
 
-  it('pages and swaps against the current list', () => {
+  it('swaps against the current list', () => {
     const service = createService();
     const res = service.handle({ id: 1, kind: 'results', ask: find });
     if (res.kind !== 'results') throw new Error(res.kind);
-    const page = service.handle({
-      id: 2,
-      kind: 'page',
-      listId: res.listId,
-      query: { band: 'soft' },
-    });
-    if (page.kind !== 'page') throw new Error(page.kind);
-    expect(page.rows).toHaveLength(20);
-    for (const row of page.rows) expect(row.tags.contrast).toBe('soft');
     const stage = res.picks[0]?.ids;
     if (!stage) throw new Error('no stage');
     const swaps = service.handle({
@@ -97,15 +88,12 @@ describe('the engine service', () => {
     for (const issue of issues) expect(issue.note).toMatch(/\.$/);
   });
 
-  it('refuses a page for a list that has been replaced', () => {
+  it('refuses the swaps of a list that has been replaced', () => {
     const service = createService();
     const first = service.handle({ id: 1, kind: 'results', ask: find });
     service.handle({ id: 2, kind: 'results', ask: { ...find, ctx: { occasion: 'casual' } } });
     if (first.kind !== 'results') throw new Error(first.kind);
-    const stale = service.handle({ id: 3, kind: 'page', listId: first.listId, query: {} });
-    expect(stale).toMatchObject({ kind: 'error', id: 3, replaced: true });
-    expect(stale.kind === 'error' && stale.message).toMatch(/replaced/);
-    const swapStale = service.handle({
+    const stale = service.handle({
       id: 4,
       kind: 'swaps',
       listId: first.listId,
@@ -117,7 +105,8 @@ describe('the engine service', () => {
       },
       slot: 'footwear',
     });
-    expect(swapStale).toMatchObject({ kind: 'error', replaced: true });
+    expect(stale).toMatchObject({ kind: 'error', id: 4, replaced: true });
+    expect(stale.kind === 'error' && stale.message).toMatch(/replaced/);
   });
 
   it('ranks a whole outfit from nothing chosen', () => {
@@ -131,31 +120,10 @@ describe('the engine service', () => {
     expect(res.picks).toHaveLength(6);
   });
 
-  it('explains an empty result', () => {
+  it('says which chosen pieces are in the way when nothing goes with them', () => {
     const res = createService().handle({
       id: 1,
       kind: 'results',
-      ask: {
-        path: 'find',
-        chosen: {
-          top: { garmentId: 'ocbd', colorId: 'coral' },
-          bottom: { garmentId: 'chinos', colorId: 'burgundy' },
-        },
-        ctx: { occasion: 'casual' },
-      },
-    });
-    if (res.kind !== 'results') throw new Error(res.kind);
-    expect(res.size).toBe(0);
-    expect(res.picks).toEqual([]);
-    expect(res.empty?.gate?.id).toBe('two-accents');
-    expect(res.stuck).toBeNull();
-  });
-
-  it('says which chosen pieces are in the way instead, when asked to', () => {
-    const res = createService().handle({
-      id: 1,
-      kind: 'results',
-      blame: true,
       ask: {
         path: 'find',
         chosen: { top: { garmentId: 'crew-tee', colorId: 'navy' } },
@@ -164,7 +132,8 @@ describe('the engine service', () => {
     });
     if (res.kind !== 'results') throw new Error(res.kind);
     expect(res.stuck?.faults.map((f) => f.slot)).toEqual(['top']);
-    expect(res.empty).toBeNull();
+    expect(res.size).toBe(0);
+    expect(res.picks).toEqual([]);
   });
 
   it('checks an outfit', () => {

@@ -1,6 +1,6 @@
 /**
  * The first-load theme in tokens.css (the neutral item, before any piece is chosen) must pass the
- * same targets deriveTheme solves for, in both modes, measured with our own contrast maths.
+ * targets the roles aim for, in both modes, measured with our own contrast maths.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -49,8 +49,7 @@ describe.each(Object.entries(MODES))('tokens.css, %s first-load theme', (_, mode
         ...tokens.map((g) => contrastRatio(token(mode, role.token), token(mode, g))),
       );
       expect(worst).toBeGreaterThanOrEqual(floor);
-      // The solver rounds L to three places, so it may land a hair under its aim.
-      expect(worst).toBeGreaterThan(target - 0.02);
+      expect(worst).toBeGreaterThanOrEqual(target);
     },
   );
 
@@ -86,7 +85,7 @@ function declared(selector: string, name: string): string | undefined {
   return match?.[1]?.replace(/\s+/g, ' ').trim();
 }
 
-describe('the redesign’s foundations (D54, canvas FD1 and FD5)', () => {
+describe('the foundations (D54, canvas FD1 and FD5)', () => {
   it('sets the type scale the owner approved', () => {
     const scale: Record<string, string> = {
       'type-d1': '800 56px/0.95 var(--font-heading)',

@@ -19,7 +19,7 @@ export async function paintCard(
   wanted: () => boolean = () => true,
 ): Promise<string | null> {
   const [figure] = await Promise.all([
-    figureClient().draw(figureAsk(input.outfit, {})),
+    figureClient().draw(figureAsk(input.outfit)),
     ...FONTS.map((font) => document.fonts.load(font)),
   ]);
   if (!wanted()) return null;

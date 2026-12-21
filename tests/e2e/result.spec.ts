@@ -1,5 +1,5 @@
 /**
- * The redesign's result (canvas R3, R5–R9): the outfit for the answers, and changing it in place.
+ * The result (canvas R3, R5–R9): the outfit for the answers, and changing it in place.
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -13,7 +13,7 @@ const options = (page: Page) =>
 const dots = (page: Page) => page.getByRole('img', { name: /^Outfit \d of 6$/ });
 
 async function open(page: Page, query = '?s=result&ev=office') {
-  await page.goto(`./next.html${query}`);
+  await page.goto(`./${query}`);
   await expect(pieces(page).first()).toBeVisible({ timeout: 15_000 });
   await page.evaluate(() => document.fonts.ready);
 }
@@ -39,7 +39,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test('the answers lead to an outfit, and Change leads back to them', async ({ page }) => {
-  await page.goto('./next.html');
+  await page.goto('./');
   await button(page, 'Suggest an outfit').click();
   await page.getByRole('main').locator('label').filter({ hasText: 'Meeting friends' }).click();
   await button(page, 'Next').click();
@@ -158,7 +158,7 @@ test('going back to a changed outfit with its options open builds on that outfit
 test('an engine that didn’t load starts again on Try again', async ({ page }) => {
   const workers = /\/assets\/worker-[^/]+\.js$/;
   await page.route(workers, (route) => route.abort());
-  await page.goto('./next.html?s=result&ev=office');
+  await page.goto('./?s=result&ev=office');
   await expect(heading(page)).toHaveText('That didn’t work.');
   await page.unroute(workers);
   await button(page, 'Try again').click();
@@ -323,7 +323,7 @@ test('choosing a garment never moves the choices', async ({ page }) => {
 test('a link it can’t read falls back: no event asks for one, a bad outfit shows the best', async ({
   page,
 }) => {
-  await page.goto('./next.html?s=result');
+  await page.goto('./?s=result');
   await expect(heading(page)).toHaveText('Where are you going?');
   await open(page, '?s=result&ev=office&o=layer:none~top:toga.purple');
   await expect(dots(page)).toHaveAccessibleName('Outfit 1 of 6');

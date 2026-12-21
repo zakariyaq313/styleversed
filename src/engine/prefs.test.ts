@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COLORS, type ShopperFamily } from '../data/colors';
 import type { Occasion } from '../data/occasions';
-import { whyEmpty, whyEmptyWhole } from './empty';
 import { rankAll, slotCandidates, type RankRequest, type RankedList } from './enumerate';
 import { AVOIDABLE, DEFAULT_PREFS, type Prefs } from './prefs';
 import type { ResolvedOutfit } from './resolve';
@@ -209,76 +208,6 @@ describe('whole outfits with strong preferences', () => {
         if (p) expect(prefs.avoid ?? []).not.toContain(familyOf(p.color.id));
       }
     }
-  });
-});
-
-describe('Nothing fits names the preference to release', () => {
-  const EVERY: ShopperFamily[] = [
-    'white-cream',
-    'grey-black',
-    'blue',
-    'beige-brown',
-    'green',
-    'pink-red',
-    'yellow-orange',
-    'purple',
-  ];
-
-  it('for whole outfits: the one release that brings back the most outfits', () => {
-    const c = ctx('smart-casual', { jacket: 'jacket', avoid: EVERY });
-    expect(rankWhole(c).size).toBe(0);
-    const why = whyEmptyWhole(c);
-    expect(why?.pref).toBeTruthy();
-    const { pref } = why ?? {};
-    if (!pref) return;
-    // Its count is what releasing it gives, and no other single release gives more.
-    const released = (p: NonNullable<typeof pref>): Prefs =>
-      p.what === 'jacket'
-        ? { ...DEFAULT_PREFS, avoid: EVERY }
-        : { ...DEFAULT_PREFS, jacket: 'jacket', avoid: EVERY.filter((f) => f !== p.family) };
-    expect(rankWhole({ occasion: 'smart-casual', prefs: released(pref) }).size).toBe(pref.restores);
-    for (const family of EVERY) {
-      const other = rankWhole({
-        occasion: 'smart-casual',
-        prefs: { ...DEFAULT_PREFS, jacket: 'jacket', avoid: EVERY.filter((f) => f !== family) },
-      });
-      expect(other.size).toBeLessThanOrEqual(pref.restores);
-    }
-    expect(why).toEqual(whyEmptyWhole(c));
-  });
-
-  it('is null when whole outfits are found', () => {
-    expect(whyEmptyWhole(ctx('casual', { avoid: ['green'] }))).toBeNull();
-  });
-
-  it('for chosen pieces too, beside the piece to release', () => {
-    const chosen = SMALL[0] ?? {};
-    const c = ctx('smart-casual', {
-      avoid: EVERY.filter((f) => f !== 'blue' && f !== 'beige-brown'),
-    });
-    const request: RankRequest = { chosen, ctx: c };
-    if (rankAll(request).size > 0) {
-      // Blue and beige are left: there may be outfits; then nothing to explain.
-      expect(whyEmpty(request)).toBeNull();
-    }
-    const none: RankRequest = { chosen, ctx: ctx('smart-casual', { avoid: EVERY }) };
-    expect(rankAll(none).size).toBe(0);
-    const why = whyEmpty(none);
-    expect(why?.pref?.what).toBe('avoid');
-    expect(why?.pref?.restores).toBeGreaterThan(0);
-  });
-
-  it('names no preference when the preferences are not the cause', () => {
-    // Two accents worn: a gate empties the list whatever the preferences.
-    const req: RankRequest = {
-      chosen: {
-        top: { garmentId: 'ocbd', colorId: 'coral' },
-        bottom: { garmentId: 'chinos', colorId: 'burgundy' },
-      },
-      ctx: ctx('casual', { avoid: ['green'] }),
-    };
-    expect(rankAll(req).size).toBe(0);
-    expect(whyEmpty(req)?.pref).toBeNull();
   });
 });
 

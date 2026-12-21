@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { fn, userEvent, within } from 'storybook/test';
 import type { EngineClient } from '../../engine/client.ts';
 import { askOf, flowReducer, START, type Flow } from '../../state/flow.ts';
-import { inlineEngine } from '../ResultsScreen/storyEngine.ts';
+import { inlineEngine } from '../storyEngine.ts';
 import type { ColorMode } from '../useColorMode.ts';
 import { useRanking, type Ranking } from '../useRanking.ts';
 import { Result, type ResultActions } from './Result.tsx';
