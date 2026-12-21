@@ -16,7 +16,7 @@ const meta = {
     ),
   ],
   args: {
-    figure: <OutfitView outfit={BLAZER} height={225} decorative ground="stage" />,
+    figure: <OutfitView outfit={BLAZER} height={225} decorative />,
     name: 'Balanced Neutrals',
     colors: [swatch('navy'), swatch('optic-white'), swatch('mid-grey'), swatch('tobacco')],
     meta: 'Meeting friends · 16 Dec',

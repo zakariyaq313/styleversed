@@ -81,9 +81,7 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
       aria-label="Your outfit on the figure"
     >
       <div ref={room} className={stage.room}>
-        {height > 0 ? (
-          <OutfitView outfit={resolve(outfit)} label={label} height={tall} ground="stage" />
-        ) : null}
+        {height > 0 ? <OutfitView outfit={resolve(outfit)} label={label} height={tall} /> : null}
       </div>
       {compare ? (
         <div
@@ -93,12 +91,7 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
         >
           <div className={stage.room}>
             {height > 0 ? (
-              <OutfitView
-                outfit={resolve(compare.outfit)}
-                height={tall}
-                ground="stage"
-                decorative
-              />
+              <OutfitView outfit={resolve(compare.outfit)} height={tall} decorative />
             ) : null}
           </div>
         </div>

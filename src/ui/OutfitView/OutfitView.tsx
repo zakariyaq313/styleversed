@@ -1,20 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { parseOklch } from '../../color/css.ts';
+import { useEffect, useRef, useState } from 'react';
 import type { ResolvedOutfit } from '../../engine/resolve.ts';
 import { FIGURE_H, FIGURE_W } from '../../figure/assets.ts';
 import { figureKey, type FigureAsk } from '../../figure/service.ts';
 import { figureClient } from '../figures.ts';
-import { useToken } from '../useToken.ts';
+import { useLinger } from '../motion.ts';
 import { crossfade } from './crossfade.ts';
-import {
-  FIGURE_HEIGHT,
-  FIGURE_WIDTH,
-  figureAsk,
-  figureLabel,
-  figureRects,
-  type OwnColors,
-} from './figure.ts';
+import { figureAsk, figureLabel, type OwnColors } from './figure.ts';
 import styles from './OutfitView.module.css';
+import { Skeleton } from './Skeleton.tsx';
 
 export interface OutfitViewProps {
   outfit: ResolvedOutfit;
@@ -26,19 +19,18 @@ export interface OutfitViewProps {
   decorative?: boolean;
   /** The accessible name, when it isn't simply the outfit's pieces. */
   label?: string | undefined;
-  /**
-   * What's behind it, for the stand-in blocks' outlines: the inverted `panel` of the first app, or the
-   * redesign's `stage` (D54). The photo figure itself is transparent around the outfit.
-   */
-  ground?: 'panel' | 'stage';
 }
+
+/** When to ask again for photos that didn't load, in milliseconds after each failure. */
+const RETRIES = [1500, 4000, 10_000];
 
 /**
  * The outfit as the photo figure (CLAUDE.md §8.3): garment photos recoloured to each piece's exact
- * colour, composed in the figure worker and painted here, fading from the outfit before. The page's colour
- * shows around it, so a change of theme redraws nothing. Every outfit on screen renders through this
- * one component. Until the picture arrives the panel stays empty, at its final size, so nothing moves;
- * if the photos can't load, the colour-block figure stands in.
+ * colour, composed in the figure worker and painted here, fading from the outfit before. The page's
+ * colour shows around it, so a change of theme redraws nothing. Every outfit on screen renders
+ * through this one component. Until there is a picture, a silver skeleton stands in its place at the
+ * same size. Photos that don't load are asked for again a few times; after that the skeleton stays,
+ * without the passing light.
  */
 export function OutfitView({
   outfit,
@@ -46,35 +38,50 @@ export function OutfitView({
   height,
   decorative = false,
   label,
-  ground = 'panel',
 }: OutfitViewProps) {
   const width = Math.round((height * FIGURE_W) / FIGURE_H);
   const canvas = useRef<HTMLCanvasElement>(null);
   const key = figureKey(figureAsk(outfit, own));
-  const [failed, setFailed] = useState<string | null>(null);
+  /** Nothing to show yet; `stopped` once we've given up asking. */
+  const [missing, setMissing] = useState<'loading' | 'stopped' | null>('loading');
+  const skeleton = useLinger(missing);
 
   useEffect(() => {
     let live = true;
     let stop: (() => void) | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     // The last picture stays up until the next one paints; data-drawn says which is showing.
     canvas.current?.removeAttribute('data-drawn');
     const ask = JSON.parse(key) as FigureAsk;
-    figureClient()
-      .draw(ask)
-      .then((bitmap) => {
-        const el = canvas.current;
-        if (!live || !el) return;
-        const scale = window.devicePixelRatio || 1;
-        const [w, h] = [Math.round(width * scale), Math.round(height * scale)];
-        stop = crossfade(el, bitmap, w, h, () => {
-          el.setAttribute('data-drawn', '');
+    const draw = (failures: number) => {
+      figureClient()
+        .draw(ask)
+        .then((bitmap) => {
+          const el = canvas.current;
+          if (!live || !el) return;
+          setMissing(null);
+          const scale = window.devicePixelRatio || 1;
+          const [w, h] = [Math.round(width * scale), Math.round(height * scale)];
+          stop = crossfade(el, bitmap, w, h, () => {
+            el.setAttribute('data-drawn', '');
+          });
+        })
+        .catch(() => {
+          if (!live) return;
+          // The outfit before mustn't stand under this one's name.
+          wipe(canvas.current);
+          const wait = RETRIES[failures];
+          setMissing(wait === undefined ? 'stopped' : 'loading');
+          if (wait === undefined) return;
+          timer = setTimeout(() => {
+            draw(failures + 1);
+          }, wait);
         });
-      })
-      .catch(() => {
-        if (live) setFailed(key);
-      });
+    };
+    draw(0);
     return () => {
       live = false;
+      clearTimeout(timer);
       stop?.();
     };
   }, [key, width, height]);
@@ -82,61 +89,16 @@ export function OutfitView({
   const name = decorative
     ? { 'aria-hidden': true as const }
     : { role: 'img', 'aria-label': label ?? figureLabel(outfit, own) };
-  if (failed === key) {
-    return <BlockFigure outfit={outfit} own={own} height={height} ground={ground} name={name} />;
-  }
-  return <canvas ref={canvas} className={styles.figure} style={{ width, height }} {...name} />;
-}
-
-/** The colour-block figure from the first design: flat shapes on a 240 × 400 grid. */
-function BlockFigure({
-  outfit,
-  own,
-  height,
-  ground,
-  name,
-}: {
-  outfit: ResolvedOutfit;
-  own: OwnColors;
-  height: number;
-  ground: 'panel' | 'stage';
-  name: Record<string, unknown>;
-}) {
-  const panel = parseOklch(useToken(ground));
-  // The blocks keep their 240:400 shape inside the photo figure's narrower box, centred.
-  const width = Math.round((height * FIGURE_W) / FIGURE_H);
-  const k = Math.min(height / FIGURE_HEIGHT, width / FIGURE_WIDTH);
-  const box = (x: number, y: number, w: number, h: number, pad = 0): CSSProperties => ({
-    left: x * k - pad,
-    top: y * k - pad,
-    width: w * k + 2 * pad,
-    height: h * k + 2 * pad,
-  });
-  const rects = figureRects(outfit, own, panel);
   return (
-    <div className={styles.figure} style={{ width, height }} {...name}>
-      <div className={styles.blocks} style={{ width: FIGURE_WIDTH * k, height: FIGURE_HEIGHT * k }}>
-        {rects.map((r, i) => {
-          const shape: CSSProperties = { borderRadius: r.radius, clipPath: r.clip };
-          return [
-            r.guard ? (
-              <span
-                key={`g${String(i)}`}
-                className={styles.shape}
-                style={{ ...shape, ...box(r.x, r.y, r.w, r.h, GUARD), background: r.guard }}
-              />
-            ) : null,
-            <span
-              key={String(i)}
-              className={styles.shape}
-              style={{ ...shape, ...box(r.x, r.y, r.w, r.h), background: r.fill }}
-            />,
-          ];
-        })}
-      </div>
-    </div>
+    <span className={styles.figure} style={{ width, height }}>
+      {skeleton.shown ? (
+        <Skeleton height={height} leaving={skeleton.leaving} still={skeleton.shown === 'stopped'} />
+      ) : null}
+      <canvas ref={canvas} style={{ width, height }} {...name} />
+    </span>
   );
 }
 
-/** The outline sits 1.5 px outside its block. */
-const GUARD = 1.5;
+function wipe(canvas: HTMLCanvasElement | null) {
+  canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+}

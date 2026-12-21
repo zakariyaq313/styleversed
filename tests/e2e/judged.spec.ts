@@ -74,10 +74,12 @@ test('each group shows its rules, and choosing one never moves the page', async 
     await expect(page.getByRole('heading', { level: 3 })).toHaveCount(count);
     rules += count;
     expect(await heading(page).boundingBox()).toEqual(place);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight),
-    ).toBeLessThanOrEqual(0);
   }
+  // The longer groups scroll, and the scrollbar mustn't push the page sideways (headless has none).
+  const gutter = await page.evaluate(
+    () => getComputedStyle(document.documentElement).scrollbarGutter,
+  );
+  expect(gutter).toBe('stable');
   const tiers = await page
     .getByRole('listitem')
     .filter({ hasText: /rules$/ })

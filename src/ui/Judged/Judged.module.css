@@ -7,11 +7,11 @@
   grid-template-columns: 420px minmax(0, 860px);
   align-content: start;
   align-items: start;
-  gap: var(--space-32) 64px;
+  gap: var(--space-20) 64px;
   width: 100%;
   max-width: 1600px;
   margin-inline: auto;
-  padding: var(--space-20) var(--space-48);
+  padding: var(--space-16) var(--space-48);
   color: var(--ink);
 }
 
@@ -21,8 +21,16 @@
   gap: var(--space-20);
 }
 
+/* The longer groups scroll in most windows. Keeping the scrollbar's place means it can come and go
+ * without shifting the page. */
+:root:has(.judged) {
+  scrollbar-gutter: stable;
+}
+
+/* On one line, with Back beside it as on the other screens. */
 .heading {
   display: flex;
+  grid-column: 1 / -1;
   align-items: center;
   gap: var(--space-16);
 }

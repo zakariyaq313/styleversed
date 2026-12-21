@@ -9,6 +9,7 @@ declare const styles: {
   readonly reason: string;
   readonly result: string;
   readonly talk: string;
+  readonly top: string;
   readonly why: string;
   readonly whyButton: string;
   readonly whyHead: string;

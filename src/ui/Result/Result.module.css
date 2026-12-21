@@ -15,11 +15,10 @@
 .words {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   gap: 18px;
   min-width: 0;
   max-width: 620px;
-  padding-bottom: 10px;
+  padding-block: 14px 10px;
 }
 
 .talk {
@@ -29,15 +28,21 @@
   gap: 18px;
 }
 
-/* With a piece open, its card stays put: the words above it change with every choice, and a card
- * that moved would take the next choice from under the pointer. Three lines of reason fit. */
-.words[data-open] {
-  justify-content: flex-start;
+/* Room for three lines of reason, whether or not a piece is open, so opening one moves nothing. The
+ * words change with every choice, and a card that moved with them would take the next choice from
+ * under the pointer. */
+.talk[data-steady] {
+  min-height: 278px;
 }
 
-.words[data-open] .talk {
-  justify-content: flex-end;
-  min-height: 274px;
+/* As tall with Share as without. */
+.top {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  justify-content: space-between;
+  gap: var(--space-16);
+  min-height: 48px;
 }
 
 .name {
@@ -135,7 +140,7 @@
 
 .actions {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   gap: 10px;
 }
 

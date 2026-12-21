@@ -2,10 +2,7 @@ import type { ReactNode } from 'react';
 import styles from './SavedCard.module.css';
 
 export interface SavedCardProps {
-  /**
-   * The figure, composed on the stage (`OutfitView` with `ground="stage"`), decorative here: the
-   * button is named by the outfit's name and its meta line.
-   */
+  /** The figure (`OutfitView`), decorative here: the outfit's name and meta line name the button. */
   figure: ReactNode;
   /** The strategy name it was saved under ("Balanced Neutrals"). */
   name: string;

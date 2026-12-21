@@ -148,13 +148,15 @@ function Panel({
             <Icon name="close" size={16} weight={2.4} />
           </button>
         </div>
-        <p className={styles.lead}>
-          The link opens this exact outfit. The card is yours to keep or post.
-        </p>
-        <CopyLink link={link} />
-        <Button variant="soft" icon="download" unavailable={!alt} onClick={download}>
-          Download the card
-        </Button>
+        <div className={styles.body}>
+          <p className={styles.lead}>
+            The link opens this exact outfit. The card is yours to keep or post.
+          </p>
+          <CopyLink link={link} />
+          <Button variant="soft" icon="download" unavailable={!alt} onClick={download}>
+            Download the card
+          </Button>
+        </div>
       </div>
     </div>
   );

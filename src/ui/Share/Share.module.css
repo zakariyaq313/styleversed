@@ -98,10 +98,19 @@
   transition: opacity var(--smooth);
 }
 
+/* The title and Close at the top, level with the card; the rest in the middle of what's left. */
 .words {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--space-16);
+  align-self: stretch;
+  min-width: 0;
+}
+
+.body {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-self: center;
   gap: var(--space-16);
   min-width: 0;
 }

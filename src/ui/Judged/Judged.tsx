@@ -31,13 +31,13 @@ export function Judged({ style, onStyle, onBack }: JudgedProps) {
   const group = JUDGED.find((g) => g.id === open);
   return (
     <main className={styles.judged} aria-labelledby={id}>
+      <div className={styles.heading}>
+        <RoundButton label="Back" direction="previous" tone="quiet" onClick={onBack} />
+        <h1 id={id} tabIndex={-1} className={styles.title}>
+          How outfits are judged
+        </h1>
+      </div>
       <div className={styles.about}>
-        <div className={styles.heading}>
-          <RoundButton label="Back" direction="previous" tone="quiet" onClick={onBack} />
-          <h1 id={id} tabIndex={-1} className={styles.title}>
-            How outfits are judged
-          </h1>
-        </div>
         <p className={styles.lead}>
           We follow menswear’s written conventions, not colour-wheel maths. Every rule says how
           widely it’s agreed and where it comes from.

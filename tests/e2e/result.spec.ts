@@ -210,6 +210,74 @@ test('a suit is one piece, and leaves its trousers behind', async ({ page }) => 
   await expect(pieces(page)).toHaveText([/No jacket/, /Top/, /formal trousers/, /Shoes/]);
 });
 
+for (const [width, height] of [
+  [1920, 1080],
+  [1440, 900],
+  [1280, 720],
+] as const) {
+  test(`opening a piece moves nothing at ${String(width)} × ${String(height)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    const tops = async () => {
+      const card = page.locator('[data-move="card"]');
+      return [(await heading(page).boundingBox())?.y, (await card.boundingBox())?.y];
+    };
+    const before = await tops();
+    for (const slot of [0, 1, 2, 3]) {
+      await pieces(page).nth(slot).click();
+      await expect(page.getByRole('heading', { level: 2 })).toBeFocused();
+      await page.evaluate(() => {
+        window.scrollTo(0, 0);
+      });
+      expect(await tops()).toEqual(before);
+      await button(page, 'Back to the pieces').click();
+      await expect(pieces(page).nth(slot)).toBeFocused();
+    }
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    expect(await tops()).toEqual(before);
+  });
+}
+
+test('Share is at the top, above the outfit’s name', async ({ page }) => {
+  await open(page);
+  const share = await button(page, 'Share').boundingBox();
+  const name = await heading(page).boundingBox();
+  expect((share?.y ?? Infinity) + (share?.height ?? 0)).toBeLessThanOrEqual(name?.y ?? 0);
+});
+
+test('a skeleton stands in until the outfit is drawn', async ({ page }) => {
+  const photos = /\/figure\/[^/]+\.png$/;
+  let answer = (): void => undefined;
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route(photos, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await open(page);
+  const stage = page.getByRole('region', { name: 'The outfit on the figure' });
+  await expect(stage.locator('[data-skeleton]')).toBeVisible();
+  answer();
+  await expect(stage.locator('canvas[data-drawn]')).toBeVisible();
+  await expect(stage.locator('[data-skeleton]')).toHaveCount(0);
+});
+
+test('photos that fail leave the skeleton, and are asked for again', async ({ page }) => {
+  const photos = /\/figure\/[^/]+\.png$/;
+  await page.route(photos, (route) => route.abort());
+  await open(page);
+  const stage = page.getByRole('region', { name: 'The outfit on the figure' });
+  await expect(stage.locator('[data-skeleton]')).toBeVisible();
+  await page.unroute(photos);
+  await expect(stage.locator('canvas[data-drawn]')).toBeVisible({ timeout: 10_000 });
+  await expect(stage.locator('[data-skeleton]')).toHaveCount(0);
+});
+
 test('choosing a garment never moves the choices', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);

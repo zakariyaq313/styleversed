@@ -57,7 +57,7 @@ export function Landing({ onSuggest, onComplete, onCheck }: LandingProps) {
       <figure className={styles.stage} data-on-stage data-move="stage">
         <div ref={room} className={styles.room}>
           {height > 0 ? (
-            <OutfitView outfit={EXAMPLE_OUTFIT} height={Math.min(height, TALLEST)} ground="stage" />
+            <OutfitView outfit={EXAMPLE_OUTFIT} height={Math.min(height, TALLEST)} />
           ) : null}
         </div>
         {EXAMPLE.classic ? (

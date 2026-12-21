@@ -268,7 +268,7 @@ function Suggested({
   if (!worn || !onStage) {
     return (
       <main className={styles.result} aria-busy="true">
-        <Stage outfit={null} pending={waiting} />
+        <Stage outfit={null} stopped={failed} pending={waiting} />
         <section className={styles.words}>
           <Summary text={summaryText(flow)} onChange={onChange} />
           <h1 tabIndex={-1} className="visually-hidden">
@@ -323,6 +323,8 @@ function Suggested({
   const big = odds && oddsWords(worn.ids, ctx.event ?? '', odds.faults);
   const objection = big?.title ?? (issues.length > 0 ? objectionTitle(issues.length) : null);
   const share = () => {
+    // The outfit on the stage was ranked for the answers before these.
+    if (busy) return;
     const { name } = worn.strategy;
     setShared({
       card: {
@@ -350,17 +352,27 @@ function Suggested({
         count={picks.length}
         onFlip={flip}
       />
-      <section
-        ref={words}
-        className={styles.words}
-        data-open={opened ? true : undefined}
-        data-moves
-      >
+      <section ref={words} className={styles.words} data-moves>
         <div role="status" className="visually-hidden">
           {news ? spoken(worn, objection, place) : ''}
         </div>
-        <div className={styles.talk} data-move="talk">
-          <Summary text={summaryText(flow)} onChange={onChange} />
+        <div className={styles.talk} data-move="talk" data-steady>
+          <div className={styles.top}>
+            <Summary text={summaryText(flow)} onChange={onChange} />
+            {/* An outfit with a problem has no name or reason to put on a card. */}
+            {objection ? null : (
+              <div className={styles.actions}>
+                {onSave ? (
+                  <Button variant="quiet" icon="heart" onClick={onSave}>
+                    Save
+                  </Button>
+                ) : null}
+                <Button icon="share" unavailable={waiting !== null} onClick={share}>
+                  Share
+                </Button>
+              </div>
+            )}
+          </div>
           {failed ? <WearFailed onRetry={onRetry} /> : null}
           {done ? (
             <div className={styles.done}>
@@ -469,19 +481,6 @@ function Suggested({
             </PieceList>
           )}
         </div>
-        {/* An outfit with a problem has no name or reason to put on a card. */}
-        {objection ? null : (
-          <div className={styles.actions}>
-            {onSave ? (
-              <Button variant="quiet" icon="heart" onClick={onSave}>
-                Save
-              </Button>
-            ) : null}
-            <Button variant="quiet" icon="share" onClick={share}>
-              Share
-            </Button>
-          </div>
-        )}
       </section>
       <Share
         shared={shared}
