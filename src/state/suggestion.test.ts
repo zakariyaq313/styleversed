@@ -81,7 +81,8 @@ describe('what the result says', () => {
     const odd = wear({ ...OLIVE, bottom: ['sweatpants', 'mid-grey'] });
     expect(odd.issues.length).toBeGreaterThan(0);
     expect(spoken(odd.worn, odd.issues)).toMatch(/^\w+ things? to look at\. Olive soft blazer/);
-    expect(objectionTitle(odd.issues.slice(0, 1))).toBe('One thing to look at.');
+    expect(objectionTitle(1)).toBe('One thing to look at.');
+    expect(objectionTitle(7)).toBe('Seven things to look at.');
   });
 });
 

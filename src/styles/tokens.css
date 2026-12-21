@@ -186,9 +186,9 @@
   --lift-toast: 0 14px 40px rgb(0 0 0 / 25%);
   --lift-dialog: 0 30px 80px rgb(0 0 0 / 25%);
 
-  /* The stage grows with the window, so the words beside it never sit in a corner of a wide one. */
-  --stage-width: clamp(470px, 36vw, 580px);
-  --stage-gap: clamp(56px, 6vw, 104px);
+  /* One width everywhere: the figure's height sets its size, so a wider stage only makes it look small. */
+  --stage-width: 470px;
+  --stage-gap: 56px;
 
   /* Motion (D68): states and departures are quick; arrivals and movements take their time. */
   --quick: 0.15s;
