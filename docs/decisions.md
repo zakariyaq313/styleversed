@@ -600,3 +600,11 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 - **The answers are toggle buttons,** not radios: nothing needs choosing, and arrow keys on radios would choose, and so close the row, while moving.
 - **Unchanged:** the questions, their answers and the address (D46, D51); the card beside them that says what was asked for.
 - **Not chosen:** the same rows of chips with nothing selected (quicker, but every option still shows), and five pills that each open one panel (the least on screen, but unlike the app's other screens).
+
+**2026-12-21 · D70 Every piece can be seen (owner's report; Claude, session 28).** Three changes to the figure, after black shoes and dark suits read as flat shapes, suit jackets ran into their trousers, and a light grey suit disappeared into its backdrop.
+- **The backdrop is measured.** D67 took the hue opposite the outfit's mean colour and never checked the result: in 61 % of a sample of the outfits the engine can suggest, some piece stood closer to it than 0.14 in OKLab, and the worst at 0.02. Now every piece in view is measured, the shoes as much as the jacket, and the backdrop moves only as far as it must for all of them to be 0.14 clear. In the same sample 2.6 % now fall a little short (0.110 at worst): they hold pale, middling and dark pieces at once. A grey outfit gets a colour too.
+- **Dark things show by the light they throw back.** A fold used to be a share of the piece's own colour, and a share of almost nothing is nothing. Dark pieces now get stronger folds and some light on top, more on leather. Their lit cloth is therefore a little lighter than their swatch, which amends D66 for dark colours only.
+- **A jacket casts a shadow** on the clothes under it, so its edge shows on a suit.
+- *Not chosen:* a backdrop solved for the largest piece alone (shoes get lost), an outline round dark pieces (D37's exception stands), new photos.
+
+**2026-12-21 · D71 Saved and keyboard shortcuts move to v2 (owner, session 28).** v1 keeps what is left short: Nothing fits with How outfits are judged, Share, phones, then the cutover, accessibility, polish and launch. Everything still works by keyboard; only the single-key shortcuts and their sheet wait. Their approved designs stand (SV1, SV0, ST3).

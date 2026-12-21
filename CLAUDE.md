@@ -37,16 +37,16 @@ The full log, with reasons, is in `docs/decisions.md`.
 7. **How outfits are judged:** every rule in plain words with its source and evidence tier, and the two options: shoe school (Continental or English) and Temperature-matched (off by default, labelled weakly sourced).
 8. **Suit:** a suit is one piece and fills Bottom. Another jacket, or none, releases it and leaves trousers in its colour.
 9. **Share:** Copy link (reopens the exact outfit and answers, §10) and **Download the card** (§8.5); on phones, the native share sheet.
-10. **Saved:** save, reopen and remove outfits (LocalStorage), with Undo on remove and an empty state.
+10. **Saved:** moved to v2 (D71).
 11. **Theme:** generated from the outfit, in light and dark (following the device, with a switch in the header, D56), with zero layout shift and no lost state on switch. Neutral until there is an outfit.
 12. **Accessibility:** WCAG 2.2 AA; everything in §9 passes, and axe reports no violations.
-13. **Keyboard:** full keyboard operation, with a shortcut sheet behind `?`.
+13. **Keyboard:** full keyboard operation. The single-key shortcuts and their sheet moved to v2 (D71).
 14. **Responsive:** desktop-first, usable on a 360 px phone.
 15. **Design system:** Storybook documents the foundations and every component in every state, with axe on each story. Published at `/styleversed/storybook/`.
 16. **Shipped:** deployed, with a README case study (architecture, colour maths, ranking, accessibility, how it was built with an agent).
 
 ## 3. Not in v1 (cut list)
-See all and the contrast filter (D48) · colours of your own (D52) · the wardrobe feature (D45) · garment illustrations or 3D · back views of the photo figure · photo upload and colour extraction · patterns · accessories (belts, socks, ties, watches) · an `outer` slot (overcoat over a suit) · accounts and sync · decorative animation · any AI or ML feature · i18n · personalisation to skin tone or face.
+Saved outfits and single-key shortcuts (v2, D71) · See all and the contrast filter (D48) · colours of your own (D52) · the wardrobe feature (D45) · garment illustrations or 3D · back views of the photo figure · photo upload and colour extraction · patterns · accessories (belts, socks, ties, watches) · an `outer` slot (overcoat over a suit) · accounts and sync · decorative animation · any AI or ML feature · i18n · personalisation to skin tone or face.
 
 ## 4. Stack
 - **Vite + React 19 + TypeScript** (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
@@ -210,7 +210,7 @@ Goals: the outfit is the most chromatic thing on screen; text ≥ 4.5:1; outfit 
 The token *roles* are fixed by the approved design; the derivation above produces their values.
 
 **The redesign's roles (D54),** beside the ones above until the cutover (D49), and covered by the same invariant (`roles.ts`):
-- `stage`: a coloured backdrop (D67) at the hue opposite the outfit's: L 0.86, C 0.05 light; L 0.80, C 0.055 dark. C fades to 0 as the outfit's hues cancel out or turn grey (full from a pull of 0.015: the length of the area-weighted mean hue vector). It replaces the inverted `panel` at the cutover.
+- `stage`: a coloured backdrop (D67) that every piece in view is measured against (D70, `backdrop.ts`). It starts at the hue opposite the outfit's area-weighted mean colour (L 0.86, C 0.055 light; L 0.80, C 0.06 dark). If any piece is within 0.14 of it in OKLab, the nearest backdrop (L 0.70–0.92, C up to 0.08, up to 120° round) that clears them all takes its place, or the one that comes furthest. A top under a jacket doesn't count, and shoes count as much as a jacket. Before there is an outfit it's a plain grey. It replaces the inverted `panel` at the cutover.
 - `on-stage` and `on-stage-muted`: fixed, #17181A and #44463F in both modes. An element with `data-on-stage` maps `--ink`, `--ink-muted`, `--surface-raised`, `--chip` and the focus ring to their light-mode look for everything inside it.
 - `ink` and `ink-muted`: fixed, #17181A and #55574F light, #F7F6F1 and #A3A49C dark. Not solved: they clear 4.5:1 on the page and its cards.
 - `stage-accent` and `on-stage-accent`: the outfit's most chromatic colour, moved in L to 3.1:1 against the stage (the accent sits only on the stage: the next-outfit arrow and the current dot), and the icon on it.
@@ -222,7 +222,7 @@ The token *roles* are fixed by the approved design; the derivation above produce
 Every outfit on screen is the **photo figure** (session 13b's engine, decisions 2026-12-15, D35–D37; on screen since 13c). It is composed in its own Web Worker (`figure/worker.ts`; the engine's worker stays free for ranking) and painted on a canvas in `OutfitView`, at the photos' 332:880 shape. The panel stays empty at its final size until the picture arrives; if the photos can't load, the first design's colour-block figure stands in (flat shapes, the layer told apart by shape, an outline in its own hue on a block below 3:1).
 - **Photos:** 33 grey invisible-mannequin photos in one frame (the 29 garments, the suit as jacket and trousers, a shorter T-shirt and polo, an untucked casual shirt), with magenta-painted masks for regions brightness can't separate. Local only, in the git-excluded `Outfit Creators/`; the repo holds the baked result.
 - **Baked** (`public/figure/`, 332 × 880): per garment a tone PNG (brightness ÷ median, gamma-coded with a per-garment, per-channel scale) and a mask PNG (main, second region, outline or floor shadow). `src/figure/assets.json` is the manifest.
-- **Recolour (D66):** `colour × response(tone)` in linear light (`toneResponse`). The lit cloth (the tone at the garment's 75th percentile) shows the exact colour, folds fall away from it, and highlights roll off to a ceiling, so no colour clips to white. The picture is transparent around the outfit: the page's colour shows behind it, and a theme change redraws nothing. Paint order: the floor shadow (drawn from the shoes' outline, `floorShadow`; the photos' own isn't used), shoes and sole, jacket lining, then tucked (waistband back, top, trousers) or untucked (trousers, the top's soft hem shadow, top), then the jacket.
+- **Recolour (D66):** `colour × response(tone)` in linear light (`toneResponse`). The lit cloth (the tone at the garment's 75th percentile) shows the exact colour, folds fall away from it, and highlights roll off to a ceiling, so no colour clips to white. A dark piece also throws some light back off its surface (`GLOSS`, more on leather), with stronger folds, so black shoes and dark suits keep their shape; its lit cloth is then a little lighter than its colour (D70). The picture is transparent around the outfit: the page's colour shows behind it, and a theme change redraws nothing. Paint order: the floor shadow (drawn from the shoes' outline, `floorShadow`; the photos' own isn't used), shoes and sole, jacket lining, then tucked (waistband back, top, trousers) or untucked (trousers, the top's soft hem shadow, top), then the jacket, over the soft shadow it casts on them.
 - **Rules** (`plan.ts`): tucking (D35), shorter tops under hip-length jackets (D36), the top below a short jacket (D37).
 - **Tests:** the app's compositor against reference renders of eight outfits, with the photos' plain light and without the floor (`golden.test.ts`); exact colour on the lit cloth and no clipping, over library colours; a soft floor shadow; the rules; every garment has its assets.
 - **No outline on dark pieces** in the photo figure (a named exception to 1.4.11; 2026-12-15): pieces are named in text, so the figure isn't needed to tell them apart.
@@ -238,7 +238,7 @@ The canvas is the layout spec (desktop, 1440 × 900); the boards are in brackets
 - **Check** (KP, then KV7): the same rows, all but the jacket needed (D65), then Where, then the verdict. The figure compares yours with the fix by a line with a handle, open a little on arrival, which is also a slider for the keyboard. The flagged piece says why and offers the fix ("Put on tobacco") or Change them. A fix goes on at once, with Undo.
 - **Nothing fits** (N7, then N2b): your pieces in colour, the unpicked ones grey, a warning stamp, the piece at fault named, Swap it for me (then the result, with Undo) or Change it, and the events that still work.
 - **How outfits are judged** (J2): the two options and the evidence tiers beside the rules, in groups that open.
-- **Saved** (SV1, SV0): a grid of cards, newest first, with Remove; the empty state leads to Suggest an outfit.
+- **Saved** (SV1, SV0; v2, D71): a grid of cards, newest first, with Remove; the empty state leads to Suggest an outfit.
 - **Share** (SH1): a dialog over the result with the card, the link and the download.
 - **Motion** (D68): screens, panels and rows open and close through `move()` (`ui/motion.ts`, View Transitions), with what glides marked by `data-move` and styled in `styles/motion.css`. The direction (`data-way`) says where you went: further in comes from the right, back from the left, and a row that opens in place unfolds downwards and folds up. Things that arrive or leave carry `data-enter` and `data-leave` (`useLinger` keeps them until they've gone); `Reveal` opens in place; `OutfitView` fades from the last outfit. States use `--quick`, arrivals and movements `--smooth`. Nothing moves under `prefers-reduced-motion`.
 - **Small states:** ranking for more than 150 ms dims the figure and says what is being ranked (ST1); toasts bottom-left with Undo (ST2); the shortcut sheet (ST3); dark mode (DK1, with D67's backdrop).
@@ -246,7 +246,7 @@ The canvas is the layout spec (desktop, 1440 × 900); the boards are in brackets
 - **A piece you own** may be any library colour (D31), under "Not usual for chinos · yours might be".
 - **Theme:** neutral until there is an outfit on screen, then from that outfit.
 - **Phones (< 768 px):** designed after the desktop build: sheets for the picker and the piece options, targets ≥ 44 px, the native share sheet.
-- **Shortcuts** (single-key, can be turned off, per SC 2.1.4): `←`/`→` previous/next outfit · `1–4` change a piece · `S` save · `Shift+S` copy the link · `D` download the card · `B` Saved · `T` light or dark · `Enter` next step · `Alt+←` back · `?` this sheet · `Esc` close.
+- **Shortcuts** (v2, D71; single-key, can be turned off, per SC 2.1.4): `←`/`→` previous/next outfit · `1–4` change a piece · `S` save · `Shift+S` copy the link · `D` download the card · `B` Saved · `T` light or dark · `Enter` next step · `Alt+←` back · `?` this sheet · `Esc` close.
 - **(First app)**, until the cutover: the three steps, the garment combobox, the colour chooser (D32), the alternatives' cards, See all, and the editor with its Style options.
 
 ### 8.5 The outfit card (`src/card/`)
@@ -269,7 +269,7 @@ The repo's design documentation is Storybook, not the design export.
 - **1.4.3:** text ≥ 4.5:1 against generated surfaces.
 - **1.4.11:** blocks and controls ≥ 3:1.
 - **2.1.1:** everything works by keyboard.
-- **2.1.4:** single-key shortcuts can be turned off.
+- **2.1.4:** the app has no single-key shortcuts in v1 (D71).
 - **2.4.7 and 2.4.11:** focus is always visible and never obscured (a two-tone focus ring).
 - **2.5.8:** targets ≥ 24×24 (44 on touch).
 - **4.1.2:** correct roles and names. The results list is a list; the alternatives are buttons or links with full outfit names.
@@ -293,7 +293,7 @@ The repo's design documentation is Storybook, not the design export.
   - `layer:none` is valid.
 - The redesign's questions (`next.html`, until the cutover joins them to the links above): `s=pieces`, `s=where`, `s=how` or `s=result`, `ev` and, for a wedding, `t=day` or `t=evening` (`state/flow.ts`). How's answers follow under their own names when they aren't the default: `jacket`, `weather`, `look`, `colour`, and `avoid` as families joined by dots (`state/how.ts`). On the result, `o` (as above) is the outfit on the stage, once it isn't the first suggestion; a new answer drops it. Complete my outfit adds `pa=f`, and Check my outfit `pa=c`, with the visitor's pieces in `c` (as above, each with its colour). A new screen adds a history entry, so the browser's Back works; an answer updates the entry. Going back or forward between the questions changes the screen and keeps the latest answers (each entry's `history.state` says when its answers were given).
 - Decode with Zod. Colour ids go through `resolveColorName`, so retired ids still open. On any failure, fall back to the default input and show a toast. Never crash.
-- **LocalStorage** (not built yet): `lookbook.v1` (array of `{id, name, url, savedAt}`) and `prefs.v1` (theme, shortcuts on/off, style options). Wrap in try/catch and keep the schema versioned.
+- **LocalStorage** (v2, with Saved, D71): `lookbook.v1` (array of `{id, name, url, savedAt}`) and `prefs.v1` (theme, shortcuts on/off, style options). Wrap in try/catch and keep the schema versioned.
 
 ## 11. Testing and the review loop
 - **Unit and property tests:**
@@ -333,13 +333,13 @@ One short-lived branch and PR per item, at about 2 hours a day. The first plan's
 
 **Left for v1, in order**
 1. **Nothing fits** (N7, N2b) and **How outfits are judged** (J2), with the two style options.
-2. **Saved** (SV1, SV0, ST2) and what the device remembers (§10).
-3. **Share** (SH1): the links, the card's renderer and the download.
-4. **Shortcuts** (ST3).
-5. **Cutover** (D49): the new app replaces the first; the first app's code, tests, fonts and notes here are deleted.
-6. **Accessibility audit** (with a manual screen-reader pass) and **Storybook polish**.
-7. **Phones:** design, then build, then the native share sheet.
-8. **Launch:** first-load polish, README case study, the domain, final deploy.
+2. **Share** (SH1): the links, the card's renderer and the download.
+3. **Phones:** design, then build, then the native share sheet.
+4. **Cutover** (D49): the new app replaces the first; the first app's code, tests, fonts and notes here are deleted.
+5. **Accessibility audit** (with a manual screen-reader pass) and **Storybook polish**.
+6. **Launch:** first-load polish, README case study, the domain, final deploy.
+
+**v2 (D71):** Saved (SV1, SV0) and what the device remembers (§10); single-key shortcuts (ST3).
 
 **Later, not blocking v1:** no shoes at home; the leather jacket and the roll-neck (research, photos, bake); your wardrobe (D45).
 

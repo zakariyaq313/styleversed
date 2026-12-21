@@ -81,7 +81,7 @@ There is no brand colour. Every colour on the page is worked out from what is be
 Before any piece is chosen, the theme comes from a neutral grey; that result is exactly what `tokens.css` ships, and a test keeps the two in step.
 
 **The redesign's colours (D54, D67).** The new screens use fewer solved colours:
-- **The backdrop.** The figure stands on the hue *opposite* the outfit's, like a photographer's paper roll: a navy outfit on sand, a burgundy one on pale teal. It is pale in both modes, so a charcoal suit is as clear at night as by day. A grey outfit has no opposite, so its backdrop is grey; one whose colours pull different ways gets a faint colour.
+- **The backdrop** (`theme/backdrop.ts`, D70). The figure stands on the hue *opposite* the outfit's, like a photographer's paper roll: a navy outfit on sand, a brown one on pale blue. Then every piece you can see is measured against it, in lightness and colour together. If one is too close, the search tries about 800 other backdrops and takes the one nearest the first that clears them all. A light grey suit gets a deeper blue. It stays pale enough in both modes for dark text.
 - **What sits on it** (arrows, dots, labels) uses the light mode's ink in both modes. One attribute, `data-on-stage`, swaps those tokens for everything inside the panel. The accent is solved against the backdrop, since that is the only place it appears.
 - **Text on the page** is two fixed colours per mode, because those already clear their contrast floors on the plain page.
 
@@ -252,6 +252,8 @@ The ratio can reach 7 (a jacket's lining is far brighter than its dark-grey clot
 - *Tucking.* The formal shirt is always tucked. The casual shirt is tucked into tailored trousers and chinos, and under a hip-length jacket; otherwise it is worn out, and the figure uses its untucked photo. T-shirts, polos and knits are never tucked.
 - *Tops under jackets.* Under a blazer, suit jacket or chore jacket, the T-shirt and polo use shorter photos so they never hang below the jacket.
 - *Below a short jacket* (denim jacket, bomber), the top shows column by column below the jacket's edge, but only across the torso, and at the sides only if it hangs at least 20 photo pixels below on average. A thinner band looks like a stray line.
+
+**Dark clothes (D70).** Black leather reflects light off its surface, whatever its dye. That is how you see a black shoe at all. So a dark piece gets a little extra light where the photo is bright, more on leather than on cloth. A jacket also casts a soft shadow on what it is worn over, or a suit's jacket and trousers would run together.
 
 **Compositing** (`figure/compose.ts`) paints in order, on nothing: the floor shadow, the shoes and a cream sole; a jacket's lining; then either the back of the waistband, the tucked top and the trousers, or the trousers, a soft shadow under the untucked hem, and the top; then the jacket. It works on plain arrays of numbers. The floor shadow is made from the shoes' own outline, laid flat and blurred twice: close and dark under the soles, then wide and faint. The picture is transparent around the outfit, so the page's colour shows behind it and switching between light and dark redraws nothing.
 
@@ -719,14 +721,21 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Built:* five closed rows, each with a hint of what it holds. Pressed, a row unfolds its answers; an answer folds it up again and shows on it, with Clear. The answers became toggle buttons: arrow keys on radios choose as they move, which would close the row on the first press.
 - *Found by a test:* five chosen colour groups made the row's answer wrap to a second line and pushed the chips down while they were being pressed. Each row now keeps its words on one line, and the card beside it says them in full.
 
+**Session 28 (21 Dec): every piece can be seen (D70), and a shorter list for v1 (D71).**
+- *From the owner:* black shoes and dark suits looked like flat blocks, suit jackets blended into the trousers, and a light grey suit was hard to see. They also asked how the backdrop was worked out, and whether all the pieces counted.
+- *The honest answer:* it wasn't measured. It used the average hue and a fixed lightness, and most outfits had a piece too close to it.
+- *Built:* a backdrop checked against every piece in view, light on dark cloth and leather, and a jacket's shadow.
+- *Worth understanding:* distance in OKLab is used here, not a contrast ratio. A ratio only sees lightness, so it would call a grey suit on a blue wall of the same lightness invisible, and the eye doesn't.
+- *Owner's call (D71):* Saved and the keyboard shortcuts wait for v2. "How do you like it?" says it is optional.
+
 **Still to come,** in order:
 1. Nothing fits, and How outfits are judged.
-2. Saved.
-3. Share, with the outfit card's drawing.
-4. Shortcuts.
-5. The cutover: the new app goes live and the first one is deleted.
-6. The accessibility audit and Storybook polish.
-7. Phones: design, then build.
-8. Launch polish and the README case study.
+2. Share, with the outfit card's drawing.
+3. Phones: design, then build.
+4. The cutover: the new app goes live and the first one is deleted.
+5. The accessibility audit and Storybook polish.
+6. Launch polish and the README case study.
+
+Then v2: Saved, and the keyboard shortcuts.
 
 Later: your wardrobe (every outfit your clothes make, and where to wear each), going without shoes at home, a leather jacket and a roll-neck.
