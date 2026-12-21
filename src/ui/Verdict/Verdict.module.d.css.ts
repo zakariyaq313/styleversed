@@ -5,8 +5,8 @@ declare const styles: {
   readonly flag: string;
   readonly lead: string;
   readonly note: string;
-  readonly others: string;
   readonly reason: string;
+  readonly reasons: string;
   readonly title: string;
   readonly toast: string;
   readonly verdict: string;

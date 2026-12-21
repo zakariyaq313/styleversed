@@ -28,8 +28,10 @@ export interface VerdictRow extends Row {
 export interface VerdictView {
   /** The pieces outside in, each with what there is to say about it. */
   rows: VerdictRow[];
-  /** Points no small change settles, so they belong to no one piece. */
-  others: Issue[];
+  /** What is said of the outfit as a whole, since it belongs to no one piece. */
+  whole: Issue[];
+  /** How many things are said, on the rows and of the whole. */
+  things: number;
   /** "Change the shoes and it works." */
   lead: string;
   /** What the figure compares yours with: the change that settles everything, else the first. */
@@ -54,6 +56,9 @@ export function changeName(from: OutfitIds, fix: Fix): string {
     }),
   );
 }
+
+/** Said of the outfit, but about the jacket it lacks, so it belongs on the jacket's row. */
+const NO_JACKET = 'event-no-jacket';
 
 /** The slots a fix changes, as the visitor would say them: "the shoes", "the chinos". */
 function changed(from: OutfitIds, fix: Fix): string {
@@ -82,10 +87,12 @@ export function verdictView(ids: OutfitIds, verdict: Verdict): VerdictView {
   const onPieces = new Set(points.map((p) => p.ruleId));
   const rows = rowsOf(resolve(ids)).map((row) => {
     const mine = points.filter((p) => p.slot === row.slot);
+    const missing =
+      row.slot === 'layer' && !row.color ? issues.filter((i) => i.ruleId === NO_JACKET) : [];
     const offered = one && mine.length > 1 ? [one] : mine.flatMap((p) => (p.fix ? [p.fix] : []));
     return {
       ...row,
-      notes: mine.map((p) => p.note),
+      notes: [...missing, ...mine].map((p) => p.note),
       offers: offered.map((fix) => ({
         fix,
         label: `Put on ${changeName(ids, fix)}`,
@@ -93,10 +100,12 @@ export function verdictView(ids: OutfitIds, verdict: Verdict): VerdictView {
       })),
     };
   });
+  const whole = issues.filter((i) => !onPieces.has(i.ruleId) && i.ruleId !== NO_JACKET);
   const n = several?.changes.length ?? 0;
   return {
     rows,
-    others: issues.filter((i) => !onPieces.has(i.ruleId)),
+    whole,
+    things: whole.length + rows.reduce((sum, row) => sum + row.notes.length, 0),
     lead: leadOf(ids, verdict),
     compare: fixes.find((f) => f.clean) ?? fixes[0] ?? null,
     all: several

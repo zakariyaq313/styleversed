@@ -139,6 +139,8 @@
 ::view-transition-old(screen) {
   --shift: -40px;
 
+  /* The new screen starts at the top. The old one leaves from wherever it had been scrolled to. */
+  inset-block-start: var(--left-at, 0);
   animation: motion-off 0.1s ease-out both;
 }
 

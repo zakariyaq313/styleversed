@@ -114,20 +114,6 @@ export const ROLES: readonly Role[] = [
     derivation: 'Fixed: #55574F light, #A3A49C dark.',
     against: { tokens: ['surface', 'surface-raised'], target: 4.7, floor: 4.5 },
   },
-  {
-    token: 'stage-accent',
-    use: 'The next-outfit arrow and the current dot, on the stage.',
-    derivation:
-      'The outfit’s most chromatic colour, kept if it reaches 3.1:1 on the stage, else moved in L until it does.',
-    against: { tokens: ['stage'], target: 3.1, floor: 3 },
-  },
-  {
-    token: 'on-stage-accent',
-    use: 'The icon on the stage accent.',
-    derivation:
-      'The near-white or near-black that contrasts more; pure white or black below 4.5:1.',
-    against: { tokens: ['stage-accent'], target: 4.5, floor: 4.5 },
-  },
 ];
 
 /**

@@ -2,7 +2,7 @@
  * Motion (D68): what moves, and that movement never costs a click, the focus or a step. Every other
  * spec runs with reduced motion, so this is the only one that sees the page moving.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
@@ -187,6 +187,46 @@ test('the questions follow from the right, and Back comes from the left', async 
   expect(await seen(page)).toEqual(['screen in', 'screen out']);
 });
 
+/** Presses a button that changes the screen: where the old one stood, and where its picture does. */
+const leavingFrom = (button: Locator) =>
+  button.evaluate(async (el: HTMLElement) => {
+    const root = document.documentElement;
+    const before = document.querySelector('main')?.getBoundingClientRect().top ?? 0;
+    el.click();
+    const picture = '::view-transition-old(screen)';
+    const drawn = () =>
+      document
+        .getAnimations()
+        .filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith('::view-transition'));
+    // Until the browser has both pictures there is nothing to measure.
+    while (drawn().length === 0) await new Promise(requestAnimationFrame);
+    for (const animation of drawn()) animation.pause();
+    const group = new DOMMatrix(
+      getComputedStyle(root, '::view-transition-group(screen)').transform,
+    );
+    const during = group.f + parseFloat(getComputedStyle(root, picture).top);
+    for (const animation of drawn()) animation.finish();
+    return { before, during };
+  });
+
+test('a screen left while scrolled down leaves from where it was', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 520 });
+  await page.goto('./next.html?s=pieces&pa=f&c=footwear:derby.black');
+  await page.locator('[data-slot=footwear] button').click();
+  await settled(page);
+  const next = page.getByRole('button', { name: /^Next: where/ });
+  await next.scrollIntoViewIfNeeded();
+  const on = await leavingFrom(next);
+  expect(on.before).toBeLessThan(0);
+  expect(on.during).toBeCloseTo(on.before, 0);
+  await expect(page.getByRole('heading', { name: 'Where are you going?' })).toBeInViewport();
+  await settled(page);
+
+  // Back: the browser mustn't scroll this screen to where the pieces had been left.
+  const back = await leavingFrom(page.getByRole('button', { name: 'Back', exact: true }));
+  expect(back.during).toBeCloseTo(back.before, 0);
+});
+
 /** Both halves of the sliding card must travel together: a gap or an overlap shows as a tear. */
 test('the card that opens and the one it replaces slide side by side', async ({ page }) => {
   await page.goto(RESULT);
@@ -248,6 +288,46 @@ test('the next outfit fades in on the figure', async ({ page }) => {
   // The old picture, the new one, and at least one on the way.
   expect(frames).toBeGreaterThanOrEqual(3);
   expect(await picture()).not.toBe(before);
+});
+
+test('the backdrop changes with the figure, not before it', async ({ page }) => {
+  await page.goto(RESULT);
+  await expect(page.locator('canvas[data-drawn]')).toHaveCount(1);
+  // Each frame's backdrop and a patch of the jacket, for as long as both take.
+  const halfway = await page.evaluate(async () => {
+    const stage = document.querySelector('[data-on-stage]');
+    const canvas = document.querySelector('canvas');
+    const pen = canvas?.getContext('2d', { willReadFrequently: true });
+    if (!stage || !canvas || !pen) throw new Error('Nothing is drawn there.');
+    const probe = document.createElement('canvas').getContext('2d');
+    if (!probe) throw new Error('No canvas to read colours with.');
+    const backdrop = () => {
+      probe.fillStyle = getComputedStyle(stage).backgroundColor;
+      probe.fillRect(0, 0, 1, 1);
+      return [...probe.getImageData(0, 0, 1, 1).data];
+    };
+    const cloth = () => [
+      ...pen.getImageData(canvas.width * 0.3, canvas.height * 0.3, canvas.width * 0.4, 6).data,
+    ];
+    const frames: { at: number; backdrop: number[]; cloth: number[] }[] = [];
+    const next = document.querySelector<HTMLElement>('[aria-label="Next outfit"]');
+    next?.click();
+    const start = performance.now();
+    while (performance.now() - start < 1500) {
+      frames.push({ at: performance.now(), backdrop: backdrop(), cloth: cloth() });
+      await new Promise(requestAnimationFrame);
+    }
+    const last = frames.at(-1);
+    const half = (of: 'backdrop' | 'cloth') => {
+      const left = (now: number[]) =>
+        now.reduce((sum, v, i) => sum + Math.abs(v - (last?.[of][i] ?? 0)), 0);
+      const all = left(frames[0]?.[of] ?? []);
+      if (all === 0) throw new Error(`The ${of} never changed.`);
+      return frames.find((f) => left(f[of]) <= all / 2)?.at ?? 0;
+    };
+    return { backdrop: half('backdrop'), cloth: half('cloth') };
+  });
+  expect(Math.abs(halfway.backdrop - halfway.cloth)).toBeLessThan(60);
 });
 
 test('with reduced motion, everything happens at once', async ({ page }) => {

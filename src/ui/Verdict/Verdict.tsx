@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { Oklch } from '../../color/convert.ts';
 import { cssColor } from '../../color/css.ts';
 import type { Fix } from '../../engine/check.ts';
 import type { EngineClient } from '../../engine/client.ts';
@@ -100,7 +101,7 @@ export function Verdict({
   }
 
   const { ids, verdict, worn } = judged;
-  const { rows, others, lead, compare, all } = verdictView(ids, verdict);
+  const { rows, whole, lead, compare, all, things } = verdictView(ids, verdict);
   const works = verdict.issues.length === 0;
   const reason = reasonParts(worn, ctx.event ?? null);
   const now = resolve(ids);
@@ -129,14 +130,14 @@ export function Verdict({
             ? worn.tags.classic
               ? { text: 'Classic.', warn: false }
               : null
-            : { text: objectionTitle(verdict.issues).replace(' to look at', ''), warn: true }
+            : { text: objectionTitle(things).replace(' to look at', ''), warn: true }
         }
         compare={compare && { outfit: compare.outfit, name: changeName(ids, compare) }}
       />
       <section className={styles.words} data-moves>
         {summary}
         <h1 ref={heading} tabIndex={-1} data-move="swap" className={styles.title}>
-          {works ? 'This works.' : objectionTitle(verdict.issues)}
+          {works ? 'This works.' : objectionTitle(things)}
         </h1>
         {works ? (
           <p data-move="swap" className={styles.lead}>
@@ -147,18 +148,19 @@ export function Verdict({
             {lead}
           </p>
         )}
-        {others.length > 0 ? (
-          <ul className={styles.others}>
-            {others.map((issue) => (
-              <li key={issue.ruleId} className={styles.note}>
-                <Icon name="warning" size={16} weight={2.6} />
-                {issue.note}
-              </li>
-            ))}
-          </ul>
-        ) : null}
         <div className={styles.card} data-move="card">
           <PieceList label="Your outfit">
+            {whole.length > 0 ? (
+              <PieceListItem move="part">
+                <PieceRow
+                  slot="Together"
+                  piece={{ name: 'The whole outfit', color: wheel(rows.map((row) => row.color)) }}
+                />
+                <div className={styles.flag}>
+                  <Notes notes={whole.map((issue) => issue.note)} />
+                </div>
+              </PieceListItem>
+            ) : null}
             {rows.map((row) => {
               const yours = isMine(given, row.slot, ids);
               return (
@@ -169,12 +171,7 @@ export function Verdict({
                   />
                   {row.notes.length > 0 ? (
                     <div className={styles.flag}>
-                      {row.notes.map((note) => (
-                        <p key={note} className={styles.note}>
-                          <Icon name="warning" size={16} weight={2.6} />
-                          {note}
-                        </p>
-                      ))}
+                      <Notes notes={row.notes} />
                       <div className={styles.ways}>
                         {row.offers.map(({ fix, label, color }) => (
                           <Button
@@ -198,9 +195,11 @@ export function Verdict({
                             onPiece(row.slot);
                           }}
                         >
-                          {row.slot === 'footwear' || now[row.slot]?.garment.name.endsWith('s')
-                            ? 'Change them'
-                            : 'Change it'}
+                          {!row.color
+                            ? 'Add one'
+                            : row.slot === 'footwear' || now[row.slot]?.garment.name.endsWith('s')
+                              ? 'Change them'
+                              : 'Change it'}
                         </Button>
                       </div>
                     </div>
@@ -258,6 +257,23 @@ export function Verdict({
   );
 }
 
+/** Every piece's colour in one disc, outside in, for what is said of them together. */
+function wheel(colours: readonly (Oklch | null)[]): string {
+  const worn = colours.filter((c) => c !== null).map(cssColor);
+  const share = 100 / worn.length;
+  const slices = worn.map((c, i) => `${c} ${String(i * share)}% ${String((i + 1) * share)}%`);
+  return `conic-gradient(${slices.join(', ')})`;
+}
+
+function Notes({ notes }: { notes: readonly string[] }) {
+  return notes.map((note) => (
+    <p key={note} className={styles.note}>
+      <Icon name="warning" size={16} weight={2.6} />
+      {note}
+    </p>
+  ));
+}
+
 function Why({ label, notes }: { label: string; notes: readonly string[] }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -277,7 +293,7 @@ function Why({ label, notes }: { label: string; notes: readonly string[] }) {
         <Icon name="chevron" size={16} weight={2.4} />
       </button>
       <Reveal id={id} open={open}>
-        <ul className={`${styles.others} ${styles.whyNotes}`}>
+        <ul className={`${styles.reasons} ${styles.whyNotes}`}>
           {notes.map((note) => (
             <li key={note} className={styles.reason}>
               <Icon name="check" size={14} weight={2.8} />

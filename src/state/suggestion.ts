@@ -46,10 +46,21 @@ export function reasonParts(worn: Worn, event: string | null): { lead: string; r
   return { lead: `${lead}:`, rest: `${worn.detail}.` };
 }
 
-const COUNT = ['No things', 'One thing', 'Two things', 'Three things', 'Four things'];
+const COUNT = [
+  'No things',
+  'One thing',
+  'Two things',
+  'Three things',
+  'Four things',
+  'Five things',
+  'Six things',
+  'Seven things',
+  'Eight things',
+  'Nine things',
+];
 /** "One thing to look at." (canvas KV7). */
-export const objectionTitle = (issues: readonly Issue[]): string =>
-  `${COUNT[issues.length] ?? `${String(issues.length)} things`} to look at.`;
+export const objectionTitle = (count: number): string =>
+  `${COUNT[count] ?? `${String(count)} things`} to look at.`;
 
 const nameIn = (o: ResolvedOutfit, slot: SlotRead): string | null => {
   const p = o[slot];
@@ -86,7 +97,7 @@ export function spoken(worn: Worn, issues: readonly Issue[], place?: string): st
   const pieces = OUTSIDE_IN.flatMap((slot) =>
     slot === 'bottom' && suitOn(o) ? [] : (nameIn(o, slot) ?? []),
   );
-  const title = issues.length > 0 ? objectionTitle(issues) : `${worn.strategy.name}:`;
+  const title = issues.length > 0 ? objectionTitle(issues.length) : `${worn.strategy.name}:`;
   return [title, `${capital(pieces.join(', '))}.`, place].filter(Boolean).join(' ');
 }
 

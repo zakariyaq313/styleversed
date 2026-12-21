@@ -6,8 +6,6 @@ import styles from './ColourGroups.module.css';
 
 export interface ColourGroup {
   name: string;
-  /** After the name, quieter: "yours might be". */
-  aside?: string;
   ids: readonly ColorId[];
 }
 
@@ -15,8 +13,8 @@ export interface ColourGroupsProps {
   groups: readonly ColourGroup[];
   value: string | null;
   onChoose: (colour: ColorId) => void;
-  /** Where each group's name goes: beside its colours (canvas R7) or above them (MC1). */
-  names?: 'beside' | 'above';
+  /** Each group's name beside its colours (canvas R7), or not shown: the chips above say it (D73). */
+  names?: 'beside' | 'hidden';
 }
 
 const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
@@ -52,9 +50,11 @@ export function ColourGroups({ groups, value, onChoose, names = 'beside' }: Colo
           aria-labelledby={`${id}-${String(g)}`}
           className={styles.group}
         >
-          <span id={`${id}-${String(g)}`} className={styles.label}>
+          <span
+            id={`${id}-${String(g)}`}
+            className={names === 'hidden' ? 'visually-hidden' : styles.label}
+          >
             {group.name}
-            {group.aside ? <span className={styles.aside}> · {group.aside}</span> : null}
           </span>
           <div className={styles.tiles}>
             {group.ids.map((colour) => {

@@ -29,6 +29,15 @@ export function useFlow(): [Flow, (action: FlowAction) => void] {
   /** A screen is being replaced. A second press on the one leaving would skip the one arriving. */
   const leaving = useRef(false);
 
+  // On Back the browser would scroll the screen that is leaving to where the other one had been.
+  useEffect(() => {
+    const { scrollRestoration } = window.history;
+    window.history.scrollRestoration = 'manual';
+    return () => {
+      window.history.scrollRestoration = scrollRestoration;
+    };
+  }, []);
+
   useEffect(() => {
     const read = (event: PopStateEvent) => {
       dropWaitingAddress();

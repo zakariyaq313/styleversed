@@ -58,16 +58,20 @@ export function move(
   update: () => void,
   { way, then }: { way?: Way; then?: () => void } = {},
 ): void {
+  const root = document.documentElement;
+  const top = () => document.querySelector('main')?.getBoundingClientRect().top ?? 0;
   const change = () => {
+    const before = top();
     flushSync(update);
     then?.();
+    // How far the page scrolled as the screen changed, for the picture of the old one to make up.
+    if (kind === 'screen') root.style.setProperty('--left-at', `${String(before - top())}px`);
   };
   if (!('startViewTransition' in document) || still()) {
     change();
     return;
   }
   const id = ++latest;
-  const root = document.documentElement;
   root.dataset['moving'] = kind;
   if (way) root.dataset['way'] = way;
   else delete root.dataset['way'];
@@ -79,6 +83,7 @@ export function move(
     if (id !== latest) return;
     delete root.dataset['moving'];
     delete root.dataset['way'];
+    root.style.removeProperty('--left-at');
   });
 }
 

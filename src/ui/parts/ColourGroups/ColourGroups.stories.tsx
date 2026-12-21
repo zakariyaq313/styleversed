@@ -30,13 +30,7 @@ type Story = StoryObj<typeof meta>;
 /** Each group's name beside it, as on the result (canvas R7). */
 export const Beside: Story = {};
 
-/** Above it, in the picker for a piece you own (canvas MC1). */
-export const Above: Story = {
-  args: {
-    names: 'above',
-    groups: [
-      { name: 'Usual for lace-ups', ids: ['black', 'espresso'] },
-      { name: 'Not usual for lace-ups', aside: 'yours might be', ids: ['teal', 'lavender'] },
-    ],
-  },
+/** One group whose name the chips above it show, in the picker for a piece you own (D73). */
+export const Hidden: Story = {
+  args: { names: 'hidden', groups: [{ name: 'Usual', ids: ['black', 'espresso', 'chocolate'] }] },
 };

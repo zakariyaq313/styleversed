@@ -14,11 +14,6 @@
     transform 0.1s;
 }
 
-.round[data-tone='accent'] {
-  background: var(--stage-accent);
-  color: var(--on-stage-accent);
-}
-
 .round[data-tone='quiet'] {
   flex: none;
   width: var(--target);

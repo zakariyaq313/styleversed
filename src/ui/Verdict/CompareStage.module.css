@@ -8,7 +8,7 @@
   background: var(--stage);
   transition:
     clip-path var(--smooth) var(--ease),
-    background-color 0.4s var(--ease);
+    background-color var(--fade);
 }
 
 /* The line and its handle are one piece, so they always move together. */
@@ -30,13 +30,13 @@
   transition: none;
 }
 
-/* Each side's name, beside the line and below the shoes. A side too narrow for its name hides it. */
+/* Each side of the line. Its name stays in the stage's corner, and hides once the line reaches it. */
 .side {
   position: absolute;
   bottom: 18px;
   display: flex;
-  justify-content: flex-end;
-  padding-inline: 10px;
+  justify-content: flex-start;
+  padding-inline: 14px 0;
   container-type: inline-size;
   transition:
     left var(--smooth) var(--ease),
@@ -45,7 +45,8 @@
 }
 
 .side[data-yours] {
-  justify-content: flex-start;
+  justify-content: flex-end;
+  padding-inline: 0 14px;
 }
 
 .tag {
@@ -57,9 +58,16 @@
   transition: opacity var(--quick);
 }
 
-@container (width < 100px) {
+/* The line has reached the name: "Suggested" is 95px wide and "Yours" 61px. */
+@container (width < 95px) {
   .tag {
     opacity: 0;
+  }
+}
+
+@container (63px <= width < 95px) {
+  .side[data-yours] > .tag {
+    opacity: 1;
   }
 }
 

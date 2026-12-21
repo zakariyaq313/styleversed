@@ -18,7 +18,7 @@ const view = (ids: OutfitIds, ctx: EvalContext) => verdictView(ids, checkOutfit(
 
 describe('the verdict’s words', () => {
   it('says what the approved board says', () => {
-    const { rows, others, lead, compare, all } = view(BOARD, office);
+    const { rows, whole, lead, compare, all, things } = view(BOARD, office);
     expect(lead).toBe('Change the shoes and it works.');
     expect(rows.map((r) => [r.label, r.notes.length])).toEqual([
       ['Jacket', 0],
@@ -30,7 +30,8 @@ describe('the verdict’s words', () => {
       'Black leather reads business while olive reads country; brown shoes sit easier.',
     ]);
     expect(rows[3]?.offers.map((f) => f.label)).toEqual(['Put on tobacco']);
-    expect(others).toEqual([]);
+    expect(whole).toEqual([]);
+    expect(things).toBe(1);
     expect(all).toBeNull();
     expect(compare && changeName(BOARD, compare)).toBe('tobacco');
     expect(compare && withFix({ footwear: BOARD.footwear }, compare)).toEqual({
@@ -45,7 +46,7 @@ describe('the verdict’s words', () => {
       bottom: ['sweatpants', 'mid-grey'],
       footwear: ['running-sneaker', 'optic-white'],
     };
-    const { rows, others, lead } = view(gym, { occasion: 'business-formal', event: 'interview' });
+    const { rows, whole, lead } = view(gym, { occasion: 'business-formal', event: 'interview' });
     const notes = rows.flatMap((r) => r.notes);
     expect(notes).toEqual([
       'The optic white T-shirt is too casual for business formal.',
@@ -55,8 +56,30 @@ describe('the verdict’s words', () => {
     // No shoe near enough fits an interview from there, so the point has no change to offer.
     expect(rows[3]?.offers).toEqual([]);
     expect(rows[2]?.offers[0]?.label).toBe('Put on mid grey formal trousers');
-    expect(others.length).toBeGreaterThan(0);
+    expect(whole.length).toBeGreaterThan(0);
     expect(lead).toBe('A small change helps, but doesn’t settle everything.');
+  });
+
+  it('says a missing jacket on the jacket’s row, and counts what it lists', () => {
+    const shirt: OutfitIds = {
+      layer: null,
+      top: ['dress-shirt', 'burgundy'],
+      bottom: ['wool-trousers', 'black'],
+      footwear: ['leather-sneaker', 'black'],
+    };
+    const { rows, whole, things } = view(shirt, {
+      occasion: 'business-formal',
+      event: 'wedding',
+      time: 'evening',
+    });
+    expect(rows[0]?.notes).toEqual([
+      'Going without a jacket looks out of place as a wedding guest.',
+    ]);
+    expect(rows[3]?.notes).toHaveLength(1);
+    expect(whole.map((i) => i.note)).toEqual([
+      'It reads a little more casual than business formal.',
+    ]);
+    expect(things).toBe(3);
   });
 
   it('only promises that it works when checking again finds nothing', () => {
@@ -93,15 +116,17 @@ describe('the verdict’s words', () => {
           };
           const ctx: EvalContext = { occasion, event };
           const verdict = checkOutfit(ids, ctx);
-          const { rows, others } = verdictView(ids, verdict);
+          const { rows, whole, things } = verdictView(ids, verdict);
           const said = new Set([
             ...verdict.points.map((p) => p.ruleId),
-            ...others.map((i) => i.ruleId),
+            ...whole.map((i) => i.ruleId),
+            ...verdict.issues.map((i) => i.ruleId).filter((id) => id === 'event-no-jacket'),
           ]);
           expect([...said].sort()).toEqual(
             [...new Set(verdict.issues.map((i) => i.ruleId))].sort(),
           );
           const notes = rows.flatMap((r) => r.notes);
+          expect(things).toBe(notes.length + whole.length);
           expect(notes.every((n) => n.length > 10)).toBe(true);
           expect(new Set(notes).size).toBe(notes.length);
           for (const { notes: about, offers } of rows) {

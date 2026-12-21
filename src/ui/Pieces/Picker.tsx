@@ -1,10 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
-import { GARMENT_PICKER, pickColours } from './pickColours.ts';
+import { useState } from 'react';
+import {
+  COLOUR_TABS,
+  coloursIn,
+  GARMENT_PICKER,
+  pickColours,
+  tabOf,
+  type ColourTab,
+} from './pickColours.ts';
+import { COLOR_BY_ID, type ColorId } from '../../data/colors.ts';
 import type { PieceIds } from '../../engine/resolve.ts';
 import type { SlotRead } from '../../engine/rules.ts';
 import { inColour } from '../../state/suggestion.ts';
 import { useChanged } from '../motion.ts';
 import { Chip } from '../parts/Chip/Chip.tsx';
+import { Choices } from '../parts/Choices/Choices.tsx';
 import { ColourGroups } from '../parts/ColourGroups/ColourGroups.tsx';
 import { SearchField } from '../parts/SearchField/SearchField.tsx';
 import { Tell } from '../parts/Tell/Tell.tsx';
@@ -16,33 +25,30 @@ export interface PickerProps {
   onPick: (piece: PieceIds) => void;
 }
 
+const CHIPS = COLOUR_TABS.map(({ value, label, dots }) => ({
+  value,
+  label,
+  ...(dots && { dots: dots.flatMap((id) => COLOR_BY_ID.get(id)?.hex ?? []) }),
+}));
+
 /**
- * Picks a piece the visitor owns (canvas MC1): the garment, then its colour from every colour in one
- * list, since theirs may be one the garment isn't usually sold in (D31, D53).
+ * Picks a piece the visitor owns: the garment, then its colour. The usual ones show first and every
+ * other is under its family (D73), since theirs may be one the garment isn't usually sold in (D31).
  */
 export function Picker({ slot, piece, onPick }: PickerProps) {
   const garments = GARMENT_PICKER[slot];
   const garment = garments.find((g) => g.id === piece?.[0]);
   const changed = useChanged(garment?.id);
   const [query, setQuery] = useState('');
-  const list = useRef<HTMLDivElement>(null);
-  const { groups, note } = garment ? pickColours(garment, query) : { groups: [], note: '' };
-
-  // The chosen colour may be far down the list; it starts, and stays, in view.
-  const chosen = piece?.join('.');
-  useEffect(() => {
-    const box = list.current;
-    const tile = box?.querySelector<HTMLElement>('[aria-checked=true]');
-    if (!box || !tile) return;
-    const { top, bottom } = tile.getBoundingClientRect();
-    const view = box.getBoundingClientRect();
-    if (top < view.top || bottom > view.bottom - FADE) {
-      box.scrollTop += top - view.top - (view.height - FADE - (bottom - top)) / 2;
-    }
-  }, [chosen, query]);
+  /** The chip they pressed; until then, the one that holds the chosen colour. */
+  const [opened, setOpened] = useState<ColourTab | null>(null);
+  const colour = (piece?.[1] ?? null) as ColorId | null;
+  const { found, note } = garment ? pickColours(garment, query) : { found: null, note: '' };
+  const tab = opened ?? (garment ? tabOf(garment, colour) : 'usual');
+  const name = COLOUR_TABS.find((t) => t.value === tab)?.label ?? '';
 
   return (
-    <div className={styles.picker} data-slot={slot}>
+    <div className={styles.picker}>
       <div className={styles.garments} role="group" aria-label="Garment">
         {garments.map((g) => (
           <Chip
@@ -51,6 +57,7 @@ export function Picker({ slot, piece, onPick }: PickerProps) {
             onToggle={() => {
               if (g.id === garment?.id) return;
               setQuery('');
+              setOpened(null);
               onPick(inColour(g, piece));
             }}
           >
@@ -74,35 +81,38 @@ export function Picker({ slot, piece, onPick }: PickerProps) {
                 setQuery(typed);
                 // Naming one colour chooses it (D33).
                 const { named } = pickColours(garment, typed);
-                if (named) onPick([garment.id, named]);
+                if (!named) return;
+                setOpened(null);
+                onPick([garment.id, named]);
               }}
             />
             <p role="status" className={styles.note}>
               {note}
             </p>
           </div>
-          <div className={styles.frame}>
-            <div
-              key={garment.id}
-              ref={list}
-              className={styles.list}
-              data-enter={changed ? 'fade' : undefined}
-            >
-              <ColourGroups
-                names="above"
-                groups={groups}
-                value={piece?.[1] ?? null}
-                onChoose={(colour) => {
-                  onPick([garment.id, colour]);
-                }}
-              />
-            </div>
+          <Choices
+            label="Kind of colour"
+            options={CHIPS}
+            chosen={found ? [] : [tab]}
+            onChoose={(value) => {
+              setQuery('');
+              setOpened(value);
+            }}
+          />
+          <div className={styles.colours}>
+            <ColourGroups
+              names="hidden"
+              groups={[{ name: found ? 'Found' : name, ids: found ?? coloursIn(garment, tab) }]}
+              value={colour}
+              onChoose={(id) => {
+                // Browsing stays on its chip; after a search, the chip that holds the colour opens.
+                setOpened(found ? null : tab);
+                onPick([garment.id, id]);
+              }}
+            />
           </div>
         </>
       ) : null}
     </div>
   );
 }
-
-/** How much of the list's foot fades out (Picker.module.css). */
-const FADE = 40;

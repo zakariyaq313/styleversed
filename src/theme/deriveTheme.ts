@@ -54,8 +54,6 @@ export interface ThemeTokens {
   'on-stage-muted': Oklch;
   ink: Oklch;
   'ink-muted': Oklch;
-  'stage-accent': Oklch;
-  'on-stage-accent': Oklch;
 }
 
 /** The outline a block needs to stand out on a ground, or null when it reaches 3:1 already. */
@@ -177,7 +175,7 @@ export function deriveTheme(items: readonly ThemeItem[], mode: ColorMode): Theme
   if (grounds.some((g) => contrastRatio(accent, g) < AIM.control)) {
     accent = solveOn(source[1], source[2], grounds, AIM.control, away);
   }
-  // The redesign's stage is the coloured backdrop (D67, D70); its accent sits only on the stage.
+  // The redesign's stage is the coloured backdrop (D67, D70).
   const stage =
     items.length > 0
       ? backdrop(
@@ -186,10 +184,6 @@ export function deriveTheme(items: readonly ThemeItem[], mode: ColorMode): Theme
           token,
         )
       : token([BARE_STAGE[mode], 0, hue]);
-  let stageAccent = token(source);
-  if (contrastRatio(stageAccent, stage) < AIM.control) {
-    stageAccent = solveOn(source[1], source[2], [stage], AIM.control, 'darker');
-  }
 
   const ringLight = token([...FOCUS_TONES.light, hue]);
   const ringDark = token([...FOCUS_TONES.dark, hue]);
@@ -235,8 +229,6 @@ export function deriveTheme(items: readonly ThemeItem[], mode: ColorMode): Theme
       'on-stage-muted': fixed(ON_STAGE.muted),
       ink: fixed(INK[mode].ink),
       'ink-muted': fixed(INK[mode].muted),
-      'stage-accent': stageAccent,
-      'on-stage-accent': mostContrast(stageAccent, [ringLight, token([...ON_ACCENT_DARK, hue])]),
     },
     outlines,
   };

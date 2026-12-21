@@ -3,7 +3,7 @@
 .landing {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) 470px;
+  grid-template-columns: minmax(0, 1fr) var(--stage-width);
   gap: 72px;
   width: 100%;
   max-width: 1600px;

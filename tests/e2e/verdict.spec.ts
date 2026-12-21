@@ -85,7 +85,7 @@ test('the handle compares yours with the change, by keyboard and by dragging', a
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, `?s=result${BOARD}`);
   const handle = page.getByRole('slider', { name: 'Compare with tobacco' });
-  await expect(handle).toHaveAttribute('aria-valuetext', '21% suggested');
+  await expect(handle).toHaveAttribute('aria-valuetext', '27% suggested');
   await expect(page.getByText('One thing.', { exact: true })).toBeVisible();
   const stage = await page.getByRole('region', { name: 'Your outfit on the figure' }).boundingBox();
   /** The handle's middle, across the stage from 0 to 1: always on the line, never off the panel. */
@@ -98,7 +98,7 @@ test('the handle compares yours with the change, by keyboard and by dragging', a
     expect(box.x + box.width).toBeLessThan(stage.x + stage.width);
     return (box.x + box.width / 2 - stage.x) / stage.width;
   };
-  expect(await across()).toBeCloseTo(0.27, 1);
+  expect(await across()).toBeCloseTo(0.32, 1);
   await handle.press('End');
   await expect(handle).toHaveAttribute('aria-valuetext', 'All suggested');
   expect(await across()).toBeCloseTo(0.9, 1);
@@ -114,6 +114,28 @@ test('the handle compares yours with the change, by keyboard and by dragging', a
   await page.mouse.up();
   await expect(handle).toHaveAttribute('aria-valuenow', '50');
   expect(await across()).toBeCloseTo(0.5, 1);
+});
+
+test('the two names stay where they are, and each hides when the line reaches it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, `?s=result${BOARD}`);
+  const handle = page.getByRole('slider', { name: 'Compare with tobacco' });
+  const suggested = page.getByText('Suggested', { exact: true });
+  const yours = page.getByText('Yours', { exact: true });
+  const places = async () => [(await suggested.boundingBox())?.x, (await yours.boundingBox())?.x];
+  await expect(suggested).toHaveCSS('opacity', '1');
+  await expect(yours).toHaveCSS('opacity', '1');
+  const before = await places();
+  await handle.press('End');
+  await expect(yours).toHaveCSS('opacity', '0');
+  await expect(suggested).toHaveCSS('opacity', '1');
+  expect(await places()).toEqual(before);
+  await handle.press('Home');
+  await expect(suggested).toHaveCSS('opacity', '0');
+  await expect(yours).toHaveCSS('opacity', '1');
+  expect(await places()).toEqual(before);
 });
 
 test('a change pressed twice is undone once, and none of ours becomes yours', async ({ page }) => {
@@ -165,15 +187,12 @@ for (const [width, height] of [
       return [root.scrollWidth - root.clientWidth, root.scrollHeight] as const;
     });
     expect(wide).toBe(0);
-    // Each side's name shows only where it fits inside the figure's panel.
-    const stage = await page
-      .getByRole('region', { name: 'Your outfit on the figure' })
-      .boundingBox();
+    // Each side's name shows only where the line leaves it room.
     const name = page.getByText('Suggested', { exact: true });
     const box = await name.boundingBox();
-    if (!stage || !box) throw new Error('Nothing is drawn there.');
-    if (box.x < stage.x) await expect(name).toHaveCSS('opacity', '0');
-    else await expect(name).toHaveCSS('opacity', '1');
+    const line = await page.getByRole('slider').locator('..').boundingBox();
+    if (!box || !line) throw new Error('Nothing is drawn there.');
+    await expect(name).toHaveCSS('opacity', box.x + box.width < line.x ? '1' : '0');
     if (height === 900) expect(tall).toBe(900);
   });
 }

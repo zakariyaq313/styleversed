@@ -295,8 +295,8 @@ function Suggested({
           {issues.length > 0 ? (
             <>
               <h1 ref={heading} tabIndex={-1} className={styles.name}>
-                <span key={objectionTitle(issues)} data-enter="text">
-                  {objectionTitle(issues)}
+                <span key={objectionTitle(issues.length)} data-enter="text">
+                  {objectionTitle(issues.length)}
                 </span>
               </h1>
               <ul className={styles.issues}>

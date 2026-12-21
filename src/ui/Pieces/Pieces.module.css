@@ -3,8 +3,8 @@
 .pieces {
   display: grid;
   flex: 1;
-  grid-template-columns: 470px minmax(0, 1fr);
-  gap: 56px;
+  grid-template-columns: var(--stage-width) minmax(0, 1fr);
+  gap: var(--stage-gap);
   width: 100%;
   max-width: 1600px;
   margin-inline: auto;
