@@ -1,63 +1,47 @@
-import { useId } from 'react';
 import { Icon } from '../../icons/Icon.tsx';
 import styles from './Choices.module.css';
 
 export interface ChoicesProps<T extends string> {
-  /** The question at the start of the row; it names the group. */
+  /** Names the group for screen readers; the row it sits in shows the question. */
   label: string;
   /** `dots`: CSS colours shown before the label, for a group of colours. */
   options: readonly { value: T; label: string; dots?: readonly string[] }[];
   chosen: readonly T[];
-  /** Any number of answers, as checkboxes; otherwise one, as radios. */
-  several?: boolean;
+  /** Called with the chip pressed, chosen or not: the caller decides what a second press does. */
   onChoose: (value: T) => void;
 }
 
 /**
- * A row of answers to one question, as chips (canvas S2f). The inputs are native and hidden in
- * their chips, so the keyboard and screen readers get the real thing. On a chosen colour group the
- * tick takes the dots' place: a chip never changes width, so choosing never rewraps the row.
+ * The answers to one question, as chips that press and let go (D69): nothing needs choosing, so
+ * every chip is a toggle button, and a chosen one is let go by pressing it again. On a chosen colour
+ * group the tick takes the dots' place: a chip never changes width, so choosing never rewraps them.
  */
-export function Choices<T extends string>({
-  label,
-  options,
-  chosen,
-  several = false,
-  onChoose,
-}: ChoicesProps<T>) {
-  const id = useId();
+export function Choices<T extends string>({ label, options, chosen, onChoose }: ChoicesProps<T>) {
   return (
-    <div role={several ? 'group' : 'radiogroup'} aria-labelledby={id} className={styles.row}>
-      <span id={id} className={styles.label}>
-        {label}
-      </span>
-      <div className={styles.chips}>
-        {options.map(({ value, label: name, dots }) => (
-          <label key={value} className={styles.chip}>
-            <input
-              type={several ? 'checkbox' : 'radio'}
-              className="visually-hidden"
-              name={id}
-              value={value}
-              checked={chosen.includes(value)}
-              onChange={() => {
-                onChoose(value);
-              }}
-            />
-            {dots ? (
-              <span className={styles.dots} aria-hidden="true">
-                {dots.map((dot) => (
-                  <span key={dot} className={styles.dot} style={{ background: dot }} />
-                ))}
-                <span className={styles.tick} data-enter="pop">
-                  <Icon name="check" size={15} weight={2.8} />
-                </span>
+    <div role="group" aria-label={label} className={styles.chips}>
+      {options.map(({ value, label: name, dots }) => (
+        <button
+          key={value}
+          type="button"
+          className={styles.chip}
+          aria-pressed={chosen.includes(value)}
+          onClick={() => {
+            onChoose(value);
+          }}
+        >
+          {dots ? (
+            <span className={styles.dots} aria-hidden="true">
+              {dots.map((dot) => (
+                <span key={dot} className={styles.dot} style={{ background: dot }} />
+              ))}
+              <span className={styles.tick} data-enter="pop">
+                <Icon name="check" size={15} weight={2.8} />
               </span>
-            ) : null}
-            {name}
-          </label>
-        ))}
-      </div>
+            </span>
+          ) : null}
+          {name}
+        </button>
+      ))}
     </div>
   );
 }

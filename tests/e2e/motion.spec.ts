@@ -79,6 +79,18 @@ test('a click on the search field while the row still grows lets you type', asyn
   await expect(search).toBeFocused();
 });
 
+test('a question unfolds, and an answer folds it up and lands on its row', async ({ page }) => {
+  await watch(page);
+  await page.goto('./next.html?s=how&ev=office');
+  const weather = page.getByRole('button', { name: /^Weather/ });
+  await weather.click();
+  await page.getByRole('button', { name: 'Cold', exact: true }).click();
+  await expect(weather).toBeFocused();
+  await expect(weather).toHaveText(/Cold$/);
+  await settled(page);
+  expect(await seen(page)).toEqual(['panel open', 'panel close']);
+});
+
 test('two quick presses on Next move one screen, not two', async ({ page }) => {
   await page.goto(COMPLETE);
   await page.getByRole('button', { name: /^Next/ }).evaluate((button: HTMLElement) => {

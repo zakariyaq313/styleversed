@@ -70,6 +70,29 @@ export const NO_PREFERENCE: How = {
   avoid: [],
 };
 
+/** Each question's row: its name, and before it's answered, a hint of what it holds (D69). */
+export const QUESTIONS = {
+  jacket: { name: 'Jacket', hint: 'With or without' },
+  weather: { name: 'Weather', hint: 'Hot, mild, cold or rainy' },
+  look: { name: 'Look', hint: 'Classic, rugged, relaxed and more' },
+  colour: { name: 'Colour', hint: 'Neutrals, earthy or a pop of colour' },
+  avoid: { name: 'Colours to avoid', hint: 'Browns, greens, reds and more' },
+} as const;
+
+export type Question = keyof typeof QUESTIONS;
+
+/** What a question's row says once it's answered ("Cold", "Greens, purples"); null before. */
+export function answerOf(how: How, question: Question): string | null {
+  if (question === 'avoid') {
+    const labels = HOW_OPTIONS.avoid.flatMap((o) => (how.avoid.includes(o.value) ? o.label : []));
+    if (labels.length === 0) return null;
+    // Commas only: "Reds and pinks" has an "and" of its own.
+    return [labels[0], ...labels.slice(1).map((label) => label.toLowerCase())].join(', ');
+  }
+  const chosen = HOW_OPTIONS[question].find((o) => o.value === how[question]);
+  return chosen && 'said' in chosen ? chosen.label : null;
+}
+
 /** Adds or removes a group, kept in the order they're offered in. */
 export const toggleAvoid = (avoid: readonly Avoidable[], group: Avoidable): Avoidable[] =>
   AVOIDABLE.filter((g) => avoid.includes(g) !== (g === group));

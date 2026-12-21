@@ -43,11 +43,8 @@ test('the answers lead to an outfit, and Change leads back to them', async ({ pa
   await button(page, 'Suggest an outfit').click();
   await page.getByRole('main').locator('label').filter({ hasText: 'Meeting friends' }).click();
   await button(page, 'Next').click();
-  await page
-    .getByRole('main')
-    .locator('label')
-    .filter({ hasText: /^Rugged$/ })
-    .click();
+  await button(page, /^Look/).click();
+  await page.getByRole('button', { name: 'Rugged', exact: true }).click();
   await button(page, 'Suggest an outfit').click();
 
   await expect(pieces(page)).toHaveCount(4);
@@ -58,11 +55,8 @@ test('the answers lead to an outfit, and Change leads back to them', async ({ pa
 
   await button(page, /^Meeting friends · Rugged look/).click();
   await expect(heading(page)).toHaveText('How do you like it?');
-  await page
-    .getByRole('main')
-    .locator('label')
-    .filter({ hasText: /^Minimal$/ })
-    .click();
+  await button(page, /^Look/).click();
+  await page.getByRole('button', { name: 'Minimal', exact: true }).click();
   await button(page, 'Suggest an outfit').click();
   await expect(button(page, /^Meeting friends · Minimal look/)).toBeVisible();
   await expect.poll(() => pieces(page).allInnerTexts()).not.toEqual(rugged);

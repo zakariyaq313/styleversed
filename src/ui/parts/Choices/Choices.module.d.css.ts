@@ -4,8 +4,6 @@ declare const styles: {
   readonly chips: string;
   readonly dot: string;
   readonly dots: string;
-  readonly label: string;
-  readonly row: string;
   readonly tick: string;
 };
 export default styles;
