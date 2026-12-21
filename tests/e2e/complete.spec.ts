@@ -187,12 +187,118 @@ test('Build an outfit around these opens Complete with the piece, and Back undoe
   await expect(outfit(page).last()).toHaveText(suggested.replace('\n', ''));
 });
 
-test('pieces that can’t go there say why, and lead back', async ({ page }) => {
-  await page.goto('./next.html?s=result&pa=f&ev=interview&c=bottom:sweatpants.mid-grey');
-  await expect(heading(page)).toHaveText('Nothing fits.', { timeout: 15_000 });
-  await expect(page.getByText(/^Joggers are/)).toBeVisible();
-  await button(page, 'Change your pieces').click();
+const TSHIRT = '?s=result&pa=f&ev=office&c=layer:sport-coat.navy~top:crew-tee.navy';
+const pieces = (page: Page) => page.getByRole('list', { name: 'Your pieces' });
+
+test('Nothing fits says which piece is in the way, swaps it, and undoes that', async ({ page }) => {
+  await open(page, TSHIRT);
+  await expect(heading(page)).toHaveText('Nothing fits for the office.');
+  await expect(page.getByText(/^A T-shirt is too casual for the office/)).toBeVisible();
+  await expect(rows(page).nth(1)).toContainText('Too casual for the office');
+  await expect(rows(page).nth(2)).toContainText('Our pick, once the top works');
+
+  await button(page, 'Swap it for me').click();
+  await expect(outfit(page).first()).toHaveText(/Jacket · yours\s*Navy structured blazer/);
+  await expect(heading(page)).toBeFocused();
+  await expect(heading(page)).toHaveAccessibleDescription(/^We swapped your navy T-shirt for /);
+  // It follows the outfit on the stage.
+  const said = await page.getByText(/^We swapped/).innerText();
+  await button(page, 'Next outfit').click();
+  await expect(page.getByRole('img', { name: 'Outfit 2 of 6' })).toBeVisible();
+  const shirt = (await outfit(page).nth(1).innerText()).split('\n').at(-1) ?? '?';
+  await expect(page.getByText(/^We swapped/)).toContainText(new RegExp(`${shirt}\\.$`, 'i'));
+  expect(said).toMatch(/shirt\.$/);
+
+  await button(page, 'Undo').click();
+  await expect(heading(page)).toHaveText('Nothing fits for the office.');
+  await expect(heading(page)).toBeFocused();
+  await expect(rows(page).nth(1)).toContainText('Navy T-shirt');
+});
+
+test('Nothing fits leads back to the piece, or on to an event that takes them all', async ({
+  page,
+}) => {
+  await open(page, TSHIRT);
+  await button(page, 'Change it').click();
   await expect(heading(page)).toHaveText('What have you got?');
+  await expect(button(page, 'T-shirt')).toHaveAttribute('aria-pressed', 'true');
+  await page.goBack();
+  await expect(heading(page)).toHaveText('Nothing fits for the office.');
+
+  await page.getByRole('group', { name: 'It still works for' }).getByRole('button').nth(1).click();
+  await expect(button(page, /^Dinner out/)).toBeVisible();
+  await expect(outfit(page).filter({ hasText: 'yours' })).toHaveCount(2);
+  await expect(heading(page)).toBeFocused();
+  await expect(page.getByText(/^We swapped/)).toHaveCount(0);
+});
+
+test('every piece in the way goes at once, and what’s left is a suggestion', async ({ page }) => {
+  await open(page, '?s=result&pa=f&ev=interview&c=bottom:sweatpants.mid-grey');
+  await expect(heading(page)).toHaveText('Nothing fits for a job interview.');
+  await button(page, 'Swap them for me').click();
+  await expect(page.getByText(/^We swapped your mid grey joggers for /)).toBeVisible();
+  await expect(outfit(page).filter({ hasText: 'yours' })).toHaveCount(0);
+  await button(page, 'Undo').click();
+  await expect(pieces(page)).toContainText('Mid grey joggers');
+
+  // Going back to change an answer keeps the swap.
+  await button(page, 'Swap them for me').click();
+  await expect(page.getByText(/^We swapped/)).toBeVisible();
+  await button(page, /Change$/).click();
+  await expect(heading(page)).toHaveText('How do you like it?');
+  await button(page, 'Suggest an outfit').click();
+  await expect(outfit(page).first()).toBeVisible();
+  await expect(outfit(page).filter({ hasText: 'yours' })).toHaveCount(0);
+});
+
+test('two pieces that clash say what rules them out', async ({ page }) => {
+  await open(page, '?s=result&pa=f&ev=none&c=bottom:jeans.mid-wash~footwear:oxford.black');
+  await expect(heading(page)).toHaveText('These don’t go together.');
+  await expect(rows(page).last()).toContainText('Don’t go with your mid wash jeans');
+  await expect(page.getByRole('group', { name: 'It still works for' })).toHaveCount(0);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`Nothing fits, and what we swapped, have no axe violations (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    const clean = async () => {
+      expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+    };
+    await open(
+      page,
+      '?s=result&pa=f&ev=client&c=bottom:jeans.mid-wash~footwear:canvas-sneaker.optic-white',
+    );
+    await clean();
+    await open(page, TSHIRT);
+    await clean();
+    await button(page, 'Swap it for me').click();
+    await expect(page.getByText(/^We swapped/)).toBeVisible();
+    await clean();
+  });
+}
+
+test('Nothing fits stays inside the window', async ({ page }) => {
+  const over = () =>
+    page.evaluate(() => {
+      const { scrollWidth, scrollHeight, clientWidth, clientHeight } = document.documentElement;
+      return [scrollWidth - clientWidth, Math.max(0, scrollHeight - clientHeight)];
+    });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const worst =
+    '?s=result&pa=f&ev=wedding&c=layer:denim-jacket.mid-wash~top:sweatshirt.navy~bottom:sweatpants.mid-grey';
+  await open(page, worst);
+  expect(await over()).toEqual([0, 0]);
+  for (const [width, height] of [
+    [1024, 768],
+    [768, 1024],
+    [390, 844],
+    [360, 640],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    expect((await over())[0], String(width)).toBe(0);
+  }
 });
 
 test('a row opens without the page growing past the window, but for the shoes’ many kinds', async ({

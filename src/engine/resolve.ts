@@ -43,7 +43,9 @@ export interface OutfitLevels {
   nudged: number;
 }
 
-const GARMENT_BY_ID: ReadonlyMap<string, GarmentDef> = new Map(GARMENTS.map((g) => [g.id, g]));
+export const GARMENT_BY_ID: ReadonlyMap<string, GarmentDef> = new Map(
+  GARMENTS.map((g) => [g.id, g]),
+);
 
 function piece(slot: SlotId, [garmentId, colorId]: PieceIds): Piece {
   const garment = GARMENT_BY_ID.get(garmentId);

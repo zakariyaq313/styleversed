@@ -11,6 +11,7 @@ import { objectionTitle, reasonParts, summaryText } from '../../state/suggestion
 import { changeName, verdictView, withFix } from '../../state/verdict.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { Button } from '../parts/Button/Button.tsx';
+import { PieceFlag } from '../parts/PieceFlag/PieceFlag.tsx';
 import { PieceList, PieceListItem, PieceRow } from '../parts/PieceRow/PieceRow.tsx';
 import { Reveal } from '../parts/Reveal/Reveal.tsx';
 import { Summary } from '../parts/Summary/Summary.tsx';
@@ -156,9 +157,7 @@ export function Verdict({
                   slot="Together"
                   piece={{ name: 'The whole outfit', color: wheel(rows.map((row) => row.color)) }}
                 />
-                <div className={styles.flag}>
-                  <Notes notes={whole.map((issue) => issue.note)} />
-                </div>
+                <PieceFlag notes={whole.map((issue) => issue.note)} />
               </PieceListItem>
             ) : null}
             {rows.map((row) => {
@@ -170,39 +169,33 @@ export function Verdict({
                     piece={{ name: row.name, color: row.color && cssColor(row.color) }}
                   />
                   {row.notes.length > 0 ? (
-                    <div className={styles.flag}>
-                      <Notes notes={row.notes} />
-                      <div className={styles.ways}>
-                        {row.offers.map(({ fix, label, color }) => (
-                          <Button
-                            key={label}
-                            onClick={() => {
-                              putOn(fix);
-                            }}
-                          >
-                            {color ? (
-                              <span
-                                className={styles.dot}
-                                style={{ background: cssColor(color) }}
-                              />
-                            ) : null}
-                            {label}
-                          </Button>
-                        ))}
+                    <PieceFlag notes={row.notes}>
+                      {row.offers.map(({ fix, label, color }) => (
                         <Button
-                          variant="quiet"
+                          key={label}
                           onClick={() => {
-                            onPiece(row.slot);
+                            putOn(fix);
                           }}
                         >
-                          {!row.color
-                            ? 'Add one'
-                            : row.slot === 'footwear' || now[row.slot]?.garment.name.endsWith('s')
-                              ? 'Change them'
-                              : 'Change it'}
+                          {color ? (
+                            <span className={styles.dot} style={{ background: cssColor(color) }} />
+                          ) : null}
+                          {label}
                         </Button>
-                      </div>
-                    </div>
+                      ))}
+                      <Button
+                        variant="quiet"
+                        onClick={() => {
+                          onPiece(row.slot);
+                        }}
+                      >
+                        {!row.color
+                          ? 'Add one'
+                          : row.slot === 'footwear' || now[row.slot]?.garment.name.endsWith('s')
+                            ? 'Change them'
+                            : 'Change it'}
+                      </Button>
+                    </PieceFlag>
                   ) : null}
                 </PieceListItem>
               );
@@ -263,15 +256,6 @@ function wheel(colours: readonly (Oklch | null)[]): string {
   const share = 100 / worn.length;
   const slices = worn.map((c, i) => `${c} ${String(i * share)}% ${String((i + 1) * share)}%`);
   return `conic-gradient(${slices.join(', ')})`;
-}
-
-function Notes({ notes }: { notes: readonly string[] }) {
-  return notes.map((note) => (
-    <p key={note} className={styles.note}>
-      <Icon name="warning" size={16} weight={2.6} />
-      {note}
-    </p>
-  ));
 }
 
 function Why({ label, notes }: { label: string; notes: readonly string[] }) {

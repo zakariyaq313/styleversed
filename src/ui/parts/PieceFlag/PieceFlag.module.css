@@ -1,0 +1,56 @@
+/* Under the piece it's about, in line with its name. */
+.flag {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: -6px;
+  padding: 0 4px 16px 58px;
+}
+
+.note {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 8px;
+  color: var(--warn);
+  font: var(--type-small);
+  font-weight: 600;
+}
+
+.note svg {
+  margin-top: 2px;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* The quiet button's usual fill is the card's own colour, so here it takes a tint of the ink. */
+.ways > [data-variant='quiet'] {
+  background: color-mix(in oklch, var(--ink) 7%, transparent);
+}
+
+.ways > [data-variant='quiet']:hover {
+  background: color-mix(in oklch, var(--ink) 13%, transparent);
+}
+
+/* The button sits at the row's end, beside the name; the note keeps its place below it. */
+@media (min-width: 768px) {
+  .flag[data-inline] {
+    flex-direction: row;
+    margin-top: -22px;
+    padding-bottom: 12px;
+  }
+
+  .flag[data-inline] .note {
+    flex: 1;
+    padding-top: 18px;
+  }
+}
+
+@media (max-width: 767px) {
+  .flag {
+    padding-left: 4px;
+  }
+}

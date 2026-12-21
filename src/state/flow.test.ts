@@ -359,4 +359,35 @@ describe('Check my outfit', () => {
     });
     expect(readFlow('?s=result&pa=c&ev=office&c=bottom:chinos.teal').screen).toBe('pieces');
   });
+
+  it('is a suggestion once every piece is ours to pick, and Complete again on Undo', () => {
+    const pieces: Mine = { bottom: ['sweatpants', 'mid-grey'] };
+    const flow: Flow = { ...START, screen: 'result', tool: 'complete', pieces, event: 'interview' };
+    const swapped = flowReducer(flow, { type: 'wear', pieces: {} });
+    expect(swapped).toMatchObject({ screen: 'result', tool: 'suggest', pieces: {} });
+    expect(askOf(swapped)).toMatchObject({ path: 'whole' });
+    expect(flowReducer(swapped, { type: 'wear', pieces })).toEqual(flow);
+  });
+
+  it('keeps the swap on the way back through the questions', () => {
+    const asked: Flow = {
+      ...START,
+      screen: 'result',
+      tool: 'complete',
+      pieces: { bottom: ['sweatpants', 'mid-grey'] },
+      event: 'interview',
+      how: RUGGED,
+    };
+    const swapped = flowReducer(asked, { type: 'wear', pieces: {} });
+    for (const screen of ['how', 'where'] as const) {
+      expect(goTo(swapped, { ...asked, screen }, false)).toEqual({ ...swapped, screen });
+    }
+    // Their pieces, and an earlier journey, are as they were left.
+    for (const entry of [
+      { ...asked, screen: 'pieces' as const },
+      { ...asked, screen: 'how' as const, event: 'home' },
+    ]) {
+      expect(goTo(swapped, entry, false)).toBe(entry);
+    }
+  });
 });

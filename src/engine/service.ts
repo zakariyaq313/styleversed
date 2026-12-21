@@ -14,6 +14,7 @@ import { prefsOf } from './prefs';
 import { resolve, type OutfitIds, type Piece, type PieceIds, type ResolvedOutfit } from './resolve';
 import type { EvalContext, SlotRead } from './rules';
 import { scoreOutfit } from './score';
+import { whyStuck, type Stuck } from './stuck';
 import { swapOrder, swaps } from './swaps';
 import { rankWhole } from './whole';
 
@@ -21,7 +22,8 @@ import { rankWhole } from './whole';
 export type Ask = ({ path: 'find' } & RankRequest) | { path: 'whole'; ctx: EvalContext };
 
 export type Message =
-  | { id: number; kind: 'results'; ask: Ask }
+  /** `blame`: when nothing goes with the chosen pieces, say which are in the way, not `empty`. */
+  | { id: number; kind: 'results'; ask: Ask; blame?: true }
   | { id: number; kind: 'page'; listId: number; query: PageQuery }
   | { id: number; kind: 'swaps'; listId: number; stage: OutfitIds; slot: SlotRead; limit?: number }
   | { id: number; kind: 'check'; outfit: OutfitIds; ctx: EvalContext }
@@ -50,6 +52,8 @@ export type Reply =
       picks: Shown[];
       /** Why nothing fits, when nothing does. */
       empty: EmptyReason | null;
+      /** With `blame`: the pieces in the way, when nothing goes with them. */
+      stuck: Stuck | null;
       /** Time spent in the engine, for the budget (CLAUDE.md §7.12). */
       ms: number;
     }
@@ -111,8 +115,11 @@ export function createService(): { handle(message: Message): Reply } {
         const layer = m.ask.path === 'find' ? m.ask.chosen.layer : undefined;
         const deep = layer === undefined && prefsOf(ctx).jacket === 'either';
         const picks = diversify(list, ctx, { deep }).map((r) => shown(list, r, ctx));
+        const none = list.size === 0;
+        const { ask } = m;
+        const stuck = none && m.blame && ask.path === 'find' ? whyStuck(ask) : null;
         const empty =
-          list.size > 0 ? null : m.ask.path === 'find' ? whyEmpty(m.ask) : whyEmptyWhole(m.ask.ctx);
+          !none || m.blame ? null : ask.path === 'find' ? whyEmpty(ask) : whyEmptyWhole(ctx);
         current = { listId: nextListId++, ask: m.ask, list };
         return {
           id: m.id,
@@ -121,6 +128,7 @@ export function createService(): { handle(message: Message): Reply } {
           size: list.size,
           picks,
           empty,
+          stuck,
           ms: performance.now() - start,
         };
       }

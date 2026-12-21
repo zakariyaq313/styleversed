@@ -46,7 +46,6 @@
   list-style: none;
 }
 
-.note,
 .reason {
   display: grid;
   grid-template-columns: 18px 1fr;
@@ -54,42 +53,12 @@
   font: var(--type-small);
 }
 
-.note {
-  color: var(--warn);
-  font-weight: 600;
-}
-
-.note svg,
 .reason svg {
   margin-top: 2px;
 }
 
 .whyNotes {
   padding-top: 12px;
-}
-
-/* Under the piece it's about, in line with its name. */
-.flag {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: -6px;
-  padding: 0 4px 16px 58px;
-}
-
-.ways {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-/* The quiet button's usual fill is the card's own colour, so here it takes a tint of the ink. */
-.card .ways > [data-variant='quiet'] {
-  background: color-mix(in oklch, var(--ink) 7%, transparent);
-}
-
-.card .ways > [data-variant='quiet']:hover {
-  background: color-mix(in oklch, var(--ink) 13%, transparent);
 }
 
 .dot {
@@ -158,10 +127,6 @@
 
   .title {
     font-size: 42px;
-  }
-
-  .flag {
-    padding-left: 4px;
   }
 }
 

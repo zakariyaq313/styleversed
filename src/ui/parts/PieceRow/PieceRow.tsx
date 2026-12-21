@@ -14,6 +14,8 @@ export interface PieceRowProps {
         color: string | null;
       }
     | undefined;
+  /** The name is a word about the slot, not a piece in it. */
+  quiet?: boolean;
   /** What an empty slot says: "We’ll pick this", unless it's the visitor's to fill. */
   empty?: string | undefined;
   /** Opens it. Without this, a piece that's on is only shown (the verdict, canvas KV7). */
@@ -24,7 +26,13 @@ export interface PieceRowProps {
  * One slot of the outfit (canvas FD4). Filled: the swatch, the slot and the piece, with a chevron to
  * change it. Empty: a plus, the slot, "We’ll pick this" and "Add yours". The whole row is one button.
  */
-export function PieceRow({ slot, piece, empty = 'We’ll pick this', onOpen }: PieceRowProps) {
+export function PieceRow({
+  slot,
+  piece,
+  quiet = false,
+  empty = 'We’ll pick this',
+  onOpen,
+}: PieceRowProps) {
   if (!piece) {
     return (
       <button type="button" className={styles.row} onClick={onOpen}>
@@ -50,7 +58,7 @@ export function PieceRow({ slot, piece, empty = 'We’ll pick this', onOpen }: P
       )}
       <span className={styles.text}>
         <span className={styles.sub}>{slot}</span>
-        <ChangingText className={styles.main} text={piece.name} />
+        <ChangingText className={quiet ? styles.quiet : styles.main} text={piece.name} />
       </span>
     </>
   );

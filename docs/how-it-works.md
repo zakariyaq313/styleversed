@@ -212,6 +212,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `Verdict` answers Check my outfit (canvas KV7). Check starts on the same `Pieces` screen ("What are you wearing?"), asks Where, and skips How. Each point sits under the piece it is about, with the change that settles it; a point about the outfit together has the first row, "The whole outfit" (D74).
   - **The words** come from `state/verdict.ts`. It says "Change the shoes and it works." only when the engine has checked the changed outfit and found nothing left.
   - **The compare handle** (`CompareStage`) draws the changed outfit over yours and uncovers it from the left. It is a slider, so the arrow keys move it too.
+- `NothingFits` (canvas N7) takes the result's place when nothing goes with the visitor's pieces. The engine's `whyStuck` (`src/engine/stuck.ts`) finds the fewest pieces to blame, why, and up to three events that take them all; `src/state/stuck.ts` puts that into words. Swap it for me ranks again without the blamed pieces, and `Result` keeps the old ones for Undo. `useRanking` holds the old screen until the new answer is in, then makes the change as one movement.
 - `state/pieces.ts` holds what your pieces mean, as pure functions: a suit takes the trousers' place, whether there is enough to build around, and the grey stand-ins.
 - `state/flow.ts` holds which screen is open and what was answered, as a pure reducer, and writes it to the address (`?s=where&ev=wedding&t=evening`). `useFlow` connects that to the browser: a new screen adds a history entry, so Back works, and an answer updates the current one, so a reload keeps it. On a new screen, focus moves to its heading.
 - **Back keeps your answers.** An address is only as new as the visit to it, so going back from How to change the event would lose what was said on How. `goTo` settles it: between the questions, Back and Forward change the screen and the latest answers stay. Each history entry also remembers two things. One is when its answers were given, so after a jump through the history menu the newest answers win, wherever they are. The other is the screen it was opened from, so the Back button on the page goes back in the history instead of adding to it. A link straight to How has nothing to go back to, so there it opens Where.
@@ -742,8 +743,15 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *The flash:* it was the scroll. The browser draws the old screen's picture at the new screen's place, and the new one starts at the top, so the old picture leapt up by as much as it had been scrolled. `move()` now measures that distance and the picture makes up for it. Going Back had a second leap: the browser restores the old scroll position before the screens change, so the app now does that itself.
 - *The verdict:* every point is in the card, and the number counts what is shown.
 
+**Session 29 (21 Dec): Nothing fits (D75).**
+- *Built:* the screen for when nothing goes with your own pieces (canvas N7), the swap with its Undo (N2b), and the events that would take them.
+- *Measured first:* about 40% of random combinations of one to three pieces end here, so it is a main screen, not an edge case. The sample also showed what the board didn't: several pieces at fault, two that clash, and a colour that is too casual when the garment isn't.
+- *How the blame works:* `whyStuck` lets go of one piece at a time and ranks what is left. If one is enough, that one is at fault. If not, it tries two. This always finds the smallest answer, and a test checks that letting go of the blamed pieces really does leave outfits.
+- *The reason for a clash:* the other pieces aren't picked yet, so a rule only counts if it breaks whatever they are. It is tried against 200 spread-out outfits, and only a rule that fails in all of them is given.
+- *Dropped:* a state for "your preferences are to blame". It can't happen.
+
 **Still to come,** in order:
-1. Nothing fits, and How outfits are judged.
+1. How outfits are judged.
 2. Share, with the outfit card's drawing.
 3. Phones: design, then build.
 4. The cutover: the new app goes live and the first one is deleted.

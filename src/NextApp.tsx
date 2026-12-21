@@ -52,11 +52,10 @@ export function NextApp() {
   // Started with the questions, so the first ranking doesn't pay for loading it (§7.12). Ranked as
   // How is answered, so the outfit is usually ready before it's asked for.
   const client = screen === 'landing' ? null : engineClient();
-  const ranking = useRanking(
-    client,
-    screen === 'how' || screen === 'result' ? askOf(flow) : null,
-    dropStoppedEngine,
-  );
+  const ranking = useRanking(client, screen === 'how' || screen === 'result' ? askOf(flow) : null, {
+    onRetry: dropStoppedEngine,
+    onScreen: screen === 'result',
+  });
   // Neutral until there is an outfit on screen to take the colours from; the result sets its own.
   useOutfitTheme(screen === 'landing' ? EXAMPLE_OUTFIT : null, mode);
 
@@ -201,8 +200,15 @@ export function NextApp() {
             const piece = outfit[slot];
             if (piece) act({ type: 'build', slot, piece });
           }}
-          onPieces={() => {
+          onPiece={(slot) => {
+            setOpenSlot(slot);
             act({ type: 'pieces' });
+          }}
+          onWear={(pieces) => {
+            act({ type: 'wear', pieces });
+          }}
+          onEvent={(event) => {
+            act({ type: 'event', event });
           }}
           onChange={() => {
             act({ type: 'back' });

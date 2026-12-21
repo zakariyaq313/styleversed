@@ -8,7 +8,6 @@ import {
   readiness,
   standIn,
   stillToAdd,
-  whyNothing,
   withMine,
   wornIds,
   type Mine,
@@ -83,15 +82,5 @@ describe('the visitor’s pieces', () => {
     expect(wornIds(noJacket)).toEqual({ ...noJacket, layer: null });
     expect(mineLabel(noJacket, 'check')).not.toContain('grey');
     expect(mineLabel(CHINOS, 'check')).toBe('Your olive chinos. The grey pieces aren’t added yet.');
-  });
-
-  it('says why nothing goes with them', () => {
-    expect(whyNothing({ bottom: ['sweatpants', 'mid-grey'] }, 'interview', null)).toMatch(
-      /^Joggers are .+Job interview is .+\.$/,
-    );
-    const release = { slot: 'top', what: 'colour', restores: 9 } as const;
-    expect(whyNothing(CHINOS, 'friends', { gate: null, release, pref: null })).toBe(
-      'Your top would work in another colour.',
-    );
   });
 });

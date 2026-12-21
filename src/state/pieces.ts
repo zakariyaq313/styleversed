@@ -5,8 +5,6 @@
 import type { Oklch } from '../color/convert';
 import type { ColorId } from '../data/colors';
 import { GARMENTS, coveredSlots, type GarmentDef } from '../data/garments';
-import { conflicts } from '../engine/conflicts';
-import type { EmptyReason } from '../engine/empty';
 import type { RankRequest } from '../engine/enumerate';
 import { resolve, type OutfitIds, type PieceIds, type ResolvedOutfit } from '../engine/resolve';
 import { capital, pieceName, type SlotRead } from '../engine/rules';
@@ -73,6 +71,14 @@ export const chosenOf = (mine: Mine): RankRequest['chosen'] =>
     ]),
   );
 
+/** The pieces a ranking was asked about. */
+export const mineOf = (chosen: RankRequest['chosen']): Mine =>
+  Object.fromEntries(
+    Object.entries(chosen).flatMap(([slot, c]) =>
+      c !== 'none' && c.colorId ? [[slot, [c.garmentId, c.colorId] as const]] : [],
+    ),
+  );
+
 /** Stands in for a piece the app will pick: plain shapes in grey (canvas CP4). */
 const STAND_IN = {
   layer: null,
@@ -123,7 +129,7 @@ export function mineRows(mine: Mine): MineRow[] {
   });
 }
 
-const listed = (words: readonly string[]): string =>
+export const listed = (words: readonly string[]): string =>
   words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1) ?? ''}`;
 
 /** The figure in words: "Your olive chinos. The grey pieces are ours to pick." */
@@ -145,27 +151,3 @@ export const isMine = (mine: Mine, slot: SlotRead, ids: OutfitIds): boolean => {
   const on = ids[slot];
   return !!own && !!on && own[0] === on[0] && own[1] === on[1];
 };
-
-const RELEASE: Record<SlotRead, string> = {
-  layer: 'jacket',
-  top: 'top',
-  bottom: 'bottom',
-  footwear: 'shoes',
-};
-
-/** Why nothing goes with these pieces, in one sentence, until Nothing fits has its own screen. */
-export function whyNothing(mine: Mine, event: string | null, empty: EmptyReason | null): string {
-  const pieces = OUTSIDE_IN.flatMap((slot) => {
-    const own = mine[slot];
-    const garment = own && GARMENT_BY_ID.get(own[0]);
-    return own && garment ? [{ slot, garment, colorId: own[1] }] : [];
-  });
-  const clash = conflicts(pieces, event)[0];
-  if (clash) return clash.text;
-  const release = empty?.release;
-  if (!release) return 'Try a different piece, or a different event.';
-  const what = RELEASE[release.slot];
-  return release.what === 'colour'
-    ? `Your ${what} would work in another colour.`
-    : `Without your ${what}, the rest would work.`;
-}
