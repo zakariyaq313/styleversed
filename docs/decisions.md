@@ -654,3 +654,10 @@ Decided while building:
 - *An outfit with something to look at has no Share button.* The screen gives it no name or reason, so a card would vouch for something the app doesn't.
 - *The card is a canvas in the dialog.* The picture file is made only when Download is pressed. Saving it ahead of time made the card appear a second late, or not at all: Chrome puts that work off until the page is idle.
 - *Phones* get the same dialog in one column. The device's own share sheet comes with their design.
+
+**2026-12-21 · D79 After the owner's review of the result (owner, session 32).**
+- *Share is at the top of the result*, beside where and how, in the ink pill. The owner: it's a crown jewel, and the foot of the screen hid it. It was the quiet pill below the pieces.
+- *Opening a piece moves nothing.* The words start at the top, level with the figure's panel, and keep room for three lines of reason, whether or not a piece is open. The verdict starts at the same height, so the two stay alike. This replaces the centring on the boards (R3, KV7).
+- *The Share dialog's title and Close are at the top*, level with the card's edge; the link and the download stay in the middle.
+- *How outfits are judged keeps its Back button.* The page can open from halfway through a result, and Back is the only way on the page to return to it. The title now runs over both columns on one line, with Back beside it as on the questions, so the two no longer crowd each other.
+- *A silver skeleton replaces the colour blocks* (the owner's idea): an outfit's outline with light passing over it, while the outfits are ranked, while the photos load, and if they fail. The blocks and their shapes are deleted. With reduced motion the light doesn't move.
