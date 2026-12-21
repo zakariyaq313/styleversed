@@ -57,15 +57,15 @@
   display: grid;
   grid-template-columns: auto 360px;
   align-items: center;
-  gap: 36px;
-  padding: var(--space-32);
+  gap: var(--space-24);
+  padding: var(--space-24);
 }
 
 /* The card's own shape while it is drawn, on the colour it will have. */
 .card {
   display: grid;
   place-items: center;
-  height: min(620px, 100dvh - 2 * var(--space-20) - 2 * var(--space-32));
+  height: min(540px, 100dvh - 2 * var(--space-20) - 2 * var(--space-24));
   aspect-ratio: 1080 / 1512;
   overflow: hidden;
   border-radius: 18px;
@@ -98,21 +98,39 @@
   transition: opacity var(--smooth);
 }
 
-/* The title and Close at the top, level with the card; the rest in the middle of what's left. */
+/* The title and Close, then the two ways to share, which fill the height beside the card, so both
+ * sides start and end on the same lines. */
 .words {
   display: grid;
-  grid-template-rows: auto 1fr;
-  gap: var(--space-16);
+  grid-template-rows: auto 1fr 1fr;
+  gap: 14px;
   align-self: stretch;
   min-width: 0;
 }
 
-.body {
+.way {
   display: flex;
   flex-direction: column;
-  align-self: center;
-  gap: var(--space-16);
+  gap: 6px;
   min-width: 0;
+  padding: var(--space-20);
+  border-radius: var(--corner-stamp);
+  background: var(--note);
+}
+
+/* What you press sits at the foot, as tall in both. */
+.way > :last-child {
+  margin-top: auto;
+}
+
+.way > button {
+  min-height: 56px;
+}
+
+.wayTitle {
+  font: var(--type-d3);
+  font-size: 20px;
+  letter-spacing: var(--tracking-d3);
 }
 
 .heading {
@@ -163,7 +181,7 @@
   gap: var(--space-8);
   padding: 6px;
   border-radius: var(--corner-pill);
-  background: var(--note);
+  background: var(--surface-raised);
 }
 
 .link input {

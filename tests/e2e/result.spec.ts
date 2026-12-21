@@ -267,6 +267,34 @@ test('a skeleton stands in until the outfit is drawn', async ({ page }) => {
   await expect(stage.locator('[data-skeleton]')).toHaveCount(0);
 });
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`no skeleton shows for photos that are already here (motion: ${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await open(page);
+    const drawn = page.locator('canvas[data-drawn]');
+    await expect(drawn).toBeVisible();
+    await page.evaluate(() => {
+      const seen = window as unknown as { strongest: number };
+      seen.strongest = 0;
+      const look = () => {
+        const skeleton = document.querySelector('[data-skeleton]');
+        const opacity = skeleton ? Number(getComputedStyle(skeleton).opacity) : 0;
+        seen.strongest = Math.max(seen.strongest, opacity);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await button(page, 'How outfits are judged').click();
+    await button(page, 'Back').click();
+    await expect(drawn).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { strongest: number }).strongest)).toBe(
+      0,
+    );
+  });
+}
+
 test('photos that fail leave the skeleton, and are asked for again', async ({ page }) => {
   const photos = /\/figure\/[^/]+\.png$/;
   await page.route(photos, (route) => route.abort());

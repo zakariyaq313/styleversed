@@ -18,18 +18,15 @@ export interface SkeletonProps {
  */
 export function Skeleton({ height, leaving = false, still = false }: SkeletonProps) {
   const id = useId();
-  // One skeleton often takes over from another (ranking, then drawing): it's there at once then.
-  const [follows] = useState(() => document.querySelector('[data-skeleton]') !== null);
-  // Every skeleton keeps the same time, so the light carries on across from one to the next.
-  const [delay] = useState(() => `${String(-Math.round(performance.now() % SWEEP_MS))}ms`);
+  const [{ since, appears, light }] = useState(timing);
   return (
     <svg
       viewBox={`0 0 ${String(FIGURE_W)} ${String(FIGURE_H)}`}
       width={Math.round((height * FIGURE_W) / FIGURE_H)}
       height={height}
       className={styles.skeleton}
-      data-skeleton
-      data-follows={follows || undefined}
+      style={{ animationDelay: ms(appears) }}
+      data-skeleton={since}
       data-leaving={leaving || undefined}
       aria-hidden="true"
     >
@@ -54,7 +51,7 @@ export function Skeleton({ height, leaving = false, still = false }: SkeletonPro
         <g clipPath={`url(#${id}-shape)`}>
           <rect
             className={styles.light}
-            style={{ animationDelay: delay, animationDuration: `${String(SWEEP_MS)}ms` }}
+            style={{ animationDelay: ms(light), animationDuration: ms(SWEEP_MS) }}
             width={FIGURE_W}
             height={FIGURE_H}
             fill={`url(#${id}-light)`}
@@ -65,5 +62,22 @@ export function Skeleton({ height, leaving = false, still = false }: SkeletonPro
   );
 }
 
+/** Photos that are already here take less than this to colour, and then no skeleton shows at all. */
+const WAIT_MS = 300;
 /** One pass of the light. */
 const SWEEP_MS = 1900;
+
+const ms = (n: number): string => `${String(Math.round(n))}ms`;
+
+/**
+ * When a new skeleton fades in, and where its light is. One often takes over from another (ranking,
+ * then drawing), so it carries on from when the first began, and the light keeps the page's time.
+ */
+function timing() {
+  const now = performance.now();
+  const before = document
+    .querySelector<SVGElement>('[data-skeleton]')
+    ?.getAttribute('data-skeleton');
+  const since = before ? Number(before) : now;
+  return { since, appears: since + WAIT_MS - now, light: -(now % SWEEP_MS) };
+}

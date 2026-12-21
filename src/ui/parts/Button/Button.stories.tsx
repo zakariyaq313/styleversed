@@ -27,11 +27,6 @@ export const Quiet: Story = {
   args: { variant: 'quiet', children: 'Save', icon: 'heart', iconEnd: undefined },
 };
 
-/** Soft: quiet, on a card, where the chip fill wouldn't show. */
-export const Soft: Story = {
-  args: { variant: 'soft', children: 'Download the card', icon: 'download', iconEnd: undefined },
-};
-
 /** Unavailable: dimmed, still focusable and announced as unavailable. */
 export const Unavailable: Story = { args: { unavailable: true } };
 

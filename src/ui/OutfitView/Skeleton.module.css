@@ -7,10 +7,6 @@
   animation: appear var(--smooth) ease-in backwards;
 }
 
-.skeleton[data-follows] {
-  animation: none;
-}
-
 .skeleton[data-leaving] {
   opacity: 0;
   transition: opacity var(--quick) ease-in;
@@ -43,7 +39,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton,
+  /* The skeleton still waits its moment, then is simply there (base.css). */
   .light {
     animation: none;
   }

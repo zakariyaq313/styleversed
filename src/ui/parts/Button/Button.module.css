@@ -38,15 +38,6 @@
   background: var(--surface-raised);
 }
 
-.button[data-variant='soft'] {
-  padding: 10px 18px;
-  background: var(--note);
-}
-
-.button[data-variant='soft']:hover {
-  background: var(--line);
-}
-
 .button:active {
   transform: translateY(1px);
 }
