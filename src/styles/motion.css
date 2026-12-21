@@ -88,12 +88,6 @@
   animation: motion-fade 0.2s linear 0.08s both;
 }
 
-/* The words above a card sit at the foot of their space, so they're held by the foot. */
-::view-transition-old(talk),
-::view-transition-new(talk) {
-  inset-block: auto 0;
-}
-
 /* In and out: the card's old contents push over and the new follow them in, side by side. */
 :root[data-moving='panel']:is([data-way='in'], [data-way='out'])::view-transition-group(*),
 :root[data-moving='panel']:is([data-way='in'], [data-way='out'])::view-transition-old(card),

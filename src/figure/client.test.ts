@@ -36,14 +36,14 @@ function fakeWorker() {
 describe('the figure client', () => {
   it('sends the app base with each ask and resolves with the bitmap', async () => {
     const { worker, sent } = fakeWorker();
-    const client = createFigureClient(worker, '/styleversed/');
+    const client = createFigureClient(() => worker, '/styleversed/');
     await expect(client.draw(ask(0.9))).resolves.toEqual({ top: 0.9 });
     expect(sent[0]?.base).toBe('/styleversed/');
   });
 
   it('draws an outfit once while it stays among the recent ones', async () => {
     const { worker, sent } = fakeWorker();
-    const client = createFigureClient(worker, '/', 2);
+    const client = createFigureClient(() => worker, '/', 2);
     await Promise.all([client.draw(ask(0.9)), client.draw(ask(0.9))]);
     await client.draw(ask(0.8));
     await client.draw(ask(0.9));
@@ -55,7 +55,7 @@ describe('the figure client', () => {
 
   it('rejects when the worker cannot draw, and asks again next time', async () => {
     const { worker, sent } = fakeWorker();
-    const client = createFigureClient(worker, '/');
+    const client = createFigureClient(() => worker, '/');
     await expect(client.draw(ask(0))).rejects.toThrow('No photo');
     await expect(client.draw(ask(0))).rejects.toThrow('No photo');
     expect(sent).toHaveLength(2);
@@ -70,7 +70,31 @@ describe('the figure client', () => {
       },
       terminate: () => undefined,
     };
-    const client = createFigureClient(worker, '/');
+    const client = createFigureClient(() => worker, '/');
     await expect(client.draw(ask(0.9))).rejects.toThrow(/figure/i);
+  });
+
+  it('starts another worker after one fails, so trying again can work', async () => {
+    let stopped = 0;
+    const broken: FigureWorkerLike = {
+      onmessage: null,
+      onerror: null,
+      postMessage() {
+        queueMicrotask(() => broken.onerror?.(new Event('error')));
+      },
+      terminate: () => {
+        stopped++;
+      },
+    };
+    const workers = [broken, fakeWorker().worker];
+    const client = createFigureClient(() => {
+      const next = workers.shift();
+      if (!next) throw new Error('No more workers');
+      return next;
+    }, '/');
+    await expect(client.draw(ask(0.9))).rejects.toThrow(/figure/i);
+    expect(stopped).toBe(1);
+    await expect(client.draw(ask(0.9))).resolves.toEqual({ top: 0.9 });
+    await expect(client.draw(ask(0.8))).resolves.toEqual({ top: 0.8 });
   });
 });

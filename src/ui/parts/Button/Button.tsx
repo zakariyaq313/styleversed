@@ -4,7 +4,7 @@ import styles from './Button.module.css';
 
 export interface ButtonProps {
   children: ReactNode;
-  /** `main`: the ink pill, one per screen. `quiet`: the chip-coloured pill (Save, Share). */
+  /** `main`: the ink pill, one per screen. `quiet`: the chip-coloured pill. */
   variant?: 'main' | 'quiet';
   /** An icon before the label (Save's heart) or after it (Next's arrow). */
   icon?: IconName | undefined;

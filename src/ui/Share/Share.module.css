@@ -1,0 +1,236 @@
+/* Canvas SH1: the card on its own half, and beside it one group, the title and the two ways to share
+ * (D79). */
+
+.dialog {
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--space-20));
+  max-height: calc(100dvh - 2 * var(--space-20));
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: var(--corner-stage);
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--lift-dialog);
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity var(--quick) ease-in,
+    translate var(--quick) ease-in,
+    overlay var(--quick) allow-discrete,
+    display var(--quick) allow-discrete;
+}
+
+.dialog::backdrop {
+  background: var(--veil);
+  opacity: 0;
+  transition:
+    opacity var(--quick) ease-in,
+    overlay var(--quick) allow-discrete,
+    display var(--quick) allow-discrete;
+}
+
+.dialog[open] {
+  opacity: 1;
+  translate: 0;
+  transition-duration: var(--smooth);
+  transition-timing-function: var(--ease);
+}
+
+.dialog[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--smooth);
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    translate: 0 8px;
+  }
+
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.panel {
+  --share-pad: 48px;
+
+  display: grid;
+  grid-template-columns: auto 410px;
+}
+
+.side {
+  display: grid;
+  place-items: center;
+  padding: var(--share-pad);
+  background: var(--surface);
+}
+
+/* The card's own shape while it is drawn, on the colour it will have. */
+.card {
+  display: grid;
+  place-items: center;
+  height: min(504px, 100dvh - 2 * var(--space-20) - 2 * var(--share-pad));
+  aspect-ratio: 1080 / 1512;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--stage);
+  color: var(--on-stage);
+  /* "Try again" is a link button, and those take the ink. */
+  --ink: var(--on-stage);
+  font: var(--type-body);
+  text-align: center;
+  box-shadow: 0 24px 60px rgb(20 20 10 / 22%);
+}
+
+.card > * {
+  grid-area: 1 / 1;
+}
+
+/* Above the canvas, which would otherwise take the presses while it is still see-through. */
+.card p {
+  position: relative;
+}
+
+.card canvas {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.card canvas[data-drawn] {
+  opacity: 1;
+  transition: opacity var(--smooth);
+}
+
+/* One group, in the middle of its half; Close is in the corner. */
+.words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 40px;
+}
+
+.title {
+  /* Two lines, well clear of Close. */
+  max-width: 260px;
+  font: var(--type-d1);
+  font-size: 44px;
+  letter-spacing: var(--tracking-d1);
+}
+
+.lead {
+  margin-top: 14px;
+  color: var(--ink-muted);
+  font: var(--type-body);
+}
+
+.close {
+  position: absolute;
+  top: var(--space-24);
+  right: var(--space-24);
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border-radius: 50%;
+  background: var(--note);
+}
+
+.close:hover {
+  background: var(--line);
+}
+
+.close:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.ways {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.ways > button,
+.link {
+  min-height: 52px;
+}
+
+/* The quiet pill is see-through white, which wouldn't show on this white. */
+.ways > button[data-variant='quiet'] {
+  background: var(--note);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: var(--type-body);
+  font-weight: 600;
+}
+
+.ways > button[data-variant='quiet']:hover {
+  background: var(--line);
+}
+
+.ways > button[data-variant='quiet']:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.link {
+  width: 100%;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--corner-pill);
+  background: var(--note);
+  color: var(--ink);
+  font: var(--type-body);
+  text-overflow: ellipsis;
+}
+
+.link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.note {
+  font: var(--type-small);
+}
+
+/* One column until phones and tablets get their own design. */
+@media (max-width: 899px) {
+  .panel {
+    --share-pad: var(--space-24);
+
+    grid-template-columns: minmax(0, 410px);
+  }
+
+  .card {
+    height: min(420px, 50dvh);
+  }
+
+  .words {
+    order: -1;
+    padding: var(--space-24);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .dialog::backdrop {
+    transition: none;
+  }
+}
+
+/* Forced colours drop the fills and rings. */
+@media (forced-colors: active) {
+  .dialog,
+  .link,
+  .close {
+    border: 1px solid CanvasText;
+  }
+
+  .card {
+    forced-color-adjust: none;
+  }
+}

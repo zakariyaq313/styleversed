@@ -34,7 +34,7 @@ src/
   color/    colour science: conversions, gamut mapping, contrast
   engine/   the styling rules and the ranking; runs in a Web Worker
   theme/    the page's colours, generated from the outfit
-  card/     the outfit card (session 16)
+  card/     the outfit card: its layout, and painting it
   figure/   the photo figure: which photo each piece uses, and the compositor that recolours them
   state/    the answers, what the results screen says, links, and later saved outfits
   ui/       React components, one folder each (component, CSS module, stories)
@@ -167,12 +167,11 @@ The engine runs in a **Web Worker**, a background thread, so the page never free
 
 **Measured speed** on a flagship phone, through the worker: 31–87 ms for a typical request with one piece chosen, and 182 ms for the very first one, which also pays for compiling the engine. The budget is 300 ms. The full table is in `docs/decisions.md`, session 9.
 
-### The outfit card (`card/layout.ts`)
+### The outfit card (`card/`)
 The card you download is drawn on a canvas, not screenshotted (screenshot tools can't read `oklch()` colours). It is built in two halves:
 - `layout.ts` (done, session 13k) turns an outfit into a **draw list**: rectangles, runs of text and where the figure goes, at 1080 × 1512. It is pure, so it is tested without a browser. The one thing it can't know is how wide a word is in a font, so the caller passes a measuring function (the canvas's `measureText` in the app, an estimate in tests). Any line that doesn't fit is set smaller until it does.
-- `draw.ts` (to come) paints the list, after loading the fonts.
-- The tint comes from the outfit's own hue. Text on each colour block is dark or light, whichever contrasts more; for a few mid-tones neither the card's ink nor its paper reaches 4.5:1, so pure black or white is used.
-- The card number is a hash of the outfit (FNV-1a), so the same outfit always gets the same number.
+- `draw.ts` paints the list. It places letters one by one, each after the measured width of everything before it, which keeps the font's kerning and gives the tight spacing of the headings in every browser.
+- It stands on the outfit's backdrop colour, as the figure does in the app. Text on each colour block is dark or light, whichever contrasts more; for a few mid-tones neither the card's ink nor its paper reaches 4.5:1, so pure black or white is used.
 
 ## 6. The interface (the first app, and the redesign so far)
 
@@ -217,6 +216,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `Judged` is How outfits are judged (canvas J2, D77): what the evidence tiers mean and the visitor's two options, and beside them every rule, one group at a time. It opens from any screen's header and from "Why this works".
   - **It can't drift from the engine.** `state/judged.ts` holds only the plain words. How widely a rule is agreed on and its sources are read from the engine's own rules, and a test fails when a rule is on the page twice or not at all.
   - **The options** (`Flow.style`) reach the engine through `contextOf`, only when they aren't the usual ones. They belong to no journey, so `flowReducer` and `goTo` carry them everywhere.
+- `Share` is a dialog over the result (canvas SH1, D78): the outfit card on one half; the title, Copy link and Download the card on the other. The link itself appears only when the browser doesn't allow copying, selected, to copy by hand. It is a native modal `<dialog>`, so the browser keeps the focus inside, closes it on Escape and gives the focus back. `paintCard.ts` waits for the fonts and the figure, then paints on the canvas you see; Download saves that same canvas. `state/share.ts` makes the link, which always spells out the outfit.
 - `state/pieces.ts` holds what your pieces mean, as pure functions: a suit takes the trousers' place, whether there is enough to build around, and the grey stand-ins.
 - `state/flow.ts` holds which screen is open and what was answered, as a pure reducer, and writes it to the address (`?s=where&ev=wedding&t=evening`). `useFlow` connects that to the browser: a new screen adds a history entry, so Back works, and an answer updates the current one, so a reload keeps it. On a new screen, focus moves to its heading.
 - **Back keeps your answers.** An address is only as new as the visit to it, so going back from How to change the event would lose what was said on How. `goTo` settles it: between the questions, Back and Forward change the screen and the latest answers stay. Each history entry also remembers two things. One is when its answers were given, so after a jump through the history menu the newest answers win, wherever they are. The other is the screen it was opened from, so the Back button on the page goes back in the history instead of adding to it. A link straight to How has nothing to go back to, so there it opens Where.
@@ -226,7 +226,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 
 **The first app's results screen** (session 13) shows the find and whole-outfit results:
 - `ResultsScreen` asks the engine worker for the ranking, holds which outfit is on stage, and lays the parts out: stage and cards on the left, the editor on the right; on phones, one column.
-- `OutfitView` draws an outfit as the photo figure (below) on a `<canvas>`: it asks the figure worker for the picture and paints it at the screen's pixel density. Until the picture arrives (about a second the very first time, while the photos download; then a few milliseconds) the panel stays empty at its final size, so nothing moves. If the photos can't load, it falls back to the first design's colour-block figure. Its accessible name lists the pieces, so colour is never the only cue. Every outfit on screen goes through it.
+- `OutfitView` draws an outfit as the photo figure (below) on a `<canvas>`: it asks the figure worker for the picture and paints it at the screen's pixel density. Until the picture arrives (about a second the very first time, while the photos download; then a few milliseconds) a `Skeleton` stands in its place at the same size, so nothing moves. If the photos don't load, it asks again after 1.5, 4 and 10 seconds; then the skeleton stays, without its light. Its accessible name lists the pieces, so colour is never the only cue. Every outfit on screen goes through it.
 - `ResultStage` is the outfit on stage: its figure (440 px tall; 420 on tablets, 400 on phones), rank line ("BEST MATCH · 01 OF 214"), name, reason, "The Classic Choice" with its evidence note, and the tags as one quiet line ("Balanced contrast · Formality 3 of 5"). The seal and tags are plain text: as outlined pills they looked like buttons (D39).
 - `Alternatives` are the first screen's six outfits as cards, each with its figure at 64 × 170 px so outfits are compared by eye. A card is named by what it changes from the outfit on stage, jacket first ("Navy soft blazer, ecru leather sneakers"), with what it keeps on a quiet "Same khaki chinos" line. The card on stage is filled and badged "On stage". Three columns on desktop, two on tablets; on phones a sideways rail that leaves out the outfit on stage, already shown above it.
 - `ResultEditor` ("Your choices") holds the event and every piece as yours or suggested, and everything in it changes in place (session 14c). The event is the same kind of list as the garment list: step 2's events, grouped, each with its level. Change on one of yours opens step 3's own fields under its row, the garment list and the colour button, with the colour picker open; each change re-ranks. Start over sits at the top; it clears every answer, so it raises a toast with Undo. The pieces run outside in, Jacket, Top, Bottom, Shoes, the order the figure shows them. On the whole-outfit path the editor is "Your outfit", since nothing in it is yours yet. Swap on a suggested piece (Add, for no jacket) opens its `SwapList`: the options with everything else held, the best in each colour first ("5 colours · 75 options for the shoes"), then Show all. A dropdown on wider screens, a bottom sheet on phones. A pick goes on stage with the engine's own explanation; the rank line then says "YOUR SWAP · FROM NO. 01", since the swapped outfit doesn't hold that rank, and "Back to No. 01" returns to it. Under the pieces, Style options holds the shoe school and temperature matching; changing either re-ranks in place. On tablets the editor spans the width under the cards, in two columns.
@@ -265,7 +265,7 @@ The ratio can reach 7 (a jacket's lining is far brighter than its dark-grey clot
 **The figure worker.** A results screen draws seven figures (See all twenty), so 55 ms each would freeze the page for a moment. They are composed in a second Web Worker, separate from the engine's:
 - `figure/service.ts` loads each garment's two PNGs once and keeps them (forgetting a failed load, so it can try again), then composes.
 - `figure/worker.ts` fetches and decodes the PNGs. They are decoded with colour management and premultiplying turned off, because either would change the stored numbers. The finished picture goes back to the page as an `ImageBitmap`, *transferred* rather than copied: the page takes ownership of the memory, so nothing is duplicated.
-- `figure/client.ts`, on the page, keeps the last 32 pictures by what was asked (the pieces and their exact colours), so going back to an outfit is instant. If the worker dies, every waiting request fails, and each figure falls back to the colour blocks.
+- `figure/client.ts`, on the page, keeps the last 32 pictures by what was asked (the pieces and their exact colours), so going back to an outfit is instant. If the worker dies, every waiting request fails, and the next one starts a new worker, so each figure's own retry and Share's Try again can work.
 
 **Checked against a reference.** A slow Python compositor works on the full-size photos, and its output, shrunk, is the reference for eight outfits that cover every rule. The app's compositor, working from the baked files, must match it: the mean difference is under 0.4 of a level (out of 255), and 99 % of pixels are within 6. That check uses the photos' plain light and leaves out the floor, which the app now draws its own way. Separately, the lit cloth must show the exact colour, for random library colours, and no library colour may reach pure white.
 
@@ -765,12 +765,20 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *The words* are written for the page; the tier and the sources come from the engine. Writing the list next to the engine's showed that events, weather and looks had no place on the board, so they got a group.
 - *Worth understanding:* the browser's history does the work of Back. Each entry remembers the screen it was opened from, so this page needs no idea of where it sits. Ranking keeps running behind it, so a changed option has usually settled by the time you return.
 
+**Session 32 (21 Dec): Share (D78).**
+- *Built:* the card's drawing, the dialog, the link and the download.
+- *Owner's calls:* the card takes the app's backdrop colour instead of its pale tint, and shows no address until there is a domain.
+- *A bug worth understanding:* the dialog first showed the card as a saved picture. Opened again, it took a second to appear, and now and then never did. Chrome treats saving a canvas (`toBlob`) as work for when the page is idle, and a page with nothing moving on it can wait a long time for that. Painting straight on the canvas in the dialog needs no saving, so the card is there at once.
+
+- *Then, from the owner's review (D79):* Share moved to the top of the result, opening a piece no longer moves anything, the Share dialog got a new layout (the owner's pick of three), How outfits are judged got its title on one line, and a skeleton replaced the colour blocks.
+- *How the skeleton works:* its outline was traced once from the photos' masks and is kept as three SVG paths in the code (`outline.ts`). A picture would have had to load, which is the very thing being waited for. The light is a slanted white gradient that slides across, clipped to the outline. One skeleton often replaces another, first while ranking and then while drawing, so each starts its light at the point the page's clock says and they look like one.
+- *Why opening a piece moved the page:* the words were centred in the window while the list was showing, but started from the top, under reserved space, once a piece was open. Two layouts for one screen meant a jump between them at most window sizes. Now there is one.
+
 **Still to come,** in order:
-1. Share, with the outfit card's drawing.
-2. Phones: design, then build.
-3. The cutover: the new app goes live and the first one is deleted.
-4. The accessibility audit and Storybook polish.
-5. Launch polish and the README case study.
+1. Phones: design, then build.
+2. The cutover: the new app goes live and the first one is deleted.
+3. The accessibility audit and Storybook polish.
+4. Launch polish and the README case study.
 
 Then v2: Saved, and the keyboard shortcuts.
 

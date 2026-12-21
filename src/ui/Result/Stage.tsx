@@ -1,6 +1,7 @@
 import type { ResolvedOutfit } from '../../engine/resolve.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { OutfitView } from '../OutfitView/OutfitView.tsx';
+import { Skeleton } from '../OutfitView/Skeleton.tsx';
 import { RoundButton } from '../parts/RoundButton/RoundButton.tsx';
 import { Stamp } from '../parts/Stamp/Stamp.tsx';
 import { useLinger } from '../motion.ts';
@@ -8,8 +9,10 @@ import { useBoxHeight } from '../useBoxHeight.ts';
 import styles from './Stage.module.css';
 
 export interface StageProps {
-  /** null: nothing to show yet. */
+  /** null: nothing to show yet, so a skeleton stands there. */
   outfit: ResolvedOutfit | null;
+  /** No outfit is on its way either: the skeleton's light stops. */
+  stopped?: boolean;
   /** The figure in words, when some of it stands in for pieces not picked yet. */
   label?: string;
   /** "Ranking for the office…", once the wait is worth mentioning (canvas ST1). */
@@ -29,6 +32,7 @@ const TALLEST = 880;
 /** The figure's panel on the result: previous and next, and a dot for each outfit. */
 export function Stage({
   outfit,
+  stopped = false,
   label,
   pending = null,
   stamp = null,
@@ -47,15 +51,12 @@ export function Stage({
       data-move="stage"
       aria-label="The outfit on the figure"
     >
-      <div ref={room} className={styles.room} data-dimmed={pending ? true : undefined}>
-        {outfit && height > 0 ? (
-          <OutfitView
-            outfit={outfit}
-            label={label}
-            height={Math.min(height, TALLEST)}
-            ground="stage"
-          />
-        ) : null}
+      <div ref={room} className={styles.room} data-dimmed={outfit && pending ? true : undefined}>
+        {height === 0 ? null : outfit ? (
+          <OutfitView outfit={outfit} label={label} height={Math.min(height, TALLEST)} />
+        ) : (
+          <Skeleton height={Math.min(height, TALLEST)} still={stopped} />
+        )}
       </div>
       {stamped.shown ? (
         <span className={styles.stamp} data-enter="stamp" data-leave={stamped.leaving || undefined}>

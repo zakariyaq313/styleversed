@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from '../color/contrast';
-import type { Oklch } from '../color/convert';
 import { COLORS, type FabricColor } from '../data/colors';
 import { EVENTS } from '../data/occasions';
 import { GARMENTS } from '../data/garments';
@@ -8,7 +7,6 @@ import { resolve, type OutfitIds, type ResolvedOutfit } from '../engine/resolve'
 import { deriveTheme, themeItems } from '../theme/deriveTheme';
 import {
   CARD,
-  cardNumber,
   layoutCard,
   type CardInput,
   type CardLayout,
@@ -54,7 +52,7 @@ function input(ids: OutfitIds, over: Partial<CardInput> = {}): CardInput {
     event: 'friends',
     level: 3,
     classic: true,
-    theme: deriveTheme(themeItems(outfit), 'light'),
+    ground: deriveTheme(themeItems(outfit), 'light').tokens.stage,
     ...over,
   };
 }
@@ -68,52 +66,21 @@ const texts = (c: CardLayout) =>
 const rects = (c: CardLayout) =>
   c.draws.filter((d): d is Extract<Draw, { kind: 'rect' }> => d.kind === 'rect');
 const text = (c: CardLayout, s: string) => texts(c).find((t) => t.text === s);
-const close = (a: Oklch, b: Oklch) => {
-  expect(a[0]).toBeCloseTo(b[0], 3);
-  expect(a[1]).toBeCloseTo(b[1], 3);
-  expect(a[2]).toBeCloseTo(b[2], 0);
-};
-
-describe('cardNumber', () => {
-  it('is FNV-1a of the outfit key, mod 10000, four digits', () => {
-    expect(cardNumber(resolve(FRIENDS_0).key)).toBe('2421');
-    expect(cardNumber(resolve(FRIENDS_5).key)).toBe('0795');
-    expect(
-      cardNumber(
-        'layer:sport-coat.tobacco~top:ocbd.light-blue~bottom:wool-trousers.mid-grey~footwear:penny-loafer.espresso',
-      ),
-    ).toBe('5508');
-    expect(
-      cardNumber(
-        'layer:sport-coat.navy~top:ocbd.light-blue~bottom:wool-trousers.mid-grey~footwear:suede-loafer.snuff',
-      ),
-    ).toBe('7585');
-  });
-});
 
 describe('layoutCard: the approved card (OC11)', () => {
   const card = layoutCard(input(FRIENDS_0), measure);
 
-  it('is 1080 × 1512 on a tint of the outfit hue', () => {
+  it('is 1080 × 1512 on the backdrop it is given', () => {
     expect([card.width, card.height]).toEqual([CARD.width, CARD.height]);
     const [ground] = card.draws;
     expect(ground).toMatchObject({ kind: 'rect', x: 0, y: 0, w: 1080, h: 1512 });
-    if (ground?.kind === 'rect')
-      close(ground.fill, deriveTheme(themeItems(input(FRIENDS_0).outfit), 'light').tint);
+    expect(ground).toHaveProperty('fill', input(FRIENDS_0).ground);
   });
 
-  it('a near-neutral outfit gets a near-neutral tint', () => {
-    const [ground] = layoutCard(input(FRIENDS_5), measure).draws;
-    if (ground?.kind !== 'rect') throw new Error('No ground');
-    expect(ground.fill[1]).toBeLessThan(0.006);
-  });
-
-  it('names the outfit on two lines, the brand and link above, the event and level below', () => {
+  it('names the outfit on two lines, the brand above, the event and level below', () => {
     expect(text(card, 'Balanced')?.style).toMatchObject({ font: 'display', size: 108 });
     expect(text(card, 'Neutrals')?.style.size).toBe(108);
     expect(text(card, 'StyleVersed')?.style.font).toBe('display');
-    expect(text(card, '[your domain]/c/2421')).toBeTruthy();
-    expect(card.link).toBe('[your domain]/c/2421');
     expect(text(card, 'For meeting friends')?.style.weight).toBe(700);
     expect(text(card, 'Easy contrast · Smart casual')).toBeTruthy();
     const y = (s: string) => text(card, s)?.y ?? NaN;
@@ -208,7 +175,7 @@ function expectFits(card: CardLayout, m: Measure) {
   for (const t of texts(card)) {
     const w = m(t.text, t.style);
     expect(w, t.text).toBeLessThanOrEqual(t.maxWidth + 1e-6);
-    const left = t.align === 'right' ? t.x - w : t.x;
+    const left = t.x;
     expect(left, t.text).toBeGreaterThanOrEqual(0);
     expect(left + w, t.text).toBeLessThanOrEqual(CARD.width);
     expect(t.y, t.text).toBeLessThanOrEqual(CARD.height);
@@ -287,10 +254,10 @@ describe('layoutCard: contrast', () => {
     }
   });
 
-  it('the text on the tint reaches 4.5:1 at every hue, and the stamp on its own fill', () => {
+  it('the text on the backdrop reaches 4.5:1 at every hue, and the stamp on its own fill', () => {
+    // The light mode's backdrop at its strongest (D67).
     for (let hue = 0; hue < 360; hue += 15) {
-      const base = input(FRIENDS_0);
-      const card = layoutCard({ ...base, theme: { tint: [0.905, 0.012, hue] } }, measure);
+      const card = layoutCard(input(FRIENDS_0, { ground: [0.86, 0.05, hue] }), measure);
       const [ground] = card.draws;
       if (ground?.kind !== 'rect') throw new Error('ground');
       for (const t of texts(card).filter((x) => x.x < 760 && x.text !== 'Classic.')) {

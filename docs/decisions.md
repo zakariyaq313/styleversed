@@ -644,3 +644,20 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 - *A Back button beside the title*, as on the questions: the page opens from any screen, and from "Where these rules come from" on a result.
 - *The columns start at the top* instead of being centred, so choosing another group never moves the chips or the title.
 - *The two options outlast a journey.* They are preferences, not answers, so they stay through home, a new outfit and either tool. They are in the address (`sh=e`, `tm=1`), the landing's too. Changing one brings back the best outfit, as a new answer does.
+
+**2026-12-21 · D78 Share, and the outfit card as built (owner, session 32).** Built on the approved boards (SH1, OC11). The owner chose, from real cards drawn both ways:
+- *The card stands on the app's backdrop colour* (D67): the hue opposite the outfit's, always the light mode's, so a card looks the same whoever makes it. This replaces D50's pale tint, which is deleted.
+- *No address on the card yet.* The placeholder was `[your domain]/c/2421`. A short number can't open anything without a server to look it up, so the card number goes too. The site's address comes back with the domain, at launch.
+
+Decided while building:
+- *The link always spells out the outfit*, even the first suggestion, so it opens the same one after a rule changes. It also carries the answers, your own pieces and the two options, so whoever opens it sees the same words.
+- *An outfit with something to look at has no Share button.* The screen gives it no name or reason, so a card would vouch for something the app doesn't.
+- *The card is a canvas in the dialog.* The picture file is made only when Download is pressed. Saving it ahead of time made the card appear a second late, or not at all: Chrome puts that work off until the page is idle.
+- *Phones* get the same dialog in one column. The device's own share sheet comes with their design.
+
+**2026-12-21 · D79 After the owner's review of the result (owner, session 32).**
+- *Share is at the top of the result*, beside where and how, in the ink pill. The owner: it's a crown jewel, and the foot of the screen hid it. It was the quiet pill below the pieces.
+- *Opening a piece moves nothing.* The words start at the top, level with the figure's panel, and keep room for three lines of reason, whether or not a piece is open. The verdict starts at the same height, so the two stay alike. This replaces the centring on the boards (R3, KV7).
+- *The Share dialog is two halves:* the card on its own panel, and beside it one group, with a large title, the outfit's name and event, then Copy link over Download the card. Close is in the corner. The owner picked it from three drawn over the real screen (the others: the card alone on the dimmed page, and one narrow dialog with the card on top). The web address is no longer shown, since Copy link copies it. If the browser doesn't allow that, the address takes the button's place, selected. This replaces the controls on the SH1 board.
+- *How outfits are judged keeps its Back button.* The page can open from halfway through a result, and Back is the only way on the page to return to it. The title now runs over both columns on one line, with Back beside it as on the questions, so the two no longer crowd each other.
+- *A silver skeleton replaces the colour blocks* (the owner's idea): an outfit's outline with light passing over it, while the outfits are ranked, while the photos load, and if they fail. It waits 0.3 seconds before it appears, so photos that are already here never flash one. The blocks and their shapes are deleted. With reduced motion the light doesn't move.

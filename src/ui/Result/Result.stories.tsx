@@ -57,7 +57,7 @@ const open = async (canvasElement: HTMLElement, ...names: RegExp[]) => {
 const meta = {
   title: 'Screens/Result',
   component: Scene,
-  args: { flow: friends, onSave: fn(), onShare: fn(), onBuild: fn(), onJudged: fn() },
+  args: { flow: friends, onSave: fn(), onBuild: fn(), onJudged: fn() },
   // The outfit's theme in the mode Storybook shows, as the app does it.
   render: (args, { globals }) => (
     <Scene {...args} mode={globals['mode'] === 'dark' ? 'dark' : 'light'} />

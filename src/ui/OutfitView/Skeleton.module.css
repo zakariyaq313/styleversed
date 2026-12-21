@@ -1,0 +1,50 @@
+/* The backdrop is pale in both modes, so one silver does for both. */
+
+.skeleton {
+  display: block;
+  flex: none;
+  overflow: visible;
+  animation: appear var(--smooth) ease-in backwards;
+}
+
+.skeleton[data-leaving] {
+  opacity: 0;
+  transition: opacity var(--quick) ease-in;
+}
+
+.shape {
+  fill: oklch(0.82 0 0);
+  stroke: oklch(0.7 0 0);
+  stroke-width: 1.5;
+}
+
+/* Slanted, and just off the figure at either end. Skeleton.tsx sets how long a pass takes. */
+.light {
+  transform: translateX(-125%) skewX(-14deg);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sweep 1.9s linear infinite;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sweep {
+  to {
+    transform: translateX(125%) skewX(-14deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The skeleton still waits its moment, then is simply there (base.css). */
+  .light {
+    animation: none;
+  }
+
+  .skeleton[data-leaving] {
+    transition: none;
+  }
+}

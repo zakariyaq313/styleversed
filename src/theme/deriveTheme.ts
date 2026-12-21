@@ -68,8 +68,6 @@ export interface Outlines {
 export interface Theme {
   readonly mode: ColorMode;
   readonly hue: number;
-  /** A pale wash of the outfit's hue: the outfit card's ground (D50), the same in both modes. */
-  readonly tint: Oklch;
   readonly tokens: Readonly<ThemeTokens>;
   readonly outlines: Readonly<Partial<Record<SlotRead, Readonly<Outlines>>>>;
 }
@@ -82,9 +80,6 @@ const PAGE = {
 
 /** The figure's backdrop before there is an outfit: a plain grey, as light as the coloured one. */
 const BARE_STAGE = { light: 0.86, dark: 0.8 } as const;
-
-/** The outfit card's ground (D50). */
-const TINT = { l: 0.905, cMax: 0.012, perChroma: 0.6 } as const;
 
 /** The redesign's fixed text colours (D54): they reach their floors on the page, so no solving. */
 const INK = {
@@ -123,17 +118,6 @@ export function outfitHue(items: readonly ThemeItem[]): number {
   // Opposite hues of equal weight cancel out; what's left is float noise, not a hue.
   if (Math.hypot(x, y) < 1e-9) return NEUTRAL_HUE;
   return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-}
-
-/** The area-weighted mean chroma. */
-function meanChroma(items: readonly ThemeItem[]): number {
-  let weight = 0;
-  let sum = 0;
-  for (const { slot, color } of items) {
-    weight += areaOf(slot);
-    sum += areaOf(slot) * color[1];
-  }
-  return weight > 0 ? sum / weight : 0;
 }
 
 const WHITE: Oklch = [1, 0, 0];
@@ -208,7 +192,6 @@ export function deriveTheme(items: readonly ThemeItem[], mode: ColorMode): Theme
   return {
     mode,
     hue,
-    tint: token([TINT.l, Math.min(TINT.cMax, TINT.perChroma * meanChroma(worn)), hue]),
     tokens: {
       surface,
       'surface-raised': raised,
