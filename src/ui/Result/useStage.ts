@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Issue } from '../../engine/check.ts';
 import type { EngineClient } from '../../engine/client.ts';
+import type { Odds } from '../../engine/odds.ts';
 import { resolve, type OutfitIds } from '../../engine/resolve.ts';
 import type { EvalContext } from '../../engine/rules.ts';
 import type { Worn } from '../../engine/service.ts';
@@ -9,6 +10,8 @@ export interface Staged {
   worn: Worn;
   /** What Check would say, if it isn't an outfit we'd suggest. */
   issues: readonly Issue[];
+  /** What is wrong before any of those count. */
+  odds: Odds | null;
 }
 
 /**
@@ -24,10 +27,12 @@ export function useStage(
 ): { staged: Staged | null; failed: boolean } {
   const key = outfit ? resolve(outfit).key : picks[0]?.key;
   const pick = picks.find((p) => p.key === key);
-  const [staged, setStaged] = useState<Staged | null>(pick ? { worn: pick, issues: [] } : null);
+  const [staged, setStaged] = useState<Staged | null>(
+    pick ? { worn: pick, issues: [], odds: null } : null,
+  );
   const [failed, setFailed] = useState<string | null>(null);
   // A suggestion is on hand already, so it goes on in the same render.
-  if (pick && staged?.worn.key !== key) setStaged({ worn: pick, issues: [] });
+  if (pick && staged?.worn.key !== key) setStaged({ worn: pick, issues: [], odds: null });
 
   const asking = pick || !outfit ? null : JSON.stringify([outfit, ctx]);
   useEffect(() => {
@@ -35,8 +40,8 @@ export function useStage(
     const [ids, context] = JSON.parse(asking) as [OutfitIds, EvalContext];
     let live = true;
     client.wear(ids, context).then(
-      ({ worn, issues }) => {
-        if (live) setStaged({ worn, issues });
+      ({ worn, issues, odds }) => {
+        if (live) setStaged({ worn, issues, odds });
       },
       () => {
         if (live) setFailed(asking);

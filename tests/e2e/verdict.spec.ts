@@ -143,17 +143,65 @@ test('a change pressed twice is undone once, and none of ours becomes yours', as
     page,
     '?s=result&pa=c&ev=office&c=top:crew-tee.optic-white~bottom:chinos.khaki~footwear:derby.black',
   );
-  await expect(heading(page)).toHaveText('Two things to look at.');
-  await button(page, 'Put on tobacco').dblclick();
+  // The T-shirt comes first: the shoes' colour is only worth saying once the event is happy.
+  await expect(heading(page)).toHaveText('Not for the office.');
+  await expect(page.getByText(/^Black leather reads/)).toHaveCount(0);
+  await button(page, /^Put on .+ shirt$/).dblclick();
   await expect(heading(page)).toHaveText('One thing to look at.');
   await button(page, 'Undo').click();
-  await expect(heading(page)).toHaveText('Two things to look at.');
-  await button(page, 'Put on tobacco').click();
+  await expect(heading(page)).toHaveText('Not for the office.');
+  await button(page, /^Put on .+ shirt$/).click();
   await expect(heading(page)).toHaveText('One thing to look at.');
-  await button(page, 'Put on optic white formal shirt').click();
+  await button(page, 'Put on tobacco').click();
   await expect(heading(page)).toHaveText('This works.');
   await expect(outfit(page).filter({ hasText: 'yours' })).toHaveText(/Khaki chinos/);
 });
+
+const SHORTS =
+  '?s=result&pa=c&ev=client&c=top:crew-tee.navy~bottom:shorts.khaki~footwear:canvas-sneaker.optic-white';
+
+test('an outfit wrong for the event says so first, and one press changes all of it', async ({
+  page,
+}) => {
+  await open(page, SHORTS);
+  await expect(heading(page)).toHaveText('Not for a client meeting.');
+  await expect(page.getByText('Too casual.', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('A T-shirt, shorts and canvas sneakers are too casual for a client meeting.'),
+  ).toBeVisible();
+  await expect(page.getByText('Too casual for a client meeting', { exact: true })).toHaveCount(3);
+  await button(page, 'Make all 3 changes').click();
+  await expect(heading(page)).toHaveText('This works.');
+  await expect(heading(page)).toBeFocused();
+  await button(page, 'Undo').click();
+  await expect(heading(page)).toHaveText('Not for a client meeting.');
+
+  // Or it goes somewhere else as it is.
+  await page.getByRole('group', { name: 'It still works for' }).getByRole('button').first().click();
+  await expect(heading(page)).not.toHaveText('Not for a client meeting.');
+  await expect(heading(page)).toBeFocused();
+  await expect(outfit(page).filter({ hasText: 'yours' })).toHaveCount(3);
+  await expect(page.getByRole('button', { name: /^Client meeting/ })).toHaveCount(0);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`an outfit wrong for the event fits the window, with no axe violations (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await open(page, SHORTS);
+    await expect(heading(page)).toHaveText('Not for a client meeting.');
+    expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(900);
+    await page.setViewportSize({ width: 360, height: 640 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+  });
+}
 
 test('a whole outfit in Complete can be checked instead', async ({ page }) => {
   await open(

@@ -13,6 +13,7 @@ import { resolve, type OutfitIds } from '../../engine/resolve.ts';
 import type { EvalContext, SlotRead } from '../../engine/rules.ts';
 import type { Flow } from '../../state/flow.ts';
 import { isMine, mineOf, type Mine } from '../../state/pieces.ts';
+import { oddsWords } from '../../state/verdict.ts';
 import { swappedText } from '../../state/stuck.ts';
 import {
   nearestPick,
@@ -277,7 +278,7 @@ function Suggested({
     );
   }
 
-  const { issues } = staged;
+  const { issues, odds } = staged;
   /** What the visitor asked for. The figure and the words follow once the engine has explained it. */
   const ids = (busy ? null : (outfit ?? picks[0]?.ids)) ?? worn.ids;
   const rows = rowsOf(resolve(ids));
@@ -316,6 +317,9 @@ function Suggested({
   };
   const place = `Outfit ${String(at + 1)} of ${String(picks.length)}.`;
   const reason = reasonParts(worn, ctx.event ?? null);
+  // Wrong for the event, or pieces that clash, is said before anything smaller.
+  const big = odds && oddsWords(worn.ids, ctx.event ?? '', odds.faults);
+  const objection = big?.title ?? (issues.length > 0 ? objectionTitle(issues.length) : null);
   const done = swapped && swappedText(swapped.before, swapped.after, worn.ids);
 
   return (
@@ -335,7 +339,7 @@ function Suggested({
         data-moves
       >
         <div role="status" className="visually-hidden">
-          {news ? spoken(worn, issues, place) : ''}
+          {news ? spoken(worn, objection, place) : ''}
         </div>
         <div className={styles.talk} data-move="talk">
           <Summary text={summaryText(flow)} onChange={onChange} />
@@ -346,7 +350,7 @@ function Suggested({
               <LinkButton onClick={onUndo}>Undo</LinkButton>
             </div>
           ) : null}
-          {issues.length > 0 ? (
+          {objection ? (
             <>
               <h1
                 ref={heading}
@@ -354,18 +358,24 @@ function Suggested({
                 className={styles.name}
                 aria-describedby={done ? doneId : undefined}
               >
-                <span key={objectionTitle(issues.length)} data-enter="text">
-                  {objectionTitle(issues.length)}
+                <span key={objection} data-enter="text">
+                  {objection}
                 </span>
               </h1>
-              <ul className={styles.issues}>
-                {issues.map((issue) => (
-                  <li key={issue.ruleId} data-enter>
-                    <Icon name="issue" size={18} weight={2.6} />
-                    {issue.note}
-                  </li>
-                ))}
-              </ul>
+              {big ? (
+                <p key={big.lead} className={styles.reason} data-enter>
+                  {big.lead}
+                </p>
+              ) : (
+                <ul className={styles.issues}>
+                  {issues.map((issue) => (
+                    <li key={issue.ruleId} data-enter>
+                      <Icon name="issue" size={18} weight={2.6} />
+                      {issue.note}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </>
           ) : (
             <>

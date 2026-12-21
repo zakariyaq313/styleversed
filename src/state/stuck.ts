@@ -35,7 +35,7 @@ export interface StuckView {
   events: { id: string; name: string }[];
 }
 
-type EventFault = Extract<Fault, { kind: 'casual' | 'dressy' }>;
+type EventFault = Exclude<Fault, { kind: 'clash' }>;
 type Clash = Extract<Fault, { kind: 'clash' }>;
 const SLOTS: readonly SlotRead[] = ['layer', 'top', 'bottom', 'footwear'];
 const SLOT_WORD: Record<SlotRead, string> = {
@@ -50,10 +50,23 @@ const named = (p: Piece): string => pieceName(p, { plural: p.slot === 'footwear'
 /** "for the office". Two events' own phrases don't read well after "Nothing fits" or "too casual". */
 const FOR: Record<string, string> = { wedding: 'for a wedding', home: 'for a day at home' };
 const atEvent = (event: string): string => FOR[event] ?? EVENT_BY_ID.get(event)?.phrase ?? '';
-const tooMuch = (kind: EventFault['kind']): string =>
-  kind === 'casual' ? 'too casual' : 'too dressed-up';
+const WRONG: Record<EventFault['kind'], string> = {
+  casual: 'too casual',
+  dressy: 'too dressed-up',
+  'out-of-place': 'out of place',
+};
 
-export function stuckView(mine: Mine, event: string, { faults, events }: Stuck): StuckView {
+export interface FaultWords {
+  /** "for the office", when the event rules any of them out; null when they only clash. */
+  where: string | null;
+  /** "A T-shirt is too casual for the office, whatever the colour." */
+  lead: string;
+  /** "Too casual for the office", on the piece itself. */
+  noteOf: (fault: Fault) => string;
+}
+
+/** Why these pieces are at fault, the event before what they do to each other. */
+export function faultWords(mine: Mine, event: string, faults: readonly Fault[]): FaultWords {
   const figure = standIn(mine);
   const pieceAt = (slot: SlotRead): Piece[] => {
     const p = figure[slot];
@@ -61,28 +74,16 @@ export function stuckView(mine: Mine, event: string, { faults, events }: Stuck):
   };
   const where = atEvent(event);
   const ruledOut = faults.filter((f): f is EventFault => f.kind !== 'clash');
-  const slots = faults.map((f) => f.slot);
-  const many = slots.length > 1;
-  const first = slots[0];
-
   const noteOf = (fault: Fault): string => {
-    if (fault.kind !== 'clash') return capital(`${tooMuch(fault.kind)} ${where}`);
+    if (fault.kind !== 'clash') return capital(`${WRONG[fault.kind]} ${where}`);
     const [p] = pieceAt(fault.slot);
     const others = listed(fault.with.flatMap(pieceAt).map(named));
     return `${p && plural(p) ? 'Don’t' : 'Doesn’t'} go with your ${others}`;
   };
-  const waits = `Our pick, once ${
-    many || !first
-      ? 'those work'
-      : `the ${SLOT_WORD[first]} ${first === 'footwear' ? 'work' : 'works'}`
-  }`;
-  const them = many || !first || pieceAt(first).some(plural);
-
   return {
-    title: ruledOut.length > 0 ? `Nothing fits ${where}.` : 'These don’t go together.',
-    stamp: ruledOut.length > 0 ? `Not ${where}.` : 'A clash.',
+    where: ruledOut.length > 0 ? where : null,
     lead: [
-      ...(['casual', 'dressy'] as const).flatMap((kind) =>
+      ...(['casual', 'dressy', 'out-of-place'] as const).flatMap((kind) =>
         eventLead(
           ruledOut.filter((f) => f.kind === kind),
           where,
@@ -93,9 +94,31 @@ export function stuckView(mine: Mine, event: string, { faults, events }: Stuck):
         faults.filter((f): f is Clash => f.kind === 'clash').map((f) => clashLead(f, pieceAt)),
       ),
     ].join(' '),
+    noteOf,
+  };
+}
+
+export function stuckView(mine: Mine, event: string, { faults, events }: Stuck): StuckView {
+  const figure = standIn(mine);
+  const { where, lead, noteOf } = faultWords(mine, event, faults);
+  const slots = faults.map((f) => f.slot);
+  const many = slots.length > 1;
+  const first = slots[0];
+  const waits = `Our pick, once ${
+    many || !first
+      ? 'those work'
+      : `the ${SLOT_WORD[first]} ${first === 'footwear' ? 'work' : 'works'}`
+  }`;
+  const only = first && figure[first];
+  const them = many || !only || plural(only);
+
+  return {
+    title: where ? `Nothing fits ${where}.` : 'These don’t go together.',
+    stamp: where ? `Not ${where}.` : 'A clash.',
+    lead,
     rows: mineRows(mine).map(({ slot, label, piece }) => {
       const fault = faults.find((f) => f.slot === slot);
-      const [p] = pieceAt(slot);
+      const p = figure[slot];
       return {
         slot,
         label,
@@ -131,9 +154,11 @@ function eventLead(
     }),
   );
   const alone = faults.length === 1;
-  const are = !alone || pieceAt(fault.slot).some(plural) ? 'are' : 'is';
-  const always = alone && fault.anyColour ? ', whatever the colour' : '';
-  return [`${capital(listed(words))} ${are} ${tooMuch(fault.kind)} ${where}${always}.`];
+  const s = alone && !pieceAt(fault.slot).some(plural);
+  const are = fault.kind === 'out-of-place' ? (s ? 'looks' : 'look') : s ? 'is' : 'are';
+  const always =
+    alone && fault.anyColour && fault.kind !== 'out-of-place' ? ', whatever the colour' : '';
+  return [`${capital(listed(words))} ${are} ${WRONG[fault.kind]} ${where}${always}.`];
 }
 
 function clashLead(

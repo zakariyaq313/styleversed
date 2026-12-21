@@ -9,6 +9,7 @@ import { diversify } from './diversify';
 import { whyEmpty, whyEmptyWhole, type EmptyReason } from './empty';
 import { rankAll, type RankRequest, type RankedList } from './enumerate';
 import { explain, type Explanation } from './explain';
+import { atOdds, type Odds } from './odds';
 import { page, type PageQuery } from './page';
 import { prefsOf } from './prefs';
 import { resolve, type OutfitIds, type Piece, type PieceIds, type ResolvedOutfit } from './resolve';
@@ -60,8 +61,11 @@ export type Reply =
   | { id: number; kind: 'page'; rows: Shown[]; next: number | null }
   | { id: number; kind: 'swaps'; size: number; rows: Shown[] }
   | { id: number; kind: 'check'; verdict: Verdict }
-  /** `issues`: what Check would say, if it isn't an outfit the app could have suggested. */
-  | { id: number; kind: 'wear'; worn: Worn; issues: Issue[] }
+  /**
+   * `issues`: what Check would say, if it isn't an outfit the app could have suggested. `odds`:
+   * what is wrong before any of those count.
+   */
+  | { id: number; kind: 'wear'; worn: Worn; issues: Issue[]; odds: Odds | null }
   /** `replaced`: the list asked about was replaced by newer results (a race, not a failure). */
   | { id: number; kind: 'error'; message: string; replaced?: true };
 
@@ -158,11 +162,13 @@ export function createService(): { handle(message: Message): Reply } {
         return { id: m.id, kind: 'check', verdict: checkOutfit(m.outfit, m.ctx) };
       case 'wear': {
         const scored = scoreOutfit(resolve(m.outfit), m.ctx);
+        const issues = objections(m.outfit, m.ctx);
         return {
           id: m.id,
           kind: 'wear',
           worn: { ids: m.outfit, key: scored.outfit.key, ...explain(scored, m.ctx) },
-          issues: objections(m.outfit, m.ctx),
+          issues,
+          odds: issues.length > 0 ? atOdds(m.outfit, m.ctx) : null,
         };
       }
     }
