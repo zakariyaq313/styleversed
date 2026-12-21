@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type RefObject,
 } from 'react';
 import { cssColor } from '../../color/css.ts';
@@ -20,6 +21,7 @@ import { themeFor, themeItems } from '../../theme/deriveTheme.ts';
 import {
   nearestPick,
   objectionTitle,
+  phraseOf,
   rankingText,
   reasonParts,
   rowsOf,
@@ -31,11 +33,13 @@ import { Button } from '../parts/Button/Button.tsx';
 import { LinkButton } from '../parts/LinkButton/LinkButton.tsx';
 import { PieceList, PieceListItem, PieceRow } from '../parts/PieceRow/PieceRow.tsx';
 import { Reveal } from '../parts/Reveal/Reveal.tsx';
+import { Sheet } from '../parts/Sheet/Sheet.tsx';
 import { Summary } from '../parts/Summary/Summary.tsx';
 import { move } from '../motion.ts';
 import { Share, type Shared } from '../Share/Share.tsx';
 import type { ColorMode } from '../useColorMode.ts';
 import { useOutfitTheme } from '../useOutfitTheme.ts';
+import { usePhone } from '../usePhone.ts';
 import type { Ranking, Results } from '../useRanking.ts';
 import { AnyPiece } from './AnyPiece.tsx';
 import { NothingFits } from './NothingFits.tsx';
@@ -75,7 +79,8 @@ const PENDING_MS = 150;
 
 /**
  * The result (canvas R3, R5–R9): the outfit on the stage, what it is and why it works, and its
- * pieces, any of which can be changed in place.
+ * pieces, any of which can be changed in place. On phones the outfit fills the screen, and the rest
+ * is in a sheet to pull up (D81).
  */
 export function Result({
   client,
@@ -146,7 +151,7 @@ export function Result({
   if (!latest || latest.reply.picks.length === 0) {
     return (
       <main className={styles.result} aria-busy="true">
-        <Stage outfit={null} pending={waiting} />
+        <Stage outfit={null} pending={waiting} shape="full" />
         <section className={styles.words}>
           {summary}
           <WaitingHeading hadFocusRef={waitingHadFocusRef} />
@@ -256,6 +261,11 @@ function Suggested({
   const doneId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const words = useRef<HTMLElement>(null);
+  const phone = usePhone();
+  const [raised, setRaised] = useState(false);
+  const sheet = useRef<HTMLDivElement>(null);
+  /** How tall the sheet is let down, which the stage goes on leaving for it. */
+  const [resting, setResting] = useState(0);
   useEffect(() => {
     if (takeFocusRef.current) heading.current?.focus({ preventScroll: true });
     takeFocusRef.current = false;
@@ -268,7 +278,7 @@ function Suggested({
   if (!worn || !onStage) {
     return (
       <main className={styles.result} aria-busy="true">
-        <Stage outfit={null} stopped={failed} pending={waiting} />
+        <Stage outfit={null} stopped={failed} pending={waiting} shape="full" />
         <section className={styles.words}>
           <Summary text={summaryText(flow)} onChange={onChange} />
           <h1 tabIndex={-1} className="visually-hidden">
@@ -311,8 +321,9 @@ function Suggested({
         // "Any shoes, any colour" lies beyond our options for the shoes, which lie beyond the list.
         way: depth(next) > depth(open) ? 'in' : 'out',
         then: () => {
+          if (sheet.current) sheet.current.scrollTop = 0;
           const target = next ? '[data-panel-title]' : `[data-slot='${String(from)}'] button`;
-          words.current?.querySelector<HTMLElement>(target)?.focus();
+          (words.current ?? sheet.current)?.querySelector<HTMLElement>(target)?.focus();
         },
       },
     );
@@ -341,156 +352,264 @@ function Suggested({
     });
   };
   const done = swapped && swappedText(swapped.before, swapped.after, worn.ids);
+  /**
+   * Phones: the sheet pulled up or let down. Down, it has the outfit's name and no more. Up, it lies
+   * over the figure, which only shrinks into view while a piece is being changed.
+   */
+  const raise = (up: boolean) => {
+    const height = sheet.current?.parentElement?.getBoundingClientRect().height;
+    if (up && height) setResting(height);
+    move(
+      'sheet',
+      () => {
+        setRaised(up);
+        setOpen(null);
+      },
+      {
+        way: up ? 'open' : 'close',
+        then: () => {
+          // The handle stays; anything else that was pressed is gone.
+          if (document.activeElement === document.body) {
+            heading.current?.focus({ preventScroll: true });
+          }
+        },
+      },
+    );
+  };
+
+  const status = (
+    <div role="status" className="visually-hidden">
+      {news ? spoken(worn, objection, place) : ''}
+    </div>
+  );
+  const title = objection ?? worn.strategy.name;
+  const about = (
+    <>
+      <div className={styles.top}>
+        <Summary text={summaryText(flow)} onChange={onChange} />
+        {/* An outfit with a problem has no name or reason to put on a card. */}
+        {objection ? null : (
+          <div className={styles.actions}>
+            {onSave && !phone ? (
+              <Button variant="quiet" icon="heart" onClick={onSave}>
+                Save
+              </Button>
+            ) : null}
+            <Button icon="share" unavailable={waiting !== null} onClick={share}>
+              Share
+            </Button>
+          </div>
+        )}
+      </div>
+      {failed ? <WearFailed onRetry={onRetry} /> : null}
+      {done ? (
+        <div className={styles.done}>
+          <span id={doneId}>{done}</span>
+          <LinkButton onClick={onUndo}>Undo</LinkButton>
+        </div>
+      ) : null}
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className={styles.name}
+        data-long={title.length > LONG || undefined}
+        aria-describedby={done ? doneId : undefined}
+      >
+        <span key={title} data-enter="text">
+          {title}
+        </span>
+      </h1>
+    </>
+  );
+  const why = big ? (
+    <p key={big.lead} className={styles.reason} data-enter>
+      {big.lead}
+    </p>
+  ) : objection ? (
+    <ul className={styles.issues}>
+      {issues.map((issue) => (
+        <li key={issue.ruleId} data-enter>
+          <Icon name="issue" size={18} weight={2.6} />
+          {issue.note}
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <>
+      <p key={`${reason.lead}${reason.rest}`} className={styles.reason} data-enter>
+        <b>{reason.lead}</b> {reason.rest}
+      </p>
+      <Why notes={worn.notes} onJudged={onJudged} />
+    </>
+  );
+  const change =
+    open && opened ? (
+      open.any ? (
+        <AnyPiece
+          slot={open.slot}
+          outfit={ids}
+          onPutOn={putOn}
+          onBack={() => {
+            show({ slot: open.slot, any: false });
+          }}
+          onDone={() => {
+            show(null);
+          }}
+        />
+      ) : (
+        <PieceOptions
+          // Another outfit or piece starts its own list.
+          key={`${String(at)}.${open.slot}`}
+          client={client}
+          listId={listId}
+          slot={open.slot}
+          label={opened.label}
+          outfit={ids}
+          onRetry={onRetry}
+          onPutOn={putOn}
+          onBack={() => {
+            show(null);
+          }}
+          onAny={() => {
+            show({ slot: open.slot, any: true });
+          }}
+          {...(onBuild && opened.color
+            ? {
+                onBuild: () => {
+                  onBuild(open.slot, ids);
+                },
+              }
+            : {})}
+        />
+      )
+    ) : null;
+  const list = (
+    <PieceList label="The outfit">
+      {rows.map((row) => (
+        <PieceListItem key={row.slot}>
+          <div data-slot={row.slot}>
+            <PieceRow
+              slot={isMine(flow.pieces, row.slot, ids) ? `${row.label} · yours` : row.label}
+              piece={{ name: row.name, color: row.color && cssColor(row.color) }}
+              onOpen={() => {
+                show({ slot: row.slot, any: false });
+              }}
+            />
+          </div>
+        </PieceListItem>
+      ))}
+    </PieceList>
+  );
+  const classic = worn.tags.classic && issues.length === 0;
+  const stage = { outfit: onStage, pending: waiting, at, count: picks.length, onFlip: flip };
+  const shareDialog = (
+    <Share
+      shared={shared}
+      onClose={() => {
+        setShared(null);
+      }}
+    />
+  );
+
+  if (phone) {
+    // With a piece open its options take the words' place, so the stamp says what we think.
+    const verdict = change && objection ? objection.replace(' to look at', '') : null;
+    // A piece opened on a wide screen stays open when the screen turns narrow.
+    const up = raised || change !== null;
+    return (
+      <main
+        className={styles.result}
+        style={{ '--resting': `${String(resting)}px` } as CSSProperties}
+        aria-busy={busy}
+      >
+        <Stage
+          {...stage}
+          shape={change ? 'short' : raised ? 'covered' : 'full'}
+          onPull={
+            change
+              ? undefined
+              : (pulledUp) => {
+                  if (pulledUp !== raised) raise(pulledUp);
+                }
+          }
+          stamp={verdict ?? (classic ? 'Classic.' : null)}
+          stampTone={verdict ? 'warn' : 'plain'}
+        />
+        <Sheet
+          raised={up}
+          over={raised && !change}
+          onRaise={raise}
+          handle={up ? 'Hide the details' : 'Show the details'}
+          bodyRef={sheet}
+        >
+          {status}
+          {change ? (
+            <>
+              <h1 ref={heading} tabIndex={-1} className="visually-hidden">
+                {title}
+              </h1>
+              {failed ? <WearFailed onRetry={onRetry} /> : null}
+              {change}
+            </>
+          ) : (
+            <>
+              {about}
+              {raised ? (
+                <>
+                  {why}
+                  {list}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.peek}
+                  onClick={() => {
+                    raise(true);
+                  }}
+                >
+                  <span className={styles.gist}>
+                    {objection ? (
+                      'See why'
+                    ) : (
+                      <>
+                        {worn.effect} <span>{phraseOf(ctx.event ?? null)}</span>
+                      </>
+                    )}
+                  </span>
+                  <span className={styles.colours} aria-hidden="true">
+                    {rows.map(({ slot, color }) =>
+                      color ? <span key={slot} style={{ background: cssColor(color) }} /> : null,
+                    )}
+                  </span>
+                  <Icon name="chevron" size={18} weight={2.4} />
+                </button>
+              )}
+            </>
+          )}
+        </Sheet>
+        {shareDialog}
+      </main>
+    );
+  }
 
   return (
     <main className={styles.result} aria-busy={busy}>
-      <Stage
-        outfit={onStage}
-        pending={waiting}
-        stamp={worn.tags.classic && issues.length === 0 ? 'Classic.' : null}
-        at={at}
-        count={picks.length}
-        onFlip={flip}
-      />
+      <Stage {...stage} stamp={classic ? 'Classic.' : null} />
       <section ref={words} className={styles.words} data-moves>
-        <div role="status" className="visually-hidden">
-          {news ? spoken(worn, objection, place) : ''}
-        </div>
+        {status}
         <div className={styles.talk} data-move="talk" data-steady>
-          <div className={styles.top}>
-            <Summary text={summaryText(flow)} onChange={onChange} />
-            {/* An outfit with a problem has no name or reason to put on a card. */}
-            {objection ? null : (
-              <div className={styles.actions}>
-                {onSave ? (
-                  <Button variant="quiet" icon="heart" onClick={onSave}>
-                    Save
-                  </Button>
-                ) : null}
-                <Button icon="share" unavailable={waiting !== null} onClick={share}>
-                  Share
-                </Button>
-              </div>
-            )}
-          </div>
-          {failed ? <WearFailed onRetry={onRetry} /> : null}
-          {done ? (
-            <div className={styles.done}>
-              <span id={doneId}>{done}</span>
-              <LinkButton onClick={onUndo}>Undo</LinkButton>
-            </div>
-          ) : null}
-          {objection ? (
-            <>
-              <h1
-                ref={heading}
-                tabIndex={-1}
-                className={styles.name}
-                aria-describedby={done ? doneId : undefined}
-              >
-                <span key={objection} data-enter="text">
-                  {objection}
-                </span>
-              </h1>
-              {big ? (
-                <p key={big.lead} className={styles.reason} data-enter>
-                  {big.lead}
-                </p>
-              ) : (
-                <ul className={styles.issues}>
-                  {issues.map((issue) => (
-                    <li key={issue.ruleId} data-enter>
-                      <Icon name="issue" size={18} weight={2.6} />
-                      {issue.note}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          ) : (
-            <>
-              <h1
-                ref={heading}
-                tabIndex={-1}
-                className={styles.name}
-                aria-describedby={done ? doneId : undefined}
-              >
-                <span key={worn.strategy.name} data-enter="text">
-                  {worn.strategy.name}
-                </span>
-              </h1>
-              <p key={`${reason.lead}${reason.rest}`} className={styles.reason} data-enter>
-                <b>{reason.lead}</b> {reason.rest}
-              </p>
-              <Why notes={worn.notes} onJudged={onJudged} />
-            </>
-          )}
+          {about}
+          {why}
         </div>
-        <div data-move="card">
-          {open && opened ? (
-            open.any ? (
-              <AnyPiece
-                slot={open.slot}
-                outfit={ids}
-                onPutOn={putOn}
-                onBack={() => {
-                  show({ slot: open.slot, any: false });
-                }}
-              />
-            ) : (
-              <PieceOptions
-                // Another outfit or piece starts its own list.
-                key={`${String(at)}.${open.slot}`}
-                client={client}
-                listId={listId}
-                slot={open.slot}
-                label={opened.label}
-                outfit={ids}
-                onRetry={onRetry}
-                onPutOn={putOn}
-                onBack={() => {
-                  show(null);
-                }}
-                onAny={() => {
-                  show({ slot: open.slot, any: true });
-                }}
-                {...(onBuild && opened.color
-                  ? {
-                      onBuild: () => {
-                        onBuild(open.slot, ids);
-                      },
-                    }
-                  : {})}
-              />
-            )
-          ) : (
-            <PieceList label="The outfit">
-              {rows.map((row) => (
-                <PieceListItem key={row.slot}>
-                  <div data-slot={row.slot}>
-                    <PieceRow
-                      slot={isMine(flow.pieces, row.slot, ids) ? `${row.label} · yours` : row.label}
-                      piece={{ name: row.name, color: row.color && cssColor(row.color) }}
-                      onOpen={() => {
-                        show({ slot: row.slot, any: false });
-                      }}
-                    />
-                  </div>
-                </PieceListItem>
-              ))}
-            </PieceList>
-          )}
-        </div>
+        <div data-move="card">{change ?? list}</div>
       </section>
-      <Share
-        shared={shared}
-        onClose={() => {
-          setShared(null);
-        }}
-      />
+      {shareDialog}
     </main>
   );
 }
+
+/** A name with more letters than this takes a smaller size on a phone, to stay on one line. */
+const LONG = 18;
 
 /** How far in from the list of pieces. */
 const depth = (open: { any: boolean } | null): number => (open ? (open.any ? 2 : 1) : 0);

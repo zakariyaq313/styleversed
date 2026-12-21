@@ -90,6 +90,36 @@
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%);
 }
 
+/* In the sheet, which scrolls by itself, so the list doesn't have to (D81). */
+@media (max-width: 767px) {
+  .options {
+    max-height: none;
+    margin: 0 -12px;
+    padding: 0;
+  }
+
+  .option {
+    min-height: 50px;
+    padding-block: 7px;
+  }
+
+  .more,
+  .note {
+    padding-inline: 0;
+  }
+
+  .ways {
+    flex-direction: column;
+    gap: 0;
+    padding: 6px 0 0;
+  }
+
+  .way {
+    justify-content: space-between;
+    min-height: var(--target);
+  }
+}
+
 @media (forced-colors: active) {
   .swatch {
     outline: 1px solid CanvasText;

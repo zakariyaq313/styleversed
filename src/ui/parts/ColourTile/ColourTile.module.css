@@ -12,8 +12,8 @@
 
 .swatch {
   position: relative;
-  width: 30px;
-  height: 30px;
+  width: var(--dot, 30px);
+  height: var(--dot, 30px);
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 16%);
   transition:

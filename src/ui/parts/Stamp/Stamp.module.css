@@ -21,3 +21,21 @@
   background: var(--warn-stamp);
   color: var(--on-warn-stamp);
 }
+
+@media (max-width: 767px) {
+  .stamp[data-size='small'] {
+    padding: 9px 14px;
+    border-radius: 14px;
+    font-size: 20px;
+  }
+
+  /* A sentence, beside a small figure. */
+  .stamp[data-size='small'][data-tone='warn'] {
+    padding: 8px 12px;
+    font-size: 16px;
+  }
+
+  .stamp[data-size='small'][data-tone='warn'] svg {
+    display: none;
+  }
+}

@@ -1,0 +1,22 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--chip-gap, 7px);
+}
+
+/* Out to the phone's edges, so it's plain that there is more. The padding leaves room for focus. */
+@media (max-width: 767px) {
+  .row {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: -4px calc(-1 * var(--gutter, 20px));
+    padding: 4px var(--gutter, 20px);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .row > * {
+    flex: none;
+  }
+}

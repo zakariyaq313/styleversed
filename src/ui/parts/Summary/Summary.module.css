@@ -32,6 +32,37 @@
   text-underline-offset: 3px;
 }
 
+/* On phones, one line: what doesn't fit is cut, and Change stays (D81). */
+@media (max-width: 767px) {
+  .summary {
+    gap: 8px;
+    min-width: 0;
+    padding-right: 0;
+  }
+
+  .icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dot {
+    display: none;
+  }
+}
+
+@media (max-width: 374px) {
+  .icon {
+    display: none;
+  }
+}
+
 .summary:hover .change {
   text-decoration-thickness: 2px;
 }

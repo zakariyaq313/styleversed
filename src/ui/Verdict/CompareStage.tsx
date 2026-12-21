@@ -6,6 +6,7 @@ import { Stamp } from '../parts/Stamp/Stamp.tsx';
 import stage from '../Result/Stage.module.css';
 import { useLinger } from '../motion.ts';
 import { useBoxHeight } from '../useBoxHeight.ts';
+import { usePhone } from '../usePhone.ts';
 import styles from './CompareStage.module.css';
 
 export interface CompareStageProps {
@@ -35,6 +36,8 @@ const FROM = 10;
 const TO = 90;
 /** Open a little on arrival, past the figure's edge and its name, so it's plain what the handle does. */
 const START = 27;
+/** On a phone the figure is small on its panel, so the line starts down the middle of it (D81). */
+const PHONE_START = 50;
 const clamp = (n: number): number => Math.round(Math.min(100, Math.max(0, n)));
 
 /**
@@ -44,7 +47,8 @@ const clamp = (n: number): number => Math.round(Math.min(100, Math.max(0, n)));
 export function CompareStage({ outfit, label, stamp = null, compare = null }: CompareStageProps) {
   const [room, height] = useBoxHeight<HTMLDivElement>();
   const panel = useRef<HTMLElement>(null);
-  const [at, setAt] = useState(START);
+  const start = usePhone() ? PHONE_START : START;
+  const [at, setAt] = useState(start);
   /** While it's held, the line stays under the pointer; moved by a key, it glides. */
   const [held, setHeld] = useState(false);
   const stamped = useLinger(stamp);
@@ -53,7 +57,7 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
   const [compared, setCompared] = useState(subject);
   if (compared !== subject) {
     setCompared(subject);
-    setAt(START);
+    setAt(start);
   }
   const tall = Math.min(height, TALLEST);
   const line = FROM + (at * (TO - FROM)) / 100;
@@ -77,6 +81,7 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
       className={stage.stage}
       data-on-stage
       data-move="stage"
+      data-shape="card"
       data-held={held || undefined}
       aria-label="Your outfit on the figure"
     >

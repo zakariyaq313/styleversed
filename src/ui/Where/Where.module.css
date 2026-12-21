@@ -188,7 +188,7 @@
   }
 }
 
-/* One column until phones and tablets get their own design. */
+/* Tablets: one column. */
 @media (max-width: 899px) {
   .where {
     grid-template-columns: minmax(0, 1fr);
@@ -199,16 +199,102 @@
 
 @media (max-width: 767px) {
   .where {
-    padding-inline: var(--space-20);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 4px var(--space-20) 0;
+  }
+
+  .question {
+    gap: 12px;
+  }
+
+  .heading {
+    gap: 12px;
   }
 
   .title {
-    font-size: 42px;
+    font-size: min(35px, 8.9vw);
+    white-space: nowrap;
+  }
+
+  .heading > button + .title {
+    font-size: 30px;
   }
 
   .groups {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .group {
+    display: grid;
     grid-template-rows: none;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .caps {
+    grid-column: 1 / -1;
+    padding-left: 0;
+  }
+
+  /* Clear of the bar below when it's reached by keyboard or chosen. */
+  .tile {
+    min-height: 46px;
+    padding: 6px 14px;
+    background: var(--surface-raised);
+    scroll-margin-bottom: 240px;
+  }
+
+  .anywhere {
+    min-height: 46px;
+    padding: 8px 14px;
+    scroll-margin-bottom: 240px;
+  }
+
+  /* As parts/Dock, which it can't be: it has to be there before it has anything to say, or a screen
+   * reader wouldn't read it out. */
+  .panel {
+    gap: 12px;
+    margin-inline: calc(-1 * var(--space-20));
+    transition: none;
+  }
+
+  .panel[data-chosen] {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-top: auto;
+    padding: 16px var(--space-20) var(--space-20);
+    border-radius: 26px 26px 0 0;
+    box-shadow: 0 -8px 30px rgb(0 0 0 / 9%);
+  }
+
+  .panel > button {
+    min-height: 50px;
+  }
+
+  .label {
+    display: none;
+  }
+
+  .meaning {
+    gap: 8px;
+  }
+
+  .event {
+    font-size: 22px;
+  }
+
+  .text {
+    font: var(--type-small);
+  }
+
+  .time {
+    padding-top: 12px;
   }
 }
 

@@ -2,6 +2,8 @@
 declare const styles: {
   readonly about: string;
   readonly badge: string;
+  readonly folded: string;
+  readonly groups: string;
   readonly heading: string;
   readonly judged: string;
   readonly lead: string;

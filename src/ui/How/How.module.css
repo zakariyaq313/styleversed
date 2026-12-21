@@ -117,7 +117,7 @@
   }
 }
 
-/* One column until phones and tablets get their own design. */
+/* Tablets: one column. */
 @media (max-width: 899px) {
   .how {
     grid-template-columns: minmax(0, 1fr);
@@ -131,22 +131,43 @@
 }
 
 @media (max-width: 767px) {
-  .optional {
-    padding: 5px 10px;
-    font: var(--type-meta);
+  .how {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 4px var(--space-20) 0;
+  }
+
+  .question {
+    gap: 12px;
   }
 
   .heading {
-    flex-wrap: wrap;
-    gap: var(--space-8) var(--space-12);
-  }
-
-  .how {
-    padding-inline: var(--space-20);
+    gap: 12px;
+    margin: 0;
   }
 
   .title {
     font-size: 30px;
+  }
+
+  .rows {
+    margin-bottom: 8px;
+  }
+
+  .rows button {
+    scroll-margin-bottom: 140px;
+  }
+
+  .skip {
+    color: var(--ink-muted);
+    font: var(--type-interface);
+    font-weight: 400;
+  }
+
+  .call {
+    font: var(--type-small);
   }
 }
 

@@ -21,6 +21,8 @@ import { PieceList, PieceListItem } from '../parts/PieceRow/PieceRow.tsx';
 import { Question } from '../parts/Question/Question.tsx';
 import { RoundButton } from '../parts/RoundButton/RoundButton.tsx';
 import { Steps } from '../parts/Steps/Steps.tsx';
+import { Dock } from '../parts/Dock/Dock.tsx';
+import { usePhone } from '../usePhone.ts';
 import styles from './How.module.css';
 
 export interface HowProps {
@@ -59,7 +61,8 @@ const ICONS: Record<Asked, IconName> = {
 
 /**
  * The second question (D69), all of it optional: five rows with nothing chosen, each opening only
- * if the visitor wants it, the way the pieces' rows do. An answer closes its row and shows on it.
+ * if the visitor wants it, the way the pieces' rows do. An answer closes its row and shows on it. On
+ * phones the bar at the bottom says the rest is up to us (D81).
  */
 export function How({
   event,
@@ -72,6 +75,7 @@ export function How({
   onSuggest,
 }: HowProps) {
   const id = useId();
+  const phone = usePhone();
   const [open, setOpen] = useState<Asked | null>(null);
   /** The row that last opened or closed: the one that unfolds. */
   const [folding, setFolding] = useState<Asked | null>(null);
@@ -144,10 +148,17 @@ export function How({
           <h1 id={id} tabIndex={-1} aria-describedby={`${id}-optional`} className={styles.title}>
             How do you like it?
           </h1>
-          <span id={`${id}-optional`} className={styles.optional}>
-            Optional
-          </span>
+          {phone ? null : (
+            <span id={`${id}-optional`} className={styles.optional}>
+              Optional
+            </span>
+          )}
         </div>
+        {phone ? (
+          <p id={`${id}-optional`} className={styles.skip}>
+            All optional. Skip it and we’ll choose.
+          </p>
+        ) : null}
       </div>
       <div ref={list} className={styles.rows} data-move="card">
         <PieceList label="How you like it">
@@ -182,32 +193,48 @@ export function How({
           ))}
         </PieceList>
       </div>
-      {/* It grows with each answer, as one part: a picture of the whole page would show it twice. */}
-      <section className={styles.panel} aria-labelledby={`${id}-so-far`} data-move="part">
-        <span id={`${id}-so-far`} className={styles.label}>
-          So far
-        </span>
-        <h2 className={styles.event}>{EVENT_BY_ID.get(event)?.name}</h2>
-        <ul className={styles.list}>
-          {said.map((line) => (
-            <li key={line} className={styles.said} data-enter>
-              <span className={styles.tick}>
-                <Icon name="check" size={14} weight={2.8} />
-              </span>
-              {line}
-            </li>
-          ))}
-          {rest ? (
-            <li className={styles.rest} data-alone={said.length === 0 || undefined}>
-              {rest}
-            </li>
-          ) : null}
-        </ul>
-        <Button iconEnd="arrow-right" onClick={onSuggest}>
-          Suggest an outfit
-        </Button>
-        <p className={styles.after}>You can come back and change any of this from the outfit.</p>
-      </section>
+      {phone ? (
+        <Dock>
+          <p className={styles.call}>
+            <b>{EVENT_BY_ID.get(event)?.name}</b>
+            {rest ? ' · everything else is our call' : null}
+          </p>
+          <Button iconEnd="arrow-right" onClick={onSuggest}>
+            Suggest an outfit
+          </Button>
+        </Dock>
+      ) : (
+        <>
+          {/* It grows with each answer, as one part: a picture of the whole page would show it twice. */}
+          <section className={styles.panel} aria-labelledby={`${id}-so-far`} data-move="part">
+            <span id={`${id}-so-far`} className={styles.label}>
+              So far
+            </span>
+            <h2 className={styles.event}>{EVENT_BY_ID.get(event)?.name}</h2>
+            <ul className={styles.list}>
+              {said.map((line) => (
+                <li key={line} className={styles.said} data-enter>
+                  <span className={styles.tick}>
+                    <Icon name="check" size={14} weight={2.8} />
+                  </span>
+                  {line}
+                </li>
+              ))}
+              {rest ? (
+                <li className={styles.rest} data-alone={said.length === 0 || undefined}>
+                  {rest}
+                </li>
+              ) : null}
+            </ul>
+            <Button iconEnd="arrow-right" onClick={onSuggest}>
+              Suggest an outfit
+            </Button>
+            <p className={styles.after}>
+              You can come back and change any of this from the outfit.
+            </p>
+          </section>
+        </>
+      )}
     </main>
   );
 }

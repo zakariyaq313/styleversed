@@ -183,8 +183,21 @@ export const Failed: Story = {
   play: () => undefined,
 };
 
-/** Phones: one column. A phone design comes after the desktop build. */
+/** Phones: the outfit fills the screen, and the rest is in a sheet to pull up (D81). */
 export const Phone: Story = {
   tags: ['phone'],
   globals: { viewport: { value: 'phone', isRotated: false } },
+  play: ({ canvasElement }) => open(canvasElement, /^Show the details/, /^Hide the details/),
+};
+
+/** The sheet pulled up over the figure, which stays as it is. */
+export const PhoneDetails: Story = {
+  ...Phone,
+  play: ({ canvasElement }) => open(canvasElement, /^Show the details/),
+};
+
+/** A piece being changed: the figure makes room, so the whole outfit shows each choice. */
+export const PhoneShoes: Story = {
+  ...Phone,
+  play: ({ canvasElement }) => open(canvasElement, /^Show the details/, /^Shoes/),
 };

@@ -64,6 +64,22 @@
   box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 22%);
 }
 
+@media (max-width: 767px) {
+  .steps,
+  .step {
+    gap: 8px;
+  }
+
+  .steps {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .step + .step::before {
+    width: 20px;
+  }
+}
+
 /* Forced colours drop the fill and the ring, so the circles are drawn with system colours. */
 @media (forced-colors: active) {
   .step .number {

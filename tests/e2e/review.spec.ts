@@ -25,7 +25,11 @@ const SCREENS: Record<string, [address: string, then?: (page: Page) => Promise<v
   result: ['?s=result&ev=office'],
   'result-piece-open': [
     '?s=result&ev=office',
-    (page) => page.getByRole('list', { name: 'The outfit' }).getByRole('button').last().click(),
+    async (page) => {
+      const details = page.getByRole('button', { name: 'Show the details' });
+      if (await details.isVisible()) await details.click();
+      await page.getByRole('list', { name: 'The outfit' }).getByRole('button').last().click();
+    },
   ],
   check: [`?s=result&pa=c&ev=dinner&${WORN}`],
   'nothing-fits': ['?s=result&pa=f&ev=office&c=top:crew-tee.optic-white'],

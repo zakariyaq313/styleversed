@@ -15,10 +15,10 @@ export interface QuestionProps {
   open: boolean;
   /** Several answers can be chosen, so it stays open until Done. */
   several?: boolean;
-  /** "the look": completes "Clear …" for screen readers. */
-  clearLabel: string;
+  /** "the look": completes "Clear …" for screen readers. With `onClear`, for a row that's answered. */
+  clearLabel?: string;
   onToggle: () => void;
-  onClear: () => void;
+  onClear?: () => void;
   /** The answers, shown while it's open. */
   children: ReactNode;
 }
@@ -34,7 +34,7 @@ export function Question({
   answer,
   open,
   several = false,
-  clearLabel,
+  clearLabel = '',
   onToggle,
   onClear,
   children,
@@ -65,7 +65,7 @@ export function Question({
             </span>
           )}
         </button>
-        {answer ? (
+        {answer && onClear ? (
           <span className={styles.action}>
             <LinkButton label={`Clear ${clearLabel}`} onClick={onClear}>
               Clear

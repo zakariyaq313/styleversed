@@ -22,7 +22,7 @@ export const Dark: Story = {
   globals: { mode: 'dark' },
 };
 
-/** Phones: the links drop under the name where they don't fit beside it. */
+/** Phones: one row, with a shorter link (D81). */
 export const Phone: Story = {
   tags: ['phone'],
   globals: { viewport: { value: 'phone', isRotated: false } },

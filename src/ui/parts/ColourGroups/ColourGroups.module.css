@@ -38,4 +38,15 @@
     grid-template-columns: 1fr;
     gap: 0;
   }
+
+  /* Four to a row, and large enough for a finger. */
+  .tiles,
+  .colours[data-names='hidden'] .tiles {
+    --tile: 100%;
+    --dot: 44px;
+
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
 }

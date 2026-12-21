@@ -51,6 +51,21 @@
 
 @media (max-width: 767px) {
   .flag {
-    padding-left: 4px;
+    gap: 10px;
+    margin-top: -8px;
+    padding: 0 0 14px 48px;
+  }
+
+  .ways {
+    gap: 8px;
+  }
+
+  /* A long one wraps: the row has no more width to give. */
+  .ways > button[data-variant] {
+    max-width: 100%;
+    padding: 8px 12px;
+    font-size: 14px;
+    text-align: start;
+    white-space: normal;
   }
 }

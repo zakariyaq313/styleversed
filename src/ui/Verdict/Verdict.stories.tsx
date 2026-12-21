@@ -138,7 +138,7 @@ export const Failed: Story = {
   },
 };
 
-/** Phones: one column. A phone design comes after the desktop build. */
+/** Phones: the verdict, then the figure, then the piece to change before the others (D81). */
 export const Phone: Story = {
   tags: ['phone'],
   globals: { viewport: { value: 'phone', isRotated: false } },

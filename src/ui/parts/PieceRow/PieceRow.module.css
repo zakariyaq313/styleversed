@@ -73,6 +73,24 @@ button.row:hover .main {
   font-weight: 700;
 }
 
+@media (max-width: 767px) {
+  .list {
+    padding: 4px var(--list-pad, 16px);
+  }
+
+  .row {
+    grid-template-columns: 36px 1fr auto;
+    gap: 12px;
+    padding: 12px 0;
+  }
+
+  .swatch,
+  .add {
+    width: 36px;
+    height: 36px;
+  }
+}
+
 /* Dark mode: light edges (canvas DK1). */
 :global([data-mode='dark']) .swatch {
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%);

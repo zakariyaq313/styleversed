@@ -1,0 +1,113 @@
+/* The phone's bottom sheet (D81). It overlaps the stage above by its corners. */
+
+.sheet {
+  /* A card's fill is the sheet's own, so the rows in one need no edge of their own. */
+  --list-pad: 0;
+
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  max-height: 66%;
+  margin-top: calc(-1 * var(--corner-dialog));
+  border-radius: var(--corner-dialog) var(--corner-dialog) 0 0;
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: 0 -10px 40px rgb(0 0 0 / 16%);
+}
+
+.sheet[data-over] {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+}
+
+/* What the browser doesn't scroll by is left for pulling the sheet. A phone on its side is too low
+ * for the screen, which scrolls there. */
+@media (min-height: 480px) {
+  .sheet:not([data-raised]),
+  .handle,
+  .head {
+    touch-action: pinch-zoom;
+  }
+}
+
+.handle {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 100%;
+  height: 28px;
+  border-radius: var(--corner-dialog) var(--corner-dialog) 0 0;
+}
+
+.handle::before {
+  width: 40px;
+  height: 5px;
+  border-radius: var(--corner-pill);
+  background: color-mix(in oklch, var(--ink) 22%, transparent);
+  content: '';
+}
+
+/* A finger's height, reaching over the stage. */
+.handle::after {
+  position: absolute;
+  inset: -16px 0 0;
+  content: '';
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 0 var(--space-20) var(--space-20);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* A flex column would squeeze them to fit instead of scrolling. */
+.body > * {
+  flex: none;
+}
+
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  /* Edge to edge, so nothing shows beside it as it scrolls under. */
+  margin-inline: calc(-1 * var(--space-20));
+  padding: 0 var(--space-20) 4px;
+  background: var(--surface-raised);
+}
+
+.head > button:first-child {
+  background: var(--note);
+}
+
+.title {
+  margin-right: auto;
+  font: var(--type-d3);
+  letter-spacing: var(--tracking-d3);
+}
+
+.title:focus-visible {
+  border-radius: var(--corner-key);
+}
+
+/* Forced colours drop the shadow and the fills. */
+@media (forced-colors: active) {
+  .sheet {
+    border-top: 1px solid CanvasText;
+  }
+
+  .handle::before {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}

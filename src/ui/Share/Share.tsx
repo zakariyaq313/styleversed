@@ -3,9 +3,12 @@ import type { CardInput } from '../../card/layout.ts';
 import { EVENT_BY_ID } from '../../data/occasions.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { useLinger } from '../motion.ts';
+import { useSwipe } from '../swipe.ts';
+import { usePhone } from '../usePhone.ts';
 import { Button } from '../parts/Button/Button.tsx';
 import { LinkButton } from '../parts/LinkButton/LinkButton.tsx';
 import { paintCard } from './paintCard.ts';
+import { canShareFiles, shareFile } from './nativeShare.ts';
 import styles from './Share.module.css';
 
 /** The outfit to share. Make it once per opening: a new object draws the card again. */
@@ -27,7 +30,8 @@ export interface ShareProps {
 /**
  * Share (canvas SH1): a dialog over the result with the outfit card, a link to the outfit and the
  * card to download. A native modal <dialog>: focus stays in it, the page behind is inert, Escape
- * closes it, and focus returns to the button that opened it.
+ * closes it, and focus returns to the button that opened it. On phones it's a sheet from the bottom,
+ * whose main way is the phone's own share menu (D81).
  */
 export function Share({ shared, onClose, paint = paintCard }: ShareProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -110,7 +114,23 @@ function Panel({
       live = false;
     };
   }, [card, paint, tries]);
+  const phone = usePhone();
+  const swipe = useSwipe((way) => {
+    if (way === 'down') onClose();
+  });
+  /** The phone's own share menu, where the browser can hand it a picture. */
+  const native = phone && canShareFiles();
+  const [refused, setRefused] = useState(false);
   const phrase = EVENT_BY_ID.get(card.event)?.phrase;
+  const send = async () => {
+    if (!canvas.current) return;
+    setRefused(false);
+    const sent = await shareFile(canvas.current.toDataURL('image/png'), file, {
+      title: card.name,
+      url: link,
+    });
+    setRefused(!sent);
+  };
   const download = () => {
     if (!canvas.current) return;
     const a = document.createElement('a');
@@ -120,7 +140,7 @@ function Panel({
     a.click();
   };
   return (
-    <div className={styles.panel}>
+    <div className={styles.panel} {...swipe}>
       <div className={styles.side}>
         <div className={styles.card} aria-busy={(!alt && !failed) || undefined}>
           <canvas
@@ -152,9 +172,25 @@ function Panel({
         </button>
         <p className={styles.lead}>{phrase ? `${card.name}, ${phrase}.` : `${card.name}.`}</p>
         <div className={styles.ways}>
-          <CopyLink link={link} />
+          {native ? (
+            <>
+              <Button
+                icon="share"
+                unavailable={!alt}
+                onClick={() => {
+                  void send();
+                }}
+              >
+                Share
+              </Button>
+              <p role="status" className={refused ? styles.note : 'visually-hidden'}>
+                {refused ? 'That didn’t open. Copy the link or save the card instead.' : null}
+              </p>
+            </>
+          ) : null}
+          <CopyLink link={link} variant={native ? 'quiet' : 'main'} />
           <Button variant="quiet" icon="download" unavailable={!alt} onClick={download}>
-            Download the card
+            {phone ? 'Save the card' : 'Download the card'}
           </Button>
         </div>
       </div>
@@ -169,7 +205,7 @@ const COPIED_MS = 2000;
  * Copies the link. Where the browser won't allow that (or on an insecure page), the link itself
  * takes the button's place, selected, to copy by hand.
  */
-function CopyLink({ link }: { link: string }) {
+function CopyLink({ link, variant }: { link: string; variant: 'main' | 'quiet' }) {
   const field = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
   useEffect(() => {
@@ -208,6 +244,7 @@ function CopyLink({ link }: { link: string }) {
         />
       ) : (
         <Button
+          variant={variant}
           icon={copied === 'yes' ? 'check' : 'copy'}
           onClick={() => {
             void copy();

@@ -14,16 +14,11 @@ export interface SummaryProps {
  */
 export function Summary({ text, onChange }: SummaryProps) {
   return (
-    <button
-      type="button"
-      className={styles.summary}
-
-      onClick={onChange}
-    >
+    <button type="button" className={styles.summary} onClick={onChange}>
       <span className={styles.icon} aria-hidden="true">
         <Icon name="sliders" size={17} weight={2.2} />
       </span>
-      <span>{text}</span>
+      <span className={styles.text}>{text}</span>
       <span className={styles.dot} aria-hidden="true">
         ·
       </span>

@@ -4,5 +4,6 @@ declare const styles: {
   readonly dot: string;
   readonly icon: string;
   readonly summary: string;
+  readonly text: string;
 };
 export default styles;

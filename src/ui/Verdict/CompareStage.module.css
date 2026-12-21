@@ -102,6 +102,17 @@
   rotate: 180deg;
 }
 
+/* As the stage below it (D81). */
+@media (max-width: 767px) {
+  .over {
+    padding: 18px 14px 26px;
+  }
+
+  .side {
+    bottom: 12px;
+  }
+}
+
 @media (forced-colors: active) {
   .handle,
   .tag {

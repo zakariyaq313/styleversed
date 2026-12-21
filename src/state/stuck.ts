@@ -30,6 +30,8 @@ export interface StuckView {
   stamp: string;
   lead: string;
   rows: StuckRow[];
+  /** The pieces that wait, in one line: "Jacket, bottom and shoes: our pick, once the top works." */
+  rest: string | null;
   /** The faulty pieces let go, for us to pick instead. */
   swap: { label: string; pieces: Mine };
   events: { id: string; name: string }[];
@@ -112,6 +114,8 @@ export function stuckView(mine: Mine, event: string, { faults, events }: Stuck):
   const only = first && figure[first];
   const them = many || !only || plural(only);
 
+  const ours = mineRows(mine).flatMap(({ slot, piece }) => (piece ? [] : [SLOT_WORD[slot]]));
+
   return {
     title: where ? `Nothing fits ${where}.` : 'These don’t go together.',
     stamp: where ? `Not ${where}.` : 'A clash.',
@@ -129,6 +133,10 @@ export function stuckView(mine: Mine, event: string, { faults, events }: Stuck):
         change: p && plural(p) ? 'Change them' : 'Change it',
       };
     }),
+    rest:
+      ours.length > 0
+        ? `${capital(listed(ours))}: ${waits.charAt(0).toLowerCase()}${waits.slice(1)}.`
+        : null,
     swap: {
       label: them ? 'Swap them for me' : 'Swap it for me',
       pieces: Object.fromEntries(

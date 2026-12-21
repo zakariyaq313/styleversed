@@ -134,7 +134,7 @@
   }
 }
 
-/* One column until phones and tablets get their own design. */
+/* Tablets: one column. */
 @media (max-width: 899px) {
   .judged {
     grid-template-columns: minmax(0, 1fr);
@@ -144,15 +144,74 @@
 
 @media (max-width: 767px) {
   .judged {
-    padding-inline: var(--space-20);
+    gap: 14px;
+    padding: 4px var(--space-20) var(--space-32);
+  }
+
+  .heading {
+    gap: 12px;
   }
 
   .title {
-    font-size: 42px;
+    font-size: 30px;
+    text-wrap: balance;
+  }
+
+  .about {
+    gap: 14px;
+  }
+
+  .lead {
+    font: var(--type-body);
+  }
+
+  .folded {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+  }
+
+  /* Stays at the top while the rules scroll under it. */
+  .groups {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin-inline: calc(-1 * var(--space-20));
+    padding: 8px var(--space-20);
+    background: var(--surface);
+    transition: background-color var(--fade);
+  }
+
+  .rules {
+    gap: 6px;
   }
 
   .list {
-    padding-inline: var(--space-16);
+    margin: 0;
+    padding: 0 var(--space-16);
+  }
+
+  .rule {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 14px 0;
+  }
+
+  .ruleTitle {
+    font: var(--type-body);
+    font-weight: 600;
+  }
+
+  .text {
+    font: var(--type-small);
+  }
+
+  .badge {
+    order: 1;
+    align-self: flex-start;
+    margin-top: 5px;
   }
 }
 

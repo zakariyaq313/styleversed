@@ -95,8 +95,12 @@ export function App() {
       />
       {screen === 'landing' ? (
         <Landing
+          mode={mode}
           onSuggest={() => {
             act({ type: 'suggest' });
+          }}
+          onExample={(event) => {
+            act({ type: 'example', event });
           }}
           onComplete={() => {
             setOpenSlot(null);

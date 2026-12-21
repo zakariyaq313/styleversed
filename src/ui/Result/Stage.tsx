@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ResolvedOutfit } from '../../engine/resolve.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { OutfitView } from '../OutfitView/OutfitView.tsx';
@@ -5,8 +6,17 @@ import { Skeleton } from '../OutfitView/Skeleton.tsx';
 import { RoundButton } from '../parts/RoundButton/RoundButton.tsx';
 import { Stamp } from '../parts/Stamp/Stamp.tsx';
 import { useLinger } from '../motion.ts';
+import { useSwipe } from '../swipe.ts';
 import { useBoxHeight } from '../useBoxHeight.ts';
 import styles from './Stage.module.css';
+
+/**
+ * What the stage is on a phone (D81): a card on the page, the whole screen behind a sheet (`full`,
+ * `covered` while the sheet is over part of it, and `short` while a piece is chosen and the whole
+ * figure stays in view above the sheet), a small card (`low`), or a card with room beside the figure
+ * (`aside`). Wider windows have one stage for all of them.
+ */
+export type StageShape = 'card' | 'full' | 'covered' | 'short' | 'low' | 'aside';
 
 export interface StageProps {
   /** null: nothing to show yet, so a skeleton stands there. */
@@ -24,12 +34,20 @@ export interface StageProps {
   at?: number;
   count?: number;
   onFlip?: (to: number) => void;
+  /** Swiped up or down, where a sheet lies over it. */
+  onPull?: ((up: boolean) => void) | undefined;
+  shape?: StageShape;
+  /** Beside the figure, in an `aside`. */
+  children?: ReactNode;
 }
 
 /** The photos' own height: any taller and they blur. */
 const TALLEST = 880;
 
-/** The figure's panel on the result: previous and next, and a dot for each outfit. */
+/**
+ * The figure's panel on the result: previous and next, and a dot for each outfit. A swipe across it
+ * goes to the next one too.
+ */
 export function Stage({
   outfit,
   stopped = false,
@@ -40,18 +58,36 @@ export function Stage({
   at = 0,
   count = 0,
   onFlip,
+  onPull,
+  shape = 'card',
+  children,
 }: StageProps) {
   const [room, height] = useBoxHeight<HTMLDivElement>();
   const stamped = useLinger(pending ? null : stamp);
   const waiting = useLinger(pending);
+  const swipe = useSwipe((way) => {
+    if (way === 'up' || way === 'down') {
+      onPull?.(way === 'up');
+      return;
+    }
+    const to = way === 'left' ? at + 1 : at - 1;
+    if (to >= 0 && to < count) onFlip?.(to);
+  });
   return (
     <section
       className={styles.stage}
       data-on-stage
       data-move="stage"
+      data-shape={shape}
       aria-label="The outfit on the figure"
+      {...swipe}
     >
-      <div ref={room} className={styles.room} data-dimmed={outfit && pending ? true : undefined}>
+      <div
+        ref={room}
+        className={styles.room}
+        data-room
+        data-dimmed={outfit && pending ? true : undefined}
+      >
         {height === 0 ? null : outfit ? (
           <OutfitView outfit={outfit} label={label} height={Math.min(height, TALLEST)} />
         ) : (
@@ -109,6 +145,7 @@ export function Stage({
           </span>
         </>
       ) : null}
+      {children}
     </section>
   );
 }

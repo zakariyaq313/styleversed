@@ -8,6 +8,7 @@ import { optionsOf, SLOT_NAME } from '../../state/suggestion.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { move } from '../motion.ts';
 import { LinkButton } from '../parts/LinkButton/LinkButton.tsx';
+import { usePhone } from '../usePhone.ts';
 import { Panel } from './Panel.tsx';
 import styles from './PieceOptions.module.css';
 
@@ -51,6 +52,7 @@ export function PieceOptions({
   const [list, setList] = useState<{ size: number; rows: Worn[] } | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [failed, setFailed] = useState(false);
+  const phone = usePhone();
   const here = useRef(false);
   useEffect(() => {
     here.current = true;
@@ -117,7 +119,7 @@ export function PieceOptions({
               {option.on ? (
                 <span className={styles.on} data-enter="fade">
                   <Icon name="check" size={14} weight={2.8} />
-                  In this outfit
+                  {phone ? 'On now' : 'In this outfit'}
                 </span>
               ) : null}
             </button>

@@ -3,9 +3,9 @@ import { flushSync } from 'react-dom';
 
 /**
  * What is moving, which styles/motion.css keys its rules on: a whole screen, a part of one opening
- * or closing, or the page's light or dark mode.
+ * or closing, the sheet on a phone, or the page's light or dark mode.
  */
-export type Move = 'screen' | 'panel' | 'mode';
+export type Move = 'screen' | 'panel' | 'sheet' | 'mode';
 
 /**
  * Which way it moves. Going further in comes from the right and going back from the left, as the
@@ -59,6 +59,8 @@ export function move(
   { way, then }: { way?: Way; then?: () => void } = {},
 ): void {
   const root = document.documentElement;
+  // What opens inside a phone's sheet moves with the sheet.
+  const as = kind === 'panel' && document.querySelector('[data-move="sheet"]') ? 'sheet' : kind;
   const top = () => document.querySelector('main')?.getBoundingClientRect().top ?? 0;
   const change = () => {
     const before = top();
@@ -72,7 +74,7 @@ export function move(
     return;
   }
   const id = ++latest;
-  root.dataset['moving'] = kind;
+  root.dataset['moving'] = as;
   if (way) root.dataset['way'] = way;
   else delete root.dataset['way'];
   const transition = document.startViewTransition(change);
