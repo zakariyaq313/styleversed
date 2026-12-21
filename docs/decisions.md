@@ -627,3 +627,12 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 - *All of them swapped:* what is left is an ordinary suggestion, with Undo.
 - *What How asks is never to blame.* In 26,000 sampled outfits, no jacket preference or avoided colour emptied a list that had outfits without it. A test holds this. This drops the preference from N7's plan.
 - *The events offered* are the nearest in how dressed-up they are, three at most, and only ones where none of the pieces looks out of place.
+
+**2026-12-21 · D76 Check says the biggest problem first, and only that (owner, session 30).** A T-shirt and shorts at a client meeting used to get "Five things to look at.", starting with the shoes. The owner: the event should be the biggest thing an outfit is judged against. Check now stops at the first level that fails:
+1. *The event:* pieces it rules out, or that are never worn there. "Not for a client meeting.", then "A T-shirt and shorts are too casual for a client meeting."
+2. *Pieces that clash:* "These don’t go together.", with the rule they break.
+3. *Details:* "One thing to look at.", as approved (KV7).
+- *One voice:* levels 1 and 2 use the sentences, notes and events of Nothing fits (D75), so the two tools can't disagree. A result where a piece was swapped for one we wouldn't suggest says the same.
+- *The change on offer* comes from the ranking: the best outfit that keeps every piece not at fault, preferring one with nothing left to say. The old fix took the nearest garment, which often settled only part of it. It adds a jacket only where going without one is out of place, and that is said on the jacket's row.
+- *Kept:* the handle that compares yours with the change, "Put on …", "Make both changes" and Undo. "Why the rest works" waits until there are only details left.
+- *Not chosen:* sorting the old list by weight, which still lists shoe colour next to shorts at a client meeting.

@@ -212,6 +212,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `Verdict` answers Check my outfit (canvas KV7). Check starts on the same `Pieces` screen ("What are you wearing?"), asks Where, and skips How. Each point sits under the piece it is about, with the change that settles it; a point about the outfit together has the first row, "The whole outfit" (D74).
   - **The words** come from `state/verdict.ts`. It says "Change the shoes and it works." only when the engine has checked the changed outfit and found nothing left.
   - **The compare handle** (`CompareStage`) draws the changed outfit over yours and uncovers it from the left. It is a slider, so the arrow keys move it too.
+  - **The biggest problem first** (D76): `atOdds` (`src/engine/odds.ts`) finds the pieces the event rules out, or else the ones that clash, and one change that settles them. `oddsView` puts it in the words of Nothing fits. `verdictView`, with the details, only speaks when there is no such problem.
 - `NothingFits` (canvas N7) takes the result's place when nothing goes with the visitor's pieces. The engine's `whyStuck` (`src/engine/stuck.ts`) finds the fewest pieces to blame, why, and up to three events that take them all; `src/state/stuck.ts` puts that into words. Swap it for me ranks again without the blamed pieces, and `Result` keeps the old ones for Undo. `useRanking` holds the old screen until the new answer is in, then makes the change as one movement.
 - `state/pieces.ts` holds what your pieces mean, as pure functions: a suit takes the trousers' place, whether there is enough to build around, and the grey stand-ins.
 - `state/flow.ts` holds which screen is open and what was answered, as a pure reducer, and writes it to the address (`?s=where&ev=wedding&t=evening`). `useFlow` connects that to the browser: a new screen adds a history entry, so Back works, and an answer updates the current one, so a reload keeps it. On a new screen, focus moves to its heading.
@@ -749,6 +750,12 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *How the blame works:* `whyStuck` lets go of one piece at a time and ranks what is left. If one is enough, that one is at fault. If not, it tries two. This always finds the smallest answer, and a test checks that letting go of the blamed pieces really does leave outfits.
 - *The reason for a clash:* the other pieces aren't picked yet, so a rule only counts if it breaks whatever they are. It is tried against 200 spread-out outfits, and only a rule that fails in all of them is given.
 - *Dropped:* a state for "your preferences are to blame". It can't happen.
+
+**Session 30 (21 Dec): Check says the biggest problem first (D76).**
+- *From the owner:* a T-shirt and shorts at a client meeting got a flat list of five small points, while Nothing fits says plainly what is wrong.
+- *Why they differed:* Check was written on 10 December as a checklist of every rule, and its board showed an outfit with one small flaw. Nothing in the log gives a reason for the difference.
+- *Built:* `atOdds` looks for pieces the event rules out, then for pieces that clash. Only when there are none does the old verdict speak.
+- *Worth understanding:* the change on offer used to be the nearest garment that fits, piece by piece. Now the ranking picks the best outfit around the pieces that stay, so the new ones also go with each other.
 
 **Still to come,** in order:
 1. How outfits are judged.
