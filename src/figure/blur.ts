@@ -24,7 +24,10 @@ function reflect(i: number, n: number): number {
   return j;
 }
 
-/** A separable gaussian blur of a width × (length / width) plane. */
+/**
+ * A separable gaussian blur of a width × (length / width) plane. Shadows are blurred each time the
+ * figure is drawn, and most of their plane is empty: rows with nothing in them are skipped.
+ */
 export function gaussianBlur(
   plane: Float32Array,
   width: number,
@@ -36,25 +39,35 @@ export function gaussianBlur(
   let k = kernel(sigma);
   let r = (k.length - 1) / 2;
   const across = new Float32Array(plane.length);
+  const drawn = new Uint8Array(height);
+  // Each row with its mirrored ends written out, so the sum below never has to look for an edge.
+  const row = new Float32Array(width + 2 * r);
   for (let y = 0; y < height; y++) {
-    const row = y * width;
+    const start = y * width;
+    if (!plane.subarray(start, start + width).some((v) => v !== 0)) continue;
+    drawn[y] = 1;
+    for (let x = 0; x < row.length; x++) row[x] = plane[start + reflect(x - r, width)] ?? 0;
     for (let x = 0; x < width; x++) {
       let s = 0;
-      for (let t = -r; t <= r; t++)
-        s += (k[t + r] ?? 0) * (plane[row + reflect(x + t, width)] ?? 0);
-      across[row + x] = s;
+      for (let t = 0; t < k.length; t++) s += (k[t] ?? 0) * (row[x + t] ?? 0);
+      across[start + x] = s;
     }
   }
   k = kernel(sigmaY);
   r = (k.length - 1) / 2;
   const out = new Float32Array(plane.length);
-  for (let x = 0; x < width; x++) {
-    for (let y = 0; y < height; y++) {
-      let s = 0;
-      for (let t = -r; t <= r; t++)
-        s += (k[t + r] ?? 0) * (across[reflect(y + t, height) * width + x] ?? 0);
-      out[y * width + x] = s;
+  // Whole rows at a time, which is the order they lie in memory.
+  const sums = new Float64Array(width);
+  for (let y = 0; y < height; y++) {
+    sums.fill(0);
+    for (let t = 0; t < k.length; t++) {
+      const from = reflect(y + t - r, height);
+      if (!drawn[from]) continue;
+      const weight = k[t] ?? 0;
+      const start = from * width;
+      for (let x = 0; x < width; x++) sums[x] = (sums[x] ?? 0) + weight * (across[start + x] ?? 0);
     }
+    out.set(sums, y * width);
   }
   return out;
 }
