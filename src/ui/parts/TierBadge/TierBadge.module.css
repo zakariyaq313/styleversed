@@ -1,0 +1,30 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--corner-pill);
+  color: var(--ink);
+  font: var(--type-caps);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.badge[data-tier='consensus'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.badge[data-tier='one-school'] {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.badge[data-tier='heuristic'] {
+  background: color-mix(in oklab, var(--ink) 12%, transparent);
+}
+
+/* Forced colours drop the fills and rings. */
+@media (forced-colors: active) {
+  .badge {
+    border: 1px solid CanvasText;
+  }
+}

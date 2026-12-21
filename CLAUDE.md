@@ -236,7 +236,7 @@ The canvas is the layout spec (desktop, 1440 × 900); the boards are in brackets
 - **Complete** (CP4, P1, D73): the figure on the left with your pieces in colour and the rest grey. Four rows, one per slot: "We'll pick this · Add yours", or yours with Remove. The open row holds the picker: garment chips, the tell, search, and the colours: the garment's usual ones, then every library colour under its family's chip, each family in full (D73).
 - **Check** (KP, then KV7): the same rows, all but the jacket needed (D65), then Where, then the verdict: "Not for a client meeting." or "These don’t go together." in the words of Nothing fits, or else the details (D76). The figure compares yours with the fix by a line with a handle, open a little on arrival, which is also a slider for the keyboard. Its two names stay in the stage's corners, and each hides while the line is over it. Every point is in the card (D74): what is said of the outfit together has the first row, and a flagged piece says why and offers the fix ("Put on tobacco") or Change them. A fix goes on at once, with Undo.
 - **Nothing fits** (N7, then N2b): your pieces in colour, the unpicked ones grey, a warning stamp, the piece at fault named, Swap it for me (then the result, with Undo) or Change it, and the events that still work. Several pieces go in one swap, and two that clash give the rule they break (D75).
-- **How outfits are judged** (J2): the two options and the evidence tiers beside the rules, in groups that open.
+- **How outfits are judged** (J2, D77): the evidence tiers and the two options beside every rule the engine uses, one group at a time. It opens from the header of any screen and from "Why this works", and Back returns there. `state/judged.ts` holds its words; a new gate or score term needs an entry there (tested).
 - **Saved** (SV1, SV0; v2, D71): a grid of cards, newest first, with Remove; the empty state leads to Suggest an outfit.
 - **Share** (SH1): a dialog over the result with the card, the link and the download.
 - **Motion** (D68): screens, panels and rows open and close through `move()` (`ui/motion.ts`, View Transitions), with what glides marked by `data-move` and styled in `styles/motion.css`. The direction (`data-way`) says where you went: further in comes from the right, back from the left, and a row that opens in place unfolds downwards and folds up. Things that arrive or leave carry `data-enter` and `data-leave` (`useLinger` keeps them until they've gone); `Reveal` opens in place; `OutfitView` fades from the last outfit, and the backdrop with it (`--fade`). States use `--quick`, arrivals and movements `--smooth`. Nothing moves under `prefers-reduced-motion`.
@@ -290,7 +290,7 @@ The repo's design documentation is Storybook, not the design export.
   - `tm=1`: Temperature-matched is on.
   - A suit is written once, on the layer: `layer:suit.navy`.
   - `layer:none` is valid.
-- The redesign's questions (`next.html`, until the cutover joins them to the links above): `s=pieces`, `s=where`, `s=how` or `s=result`, `ev` and, for a wedding, `t=day` or `t=evening` (`state/flow.ts`). How's answers follow under their own names when they aren't the default: `jacket`, `weather`, `look`, `colour`, and `avoid` as families joined by dots (`state/how.ts`). On the result, `o` (as above) is the outfit on the stage, once it isn't the first suggestion; a new answer drops it. Complete my outfit adds `pa=f`, and Check my outfit `pa=c`, with the visitor's pieces in `c` (as above, each with its colour). A new screen adds a history entry, so the browser's Back works; an answer updates the entry. Going back or forward between the questions changes the screen and keeps the latest answers (each entry's `history.state` says when its answers were given).
+- The redesign's questions (`next.html`, until the cutover joins them to the links above): `s=pieces`, `s=where`, `s=how`, `s=result` or `s=judged`, `ev` and, for a wedding, `t=day` or `t=evening` (`state/flow.ts`). How's answers follow under their own names when they aren't the default: `jacket`, `weather`, `look`, `colour`, and `avoid` as families joined by dots (`state/how.ts`). On the result, `o` (as above) is the outfit on the stage, once it isn't the first suggestion; a new answer drops it. Complete my outfit adds `pa=f`, and Check my outfit `pa=c`, with the visitor's pieces in `c` (as above, each with its colour). The options on How outfits are judged are `sh=e` and `tm=1`, left out when they are the usual ones; they outlast a journey, so the landing has them too (D77). A new screen adds a history entry, so the browser's Back works; an answer updates the entry. Going back or forward between the questions changes the screen and keeps the latest answers (each entry's `history.state` says when its answers were given).
 - Decode with Zod. Colour ids go through `resolveColorName`, so retired ids still open. On any failure, fall back to the default input and show a toast. Never crash.
 - **LocalStorage** (v2, with Saved, D71): `lookbook.v1` (array of `{id, name, url, savedAt}`) and `prefs.v1` (theme, shortcuts on/off, style options). Wrap in try/catch and keep the schema versioned.
 
@@ -328,15 +328,14 @@ One short-lived branch and PR per item, at about 2 hours a day. The first plan's
 - **Engine:** gates, scoring, exact enumeration to budget, diversity, swaps, explanations, links, check and fixes, `deriveTheme`. Since the redesign: events, looks, colour approach, weather, jacket and colours to avoid (D51, D58–D61).
 - **The photo figure** (D35–D37) and the outfit card's layout (D50).
 - **The redesign:** research, every desktop screen approved, foundations and dark mode (D54), the shared parts.
-- **New screens:** Landing, Where, How, the result (its Save, Share and "Where these rules come from" appear as the screens they open are built), Complete my outfit and Check my outfit.
+- **New screens:** Landing, Where, How, the result (its Save and Share appear as what they open is built), Complete my outfit, Check my outfit and How outfits are judged.
 
 **Left for v1, in order**
-1. **How outfits are judged** (J2), with the two style options.
-2. **Share** (SH1): the links, the card's renderer and the download.
-3. **Phones:** design, then build, then the native share sheet.
-4. **Cutover** (D49): the new app replaces the first; the first app's code, tests, fonts and notes here are deleted.
-5. **Accessibility audit** (with a manual screen-reader pass) and **Storybook polish**.
-6. **Launch:** first-load polish, README case study, the domain, final deploy.
+1. **Share** (SH1): the links, the card's renderer and the download.
+2. **Phones:** design, then build, then the native share sheet.
+3. **Cutover** (D49): the new app replaces the first; the first app's code, tests, fonts and notes here are deleted.
+4. **Accessibility audit** (with a manual screen-reader pass) and **Storybook polish**.
+5. **Launch:** first-load polish, README case study, the domain, final deploy.
 
 **v2 (D71):** Saved (SV1, SV0) and what the device remembers (§10); single-key shortcuts (ST3).
 

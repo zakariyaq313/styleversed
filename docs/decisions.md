@@ -636,3 +636,11 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 - *The change on offer* comes from the ranking: the best outfit that keeps every piece not at fault, preferring one with nothing left to say. The old fix took the nearest garment, which often settled only part of it. It adds a jacket only where going without one is out of place, and that is said on the jacket's row.
 - *Kept:* the handle that compares yours with the change, "Put on …", "Make both changes" and Undo. "Why the rest works" waits until there are only details left.
 - *Not chosen:* sorting the old list by weight, which still lists shoe colour next to shorts at a client meeting.
+
+**2026-12-21 · D77 How outfits are judged, as built (session 31).** Built on the approved board (J2). What differs from it, and why:
+- *A sixth group, Event and weather.* The rules for events, weather, looks and colour approach (D58–D61) came after the board.
+- *Every rule the engine uses is on the page*, and a test fails if one is missing. Rules that say one thing and are equally agreed on share an entry, so the 61 rules and nine classic pairings read as 56 entries, eleven at most in a group. Tiers and sources are read from the engine. The tier counts are of these entries.
+- *One classic pairing is marked Heuristic:* the soft blazer with jeans or chinos and leather sneakers. Its section of the rules (R14) names no source for it, so calling it Consensus would claim too much.
+- *A Back button beside the title*, as on the questions: the page opens from any screen, and from "Where these rules come from" on a result.
+- *The columns start at the top* instead of being centred, so choosing another group never moves the chips or the title.
+- *The two options outlast a journey.* They are preferences, not answers, so they stay through home, a new outfit and either tool. They are in the address (`sh=e`, `tm=1`), the landing's too. Changing one brings back the best outfit, as a new answer does.

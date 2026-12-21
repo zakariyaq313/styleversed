@@ -36,6 +36,16 @@
   text-underline-offset: 4px;
 }
 
+.link:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.link[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
 /* The icon lines up with the page's edge; its target reaches past it. */
 .mode {
   display: grid;

@@ -16,6 +16,27 @@
   font-size: 15px;
 }
 
+.row[data-plain] {
+  padding: 0;
+  background: none;
+  text-align: start;
+}
+
+.row[data-plain] .label {
+  font: var(--type-interface);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hint {
+  color: var(--ink-muted);
+  font: var(--type-small);
+}
+
 .row:focus-visible {
   box-shadow: var(--focus-ring);
 }

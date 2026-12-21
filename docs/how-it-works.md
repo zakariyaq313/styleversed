@@ -214,6 +214,9 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
   - **The compare handle** (`CompareStage`) draws the changed outfit over yours and uncovers it from the left. It is a slider, so the arrow keys move it too.
   - **The biggest problem first** (D76): `atOdds` (`src/engine/odds.ts`) finds the pieces the event rules out, or else the ones that clash, and one change that settles them. `oddsView` puts it in the words of Nothing fits. `verdictView`, with the details, only speaks when there is no such problem.
 - `NothingFits` (canvas N7) takes the result's place when nothing goes with the visitor's pieces. The engine's `whyStuck` (`src/engine/stuck.ts`) finds the fewest pieces to blame, why, and up to three events that take them all; `src/state/stuck.ts` puts that into words. Swap it for me ranks again without the blamed pieces, and `Result` keeps the old ones for Undo. `useRanking` holds the old screen until the new answer is in, then makes the change as one movement.
+- `Judged` is How outfits are judged (canvas J2, D77): what the evidence tiers mean and the visitor's two options, and beside them every rule, one group at a time. It opens from any screen's header and from "Why this works".
+  - **It can't drift from the engine.** `state/judged.ts` holds only the plain words. How widely a rule is agreed on and its sources are read from the engine's own rules, and a test fails when a rule is on the page twice or not at all.
+  - **The options** (`Flow.style`) reach the engine through `contextOf`, only when they aren't the usual ones. They belong to no journey, so `flowReducer` and `goTo` carry them everywhere.
 - `state/pieces.ts` holds what your pieces mean, as pure functions: a suit takes the trousers' place, whether there is enough to build around, and the grey stand-ins.
 - `state/flow.ts` holds which screen is open and what was answered, as a pure reducer, and writes it to the address (`?s=where&ev=wedding&t=evening`). `useFlow` connects that to the browser: a new screen adds a history entry, so Back works, and an answer updates the current one, so a reload keeps it. On a new screen, focus moves to its heading.
 - **Back keeps your answers.** An address is only as new as the visit to it, so going back from How to change the event would lose what was said on How. `goTo` settles it: between the questions, Back and Forward change the screen and the latest answers stay. Each history entry also remembers two things. One is when its answers were given, so after a jump through the history menu the newest answers win, wherever they are. The other is the screen it was opened from, so the Back button on the page goes back in the history instead of adding to it. A link straight to How has nothing to go back to, so there it opens Where.
@@ -757,13 +760,17 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Built:* `atOdds` looks for pieces the event rules out, then for pieces that clash. Only when there are none does the old verdict speak.
 - *Worth understanding:* the change on offer used to be the nearest garment that fits, piece by piece. Now the ranking picks the best outfit around the pieces that stay, so the new ones also go with each other.
 
+**Session 31 (21 Dec): How outfits are judged (D77).**
+- *Built:* the page of rules with the shoe school and the warm and cool option, the links to it from the header and from a result, and Back to wherever it was opened from.
+- *The words* are written for the page; the tier and the sources come from the engine. Writing the list next to the engine's showed that events, weather and looks had no place on the board, so they got a group.
+- *Worth understanding:* the browser's history does the work of Back. Each entry remembers the screen it was opened from, so this page needs no idea of where it sits. Ranking keeps running behind it, so a changed option has usually settled by the time you return.
+
 **Still to come,** in order:
-1. How outfits are judged.
-2. Share, with the outfit card's drawing.
-3. Phones: design, then build.
-4. The cutover: the new app goes live and the first one is deleted.
-5. The accessibility audit and Storybook polish.
-6. Launch polish and the README case study.
+1. Share, with the outfit card's drawing.
+2. Phones: design, then build.
+3. The cutover: the new app goes live and the first one is deleted.
+4. The accessibility audit and Storybook polish.
+5. Launch polish and the README case study.
 
 Then v2: Saved, and the keyboard shortcuts.
 

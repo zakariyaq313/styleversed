@@ -6,12 +6,18 @@ import { EVENT_BY_ID } from '../data/occasions';
 import type { Ask } from '../engine/service';
 import { AVOIDABLE } from '../engine/prefs';
 import type { OutfitIds, PieceIds } from '../engine/resolve';
-import type { EvalContext, SlotRead } from '../engine/rules';
+import {
+  DEFAULT_STYLE_OPTIONS,
+  type EvalContext,
+  type SlotRead,
+  type StyleOptions,
+} from '../engine/rules';
 import { HOW_OPTIONS, NO_PREFERENCE, ONE_ANSWER, type How } from './how';
 import { chosenOf, dressed, readiness, withMine, type Mine } from './pieces';
 import { readOutfit, readPieces, writeOutfit, writePieces } from './url';
 
-export type Screen = 'landing' | 'pieces' | 'where' | 'how' | 'result';
+/** 'judged': How outfits are judged, which opens from any other screen and goes back to it. */
+export type Screen = 'landing' | 'pieces' | 'where' | 'how' | 'result' | 'judged';
 /** Suggest an outfit, or one of the two tools, which start from the visitor's own pieces (D47). */
 export type Tool = 'suggest' | 'complete' | 'check';
 /** When a wedding is (D42). 'any': not sure, which changes nothing. */
@@ -27,6 +33,8 @@ export interface Flow {
   how: How;
   /** The outfit on the stage, or null for the best one. A new answer brings back the best. */
   outfit: OutfitIds | null;
+  /** The options on How outfits are judged. Preferences, so they outlast a journey (D77). */
+  style: StyleOptions;
 }
 
 export const START: Flow = {
@@ -37,6 +45,7 @@ export const START: Flow = {
   time: 'any',
   how: NO_PREFERENCE,
   outfit: null,
+  style: DEFAULT_STYLE_OPTIONS,
 };
 
 export type FlowAction =
@@ -62,6 +71,8 @@ export type FlowAction =
   /** "Suggest an outfit", from How. */
   | { type: 'result' }
   | { type: 'outfit'; outfit: OutfitIds | null }
+  | { type: 'judged' }
+  | { type: 'style'; change: Partial<StyleOptions> }
   | { type: 'back' };
 
 /** Only a wedding's colours follow the time of day, so only it asks. */
@@ -82,16 +93,25 @@ const withPieces = (flow: Flow, pieces: Mine, outfit: OutfitIds | null = null): 
   outfit,
 });
 
+/** The furthest screen the answers reach; null without any. For a link straight to How outfits are
+ * judged, which has no screen to go back to. */
+function furthest(flow: Flow): Flow | null {
+  if (!canAsk(flow)) return { ...flow, screen: 'pieces' };
+  if (flow.event) return { ...flow, screen: 'result' };
+  return flow.tool === 'suggest' ? null : { ...flow, screen: 'where' };
+}
+
 export function flowReducer(flow: Flow, action: FlowAction): Flow {
+  const fresh: Flow = { ...START, style: flow.style };
   switch (action.type) {
     case 'home':
-      return START;
+      return fresh;
     case 'suggest':
-      return { ...START, screen: 'where' };
+      return { ...fresh, screen: 'where' };
     case 'complete':
-      return { ...START, screen: 'pieces', tool: 'complete' };
+      return { ...fresh, screen: 'pieces', tool: 'complete' };
     case 'check':
-      return { ...START, screen: 'pieces', tool: 'check' };
+      return { ...fresh, screen: 'pieces', tool: 'check' };
     case 'checkThese':
       return dressed(flow.pieces)
         ? { ...flow, screen: 'where', tool: 'check', how: NO_PREFERENCE, outfit: null }
@@ -133,26 +153,41 @@ export function flowReducer(flow: Flow, action: FlowAction): Flow {
       return flow.event ? { ...flow, screen: 'result' } : flow;
     case 'outfit':
       return { ...flow, outfit: action.outfit };
+    case 'judged':
+      return { ...flow, screen: 'judged' };
+    case 'style':
+      return { ...flow, style: { ...flow.style, ...action.change }, outfit: null };
     case 'back':
+      if (flow.screen === 'judged') return furthest(flow) ?? fresh;
       if (flow.screen === 'result') {
         return { ...flow, screen: flow.tool === 'check' ? 'where' : 'how' };
       }
       if (flow.screen === 'how') return { ...flow, screen: 'where' };
       return flow.screen === 'where' && flow.tool !== 'suggest'
         ? { ...flow, screen: 'pieces' }
-        : START;
+        : fresh;
   }
 }
 
 /**
  * `s` the screen, `ev` the event, `t` a wedding's time of day, then How's answers under their own
- * names, and `o` the outfit when it isn't the best one. Defaults are left out, and the landing
- * needs none. Complete my outfit adds `pa=f` and Check my outfit
- * `pa=c`, with the visitor's pieces in `c`.
+ * names, and `o` the outfit when it isn't the best one. Defaults are left out. Complete my outfit
+ * adds `pa=f` and Check my outfit `pa=c`, with the visitor's pieces in `c`. The options on How
+ * outfits are judged are `sh=e` (the English shoe school) and `tm=1` (match warm and cool tones),
+ * the only ones the landing has.
  */
-export function writeFlow({ screen, tool, pieces, event, time, how, outfit }: Flow): string {
-  if (screen === 'landing') return '';
-  const query = new URLSearchParams({ s: screen });
+export function writeFlow(flow: Flow): string {
+  const { screen, tool, pieces, event, time, how, outfit, style } = flow;
+  const query = new URLSearchParams();
+  const options = () => {
+    if (style.shoeSchool === 'english') query.set('sh', 'e');
+    if (style.temperatureMatched) query.set('tm', '1');
+  };
+  if (screen === 'landing') {
+    options();
+    return query.size > 0 ? `?${query.toString()}` : '';
+  }
+  query.set('s', screen);
   if (tool !== 'suggest') query.set('pa', tool === 'check' ? 'c' : 'f');
   if (event) query.set('ev', event);
   if (time !== 'any') query.set('t', time);
@@ -160,18 +195,24 @@ export function writeFlow({ screen, tool, pieces, event, time, how, outfit }: Fl
     if (how[question] !== NO_PREFERENCE[question]) query.set(question, how[question]);
   }
   if (how.avoid.length > 0) query.set('avoid', how.avoid.join('.'));
+  options();
   // The pieces' own separators are safe in an address, so they stay readable.
   const own = writePieces(pieces);
   return `?${query.toString()}${own ? `&c=${own}` : ''}${outfit ? `&o=${writeOutfit(outfit)}` : ''}`;
 }
 
+/** The screens an address can name; without one it's the landing. */
+const SCREENS = ['pieces', 'where', 'how', 'result', 'judged'] as const;
+
 /** Anything unknown falls back to a fresh start or a default, never an error. */
 export function readFlow(search: string): Flow {
   const query = new URLSearchParams(search);
-  const screen = query.get('s');
-  if (screen !== 'pieces' && screen !== 'where' && screen !== 'how' && screen !== 'result') {
-    return START;
-  }
+  const screen = SCREENS.find((s) => s === query.get('s'));
+  const style: StyleOptions = {
+    shoeSchool: query.get('sh') === 'e' ? 'english' : DEFAULT_STYLE_OPTIONS.shoeSchool,
+    temperatureMatched: query.get('tm') === '1',
+  };
+  if (!screen) return { ...START, style };
   const pa = query.get('pa');
   const tool =
     pa === 'c' ? 'check' : screen === 'pieces' || pa === 'f' ? 'complete' : ('suggest' as const);
@@ -186,13 +227,14 @@ export function readFlow(search: string): Flow {
   const asked = canAsk({ tool, pieces }) ? (event ? known : 'where') : 'pieces';
   return withPieces(
     {
-      screen: screen === 'pieces' ? screen : asked,
+      screen: screen === 'pieces' || screen === 'judged' ? screen : asked,
       tool,
       pieces,
       event,
       time,
       how: tool === 'check' ? NO_PREFERENCE : readHow(query),
       outfit: null,
+      style,
     },
     pieces,
     o ? readOutfit(o) : null,
@@ -216,9 +258,14 @@ function readHow(query: URLSearchParams): How {
  * The browser went Back or Forward to an entry. Between the questions the visitor's latest answers
  * stay and only the screen changes: an entry's address is as old as the visit to it, so going back
  * to change the event would otherwise lose what was said on How. After a jump over a question the
- * entry can hold the latest answers instead, and then they win (`entryIsNewer`).
+ * entry can hold the latest answers instead, and then they win (`entryIsNewer`). The options on How
+ * outfits are judged belong to no journey, so the ones in use stay everywhere.
  */
 export function goTo(now: Flow, entry: Flow, entryIsNewer: boolean): Flow {
+  return { ...answersAt(now, entry, entryIsNewer), style: now.style };
+}
+
+function answersAt(now: Flow, entry: Flow, entryIsNewer: boolean): Flow {
   if (entryIsNewer || now.screen === 'landing' || entry.screen === 'landing') return entry;
   // Every piece swapped for ours made Complete a suggestion: the questions before it still lead on
   // to that, not back to the pieces that didn't fit.
@@ -228,15 +275,25 @@ export function goTo(now: Flow, entry: Flow, entryIsNewer: boolean): Flow {
   if (now.tool !== entry.tool) return entry;
   const answered =
     entry.screen === 'pieces' ||
+    entry.screen === 'judged' ||
     (canAsk(now) && (!!now.event || (entry.screen === 'where' && now.tool !== 'suggest')));
   return answered ? { ...now, screen: entry.screen } : entry;
 }
 
-/** What the engine judges by: the event and How's answers. Null before there's an event. */
-export function contextOf({ event, time, how }: Flow): EvalContext | null {
+/** What the engine judges by: the event, How's answers and the options. Null without an event. */
+export function contextOf({ event, time, how, style }: Flow): EvalContext | null {
   const occasion = event ? EVENT_BY_ID.get(event)?.occasion : undefined;
   if (!event || !occasion) return null;
-  return { occasion, event, ...(time === 'any' ? {} : { time }), prefs: how };
+  const usual =
+    style.shoeSchool === DEFAULT_STYLE_OPTIONS.shoeSchool &&
+    style.temperatureMatched === DEFAULT_STYLE_OPTIONS.temperatureMatched;
+  return {
+    occasion,
+    event,
+    ...(time === 'any' ? {} : { time }),
+    ...(usual ? {} : { options: style }),
+    prefs: how,
+  };
 }
 
 /** What to rank for these answers, or null before there's an event. Check ranks nothing. */

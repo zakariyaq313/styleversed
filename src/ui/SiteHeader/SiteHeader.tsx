@@ -8,6 +8,8 @@ export interface SiteHeaderProps {
   /** A link shows once the screen it opens is built (D64). */
   onJudged?: () => void;
   onSaved?: () => void;
+  /** The screen that's open, when it's one of the links. */
+  current?: 'judged' | undefined;
   mode: ColorMode;
   onToggleMode: () => void;
 }
@@ -16,7 +18,14 @@ export interface SiteHeaderProps {
  * The top of every screen in the redesign (canvas L4): the name, how outfits are judged, Saved, and
  * the switch between light and dark (D56), which shows where it goes: a moon in light, a sun in dark.
  */
-export function SiteHeader({ onHome, onJudged, onSaved, mode, onToggleMode }: SiteHeaderProps) {
+export function SiteHeader({
+  onHome,
+  onJudged,
+  onSaved,
+  current,
+  mode,
+  onToggleMode,
+}: SiteHeaderProps) {
   const other = mode === 'dark' ? 'light' : 'dark';
   return (
     <header className={styles.header}>
@@ -30,7 +39,12 @@ export function SiteHeader({ onHome, onJudged, onSaved, mode, onToggleMode }: Si
       </button>
       <nav aria-label="Site" className={styles.nav}>
         {onJudged ? (
-          <button type="button" className={styles.link} onClick={onJudged}>
+          <button
+            type="button"
+            className={styles.link}
+            aria-current={current === 'judged' ? 'page' : undefined}
+            onClick={onJudged}
+          >
             How outfits are judged
           </button>
         ) : null}

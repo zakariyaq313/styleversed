@@ -40,6 +40,15 @@
   box-shadow: var(--focus-ring);
 }
 
+.count {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.chip[aria-pressed='true'] .count {
+  color: inherit;
+}
+
 .dots {
   position: relative;
   display: inline-flex;

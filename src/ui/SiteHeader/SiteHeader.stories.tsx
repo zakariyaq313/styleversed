@@ -13,6 +13,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+/** On How outfits are judged, its link says so. */
+export const Current: Story = { args: { current: 'judged' } };
+
 /** Dark: the switch shows the sun and offers light. */
 export const Dark: Story = {
   args: { mode: 'dark' },
