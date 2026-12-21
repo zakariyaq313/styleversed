@@ -7,6 +7,7 @@ import { mineLabel, standIn, type Mine } from '../../state/pieces.ts';
 import { stuckView } from '../../state/stuck.ts';
 import { summaryText } from '../../state/suggestion.ts';
 import { Button } from '../parts/Button/Button.tsx';
+import { Elsewhere } from '../parts/Elsewhere/Elsewhere.tsx';
 import { PieceFlag } from '../parts/PieceFlag/PieceFlag.tsx';
 import { PieceList, PieceListItem, PieceRow } from '../parts/PieceRow/PieceRow.tsx';
 import { Summary } from '../parts/Summary/Summary.tsx';
@@ -116,24 +117,12 @@ export function NothingFits({
           </PieceList>
         </div>
         {together ? <div className={styles.actions}>{swapIt}</div> : null}
-        {events.length > 0 ? (
-          <div className={styles.elsewhere} role="group" aria-label="It still works for">
-            <p aria-hidden="true">It still works for</p>
-            <div className={styles.actions}>
-              {events.map(({ id, name }) => (
-                <Button
-                  key={id}
-                  variant="quiet"
-                  onClick={() => {
-                    if (!busy) onEvent(id);
-                  }}
-                >
-                  {name}
-                </Button>
-              ))}
-            </div>
-          </div>
-        ) : null}
+        <Elsewhere
+          events={events}
+          onEvent={(id) => {
+            if (!busy) onEvent(id);
+          }}
+        />
       </section>
     </main>
   );

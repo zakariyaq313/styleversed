@@ -181,6 +181,9 @@ export function NextApp() {
             setOpenSlot(slot);
             act({ type: 'pieces' });
           }}
+          onEvent={(event) => {
+            act({ type: 'event', event });
+          }}
           onChange={() => {
             act({ type: 'back' });
           }}

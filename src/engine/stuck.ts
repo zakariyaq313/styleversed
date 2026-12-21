@@ -18,7 +18,7 @@ type Chosen = RankRequest['chosen'];
 
 export type Fault =
   /** The event rules it out. `anyColour`: in every colour, not only this one. */
-  | { slot: SlotRead; kind: 'casual' | 'dressy'; anyColour: boolean }
+  | { slot: SlotRead; kind: 'casual' | 'dressy' | 'out-of-place'; anyColour: boolean }
   /** It can't be worn `with` those pieces: the rule every try breaks, if one does, in its words. */
   | {
       slot: SlotRead;
@@ -88,7 +88,8 @@ function always(chosen: Chosen, ctx: EvalContext): { rule: string; note: string 
   const covered = suit && coveredSlots(suit).length > 1;
   // Outfits without a jacket are tried when none is chosen: it is the slot that can be empty.
   const options = ALL_SLOTS.map((slot): (Piece | null)[] =>
-    (slot === 'layer' && !chosen.layer) || (slot === 'bottom' && covered)
+    (slot === 'layer' && (!chosen.layer || chosen.layer === 'none')) ||
+    (slot === 'bottom' && covered)
       ? [null]
       : slotCandidates(slot, chosen[slot]),
   );
@@ -150,7 +151,7 @@ function faultOf(slot: SlotRead, chosen: Chosen, faults: readonly SlotRead[], ct
 }
 
 /** The other events these pieces suit, the nearest in dress first. */
-function eventsFor(chosen: Chosen, ctx: EvalContext): string[] {
+export function eventsFor(chosen: Chosen, ctx: EvalContext): string[] {
   const target = OCCASIONS[ctx.occasion].target;
   if (target === null) return [];
   const far = (o: keyof typeof OCCASIONS) => Math.abs((OCCASIONS[o].target ?? target) - target);
@@ -159,6 +160,7 @@ function eventsFor(chosen: Chosen, ctx: EvalContext): string[] {
   for (const { id, occasion } of [...others].sort((a, b) => far(a.occasion) - far(b.occasion))) {
     const there: EvalContext = { ...ctx, occasion, event: id };
     delete there.time;
+    if (chosen.layer === 'none' && leanOf(null, there) === 'never') continue;
     const welcome = chosenSlots(chosen).every((slot) =>
       slotCandidates(slot, chosen[slot]).every(
         (p) => leanOf(p, there) !== 'never' && colourLeanOf(p, there) !== 'never',

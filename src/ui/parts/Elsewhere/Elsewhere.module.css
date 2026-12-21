@@ -1,0 +1,12 @@
+.elsewhere {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font: var(--type-interface);
+}
+
+.events {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

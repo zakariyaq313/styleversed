@@ -75,12 +75,14 @@ describe('what the result says', () => {
 
   it('says the outfit aloud, or what to look at', () => {
     const fine = wear(OLIVE);
-    expect(spoken(fine.worn, fine.issues, 'Outfit 1 of 6.')).toBe(
+    expect(spoken(fine.worn, null, 'Outfit 1 of 6.')).toBe(
       'Balanced Neutrals: Olive soft blazer, light blue casual shirt, mid grey formal trousers, espresso leather loafers. Outfit 1 of 6.',
     );
     const odd = wear({ ...OLIVE, bottom: ['sweatpants', 'mid-grey'] });
     expect(odd.issues.length).toBeGreaterThan(0);
-    expect(spoken(odd.worn, odd.issues)).toMatch(/^\w+ things? to look at\. Olive soft blazer/);
+    expect(spoken(odd.worn, 'Not for the office.')).toMatch(
+      /^Not for the office\. Olive soft blazer/,
+    );
     expect(objectionTitle(1)).toBe('One thing to look at.');
     expect(objectionTitle(7)).toBe('Seven things to look at.');
   });

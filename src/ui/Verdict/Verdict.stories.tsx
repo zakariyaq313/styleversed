@@ -27,7 +27,8 @@ const broken: EngineClient = {
 /** The screen with the outfit kept, as the app keeps it, judged by the real engine. */
 function Scene({ pieces, event, client = engine, mode = 'light', ...actions }: SceneProps) {
   const [mine, setMine] = useState(pieces);
-  const flow: Flow = { ...START, screen: 'result', tool: 'check', event, pieces: mine };
+  const [where, setWhere] = useState(event);
+  const flow: Flow = { ...START, screen: 'result', tool: 'check', event: where, pieces: mine };
   const outfit = wornIds(mine);
   const ctx = contextOf(flow);
   return (
@@ -41,6 +42,7 @@ function Scene({ pieces, event, client = engine, mode = 'light', ...actions }: S
           ctx={ctx}
           mode={mode}
           onWear={setMine}
+          onEvent={setWhere}
         />
       ) : null}
     </div>
@@ -54,7 +56,11 @@ const BOARD: Mine = {
   footwear: ['derby', 'black'],
 };
 const ready = (canvasElement: HTMLElement) =>
-  within(canvasElement).findByText(/to look at|This works/, { selector: 'h1' }, { timeout: 5000 });
+  within(canvasElement).findByText(
+    /to look at|This works|^Not for|^These don’t/,
+    { selector: 'h1' },
+    { timeout: 5000 },
+  );
 
 const meta = {
   title: 'Screens/Verdict',
@@ -93,8 +99,8 @@ export const Fixed: Story = {
   },
 };
 
-/** Two pieces to change, one at a time or together. */
-export const TwoThings: Story = {
+/** One piece the event rules out; the shoes' colour can wait. */
+export const OnePiece: Story = {
   args: {
     pieces: {
       top: ['crew-tee', 'optic-white'],
@@ -104,7 +110,7 @@ export const TwoThings: Story = {
   },
 };
 
-/** More than a change or two can settle. */
+/** Wrong for the event, which comes before any detail (D76). */
 export const Far: Story = {
   args: {
     event: 'interview',
@@ -114,6 +120,14 @@ export const Far: Story = {
       bottom: ['sweatpants', 'mid-grey'],
       footwear: ['running-sneaker', 'optic-white'],
     },
+  },
+};
+
+/** The event is fine, but two pieces can't be worn together. */
+export const Clash: Story = {
+  args: {
+    event: 'friends',
+    pieces: { ...BOARD, bottom: ['jeans', 'mid-wash'], footwear: ['oxford', 'black'] },
   },
 };
 

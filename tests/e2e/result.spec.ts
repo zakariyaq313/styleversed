@@ -33,7 +33,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await clean();
     await button(page, 'Any shoes, any colour').click();
     await button(page, 'Running shoe').click();
-    await expect(heading(page)).toHaveText(/to look at\.$/);
+    await expect(heading(page)).toHaveText('Not for the office.');
     await clean();
   });
 }
@@ -171,11 +171,11 @@ test('any garment goes on, with what we think of it', async ({ page }) => {
   await pieces(page).last().click();
   await button(page, 'Any shoes, any colour').click();
   await button(page, 'Running shoe').click();
-  await expect(heading(page)).toHaveText(/to look at\.$/);
-  await expect(page.getByText(/^Running shoes? /)).toBeVisible();
+  await expect(heading(page)).toHaveText('Not for the office.');
+  await expect(page.getByText(/^Running shoes are too casual for the office/)).toBeVisible();
   await expect(page.getByText('Classic.')).toHaveCount(0);
   await button(page, 'Leather loafer').click();
-  await expect(heading(page)).not.toHaveText(/to look at\.$/);
+  await expect(heading(page)).not.toHaveText('Not for the office.');
 });
 
 test('the arrow keys go through the colours', async ({ page }) => {

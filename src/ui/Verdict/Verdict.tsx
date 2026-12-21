@@ -4,13 +4,14 @@ import { cssColor } from '../../color/css.ts';
 import type { Fix } from '../../engine/check.ts';
 import type { EngineClient } from '../../engine/client.ts';
 import { resolve, type OutfitIds } from '../../engine/resolve.ts';
-import type { EvalContext, SlotRead } from '../../engine/rules.ts';
+import { capital, pieceName, type EvalContext, type SlotRead } from '../../engine/rules.ts';
 import type { Flow } from '../../state/flow.ts';
 import { isMine, mineLabel, type Mine } from '../../state/pieces.ts';
-import { objectionTitle, reasonParts, summaryText } from '../../state/suggestion.ts';
-import { changeName, verdictView, withFix } from '../../state/verdict.ts';
+import { reasonParts, summaryText } from '../../state/suggestion.ts';
+import { changeName, oddsView, verdictView, wearing } from '../../state/verdict.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { Button } from '../parts/Button/Button.tsx';
+import { Elsewhere } from '../parts/Elsewhere/Elsewhere.tsx';
 import { PieceFlag } from '../parts/PieceFlag/PieceFlag.tsx';
 import { PieceList, PieceListItem, PieceRow } from '../parts/PieceRow/PieceRow.tsx';
 import { Reveal } from '../parts/Reveal/Reveal.tsx';
@@ -33,6 +34,8 @@ export interface VerdictProps {
   onWear: (pieces: Mine) => void;
   /** "Change them": back to the pieces, with this one open. */
   onPiece: (slot: SlotRead | null) => void;
+  /** Another event, in place. */
+  onEvent: (event: string) => void;
   /** Change: back to Where. */
   onChange: () => void;
   /** The engine didn't answer: get a new one if it has stopped. */
@@ -51,6 +54,7 @@ export function Verdict({
   mode,
   onWear,
   onPiece,
+  onEvent,
   onChange,
   onRetry,
 }: VerdictProps) {
@@ -71,7 +75,9 @@ export function Verdict({
     moved.current = false;
   }, [judged]);
 
-  const summary = <Summary text={summaryText(flow)} onChange={onChange} />;
+  // While the next verdict is on its way, everything still speaks of this one's event.
+  const event = judged ? (judged.ctx.event ?? null) : flow.event;
+  const summary = <Summary text={summaryText({ ...flow, event })} onChange={onChange} />;
   if (failed || !judged) {
     return (
       <main className={styles.verdict} aria-busy={!failed}>
@@ -101,24 +107,28 @@ export function Verdict({
     );
   }
 
-  const { ids, verdict, worn } = judged;
-  const { rows, whole, lead, compare, all, things } = verdictView(ids, verdict);
-  const works = verdict.issues.length === 0;
-  const reason = reasonParts(worn, ctx.event ?? null);
+  const { ids, verdict, odds, worn } = judged;
+  const { title, stamp, rows, whole, lead, compare, all, events } = odds
+    ? oddsView(ids, event ?? '', verdict, odds)
+    : verdictView(ids, verdict);
+  const works = title === null;
+  const reason = reasonParts(worn, event);
   const now = resolve(ids);
   const putOn = (fix: Fix) => {
     // A second press before the new verdict is in would lose what Undo goes back to.
     if (stale) return;
-    const many = fix.changes.length > 1;
     const after = resolve(fix.outfit);
-    const on = fix.changes.map(({ slot }) => after[slot]).find((p) => !!p);
+    const [on, more] = fix.changes.map(({ slot }) => after[slot]);
     setBefore({
       pieces: flow.pieces,
-      did: many ? 'Changes made.' : `${on?.color.name ?? ''} ${on?.garment.plural ?? ''} on.`,
+      did:
+        on && !more
+          ? `${capital(pieceName(on, { plural: on.slot === 'footwear' }))} on.`
+          : 'Changes made.',
     });
     setToast(true);
     moved.current = true;
-    onWear(withFix(flow.pieces, fix));
+    onWear(wearing(fix.outfit));
   };
 
   return (
@@ -131,14 +141,14 @@ export function Verdict({
             ? worn.tags.classic
               ? { text: 'Classic.', warn: false }
               : null
-            : { text: objectionTitle(things).replace(' to look at', ''), warn: true }
+            : { text: stamp ?? '', warn: true }
         }
         compare={compare && { outfit: compare.outfit, name: changeName(ids, compare) }}
       />
       <section className={styles.words} data-moves>
         {summary}
         <h1 ref={heading} tabIndex={-1} data-move="swap" className={styles.title}>
-          {works ? 'This works.' : objectionTitle(things)}
+          {title ?? 'This works.'}
         </h1>
         {works ? (
           <p data-move="swap" className={styles.lead}>
@@ -169,7 +179,7 @@ export function Verdict({
                     piece={{ name: row.name, color: row.color && cssColor(row.color) }}
                   />
                   {row.notes.length > 0 ? (
-                    <PieceFlag notes={row.notes}>
+                    <PieceFlag notes={row.notes} inline={!!odds && row.offers.length === 0}>
                       {row.offers.map(({ fix, label, color }) => (
                         <Button
                           key={label}
@@ -220,7 +230,18 @@ export function Verdict({
             Change your outfit
           </Button>
         ) : null}
-        <Why label={works ? 'Why this works' : 'Why the rest works'} notes={worn.notes} />
+        <Elsewhere
+          events={events}
+          onEvent={(id) => {
+            if (stale) return;
+            setToast(false);
+            moved.current = true;
+            onEvent(id);
+          }}
+        />
+        {odds ? null : (
+          <Why label={works ? 'Why this works' : 'Why the rest works'} notes={worn.notes} />
+        )}
       </section>
       {note.shown ? (
         <div

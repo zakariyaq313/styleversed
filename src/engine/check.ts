@@ -65,7 +65,7 @@ const issueOf = (ruleId: string, kind: Issue['kind'], note: string): Issue => {
   return { ruleId, kind, note, school, source: sourceLine(ruleId, school) };
 };
 
-function issuesOf(ids: OutfitIds, ctx: EvalContext): Issue[] {
+export function issuesOf(ids: OutfitIds, ctx: EvalContext): Issue[] {
   const o = resolve(ids);
   const gates = GATES.map((g) => g.evaluate(o, ctx))
     .filter((r) => !r.pass)

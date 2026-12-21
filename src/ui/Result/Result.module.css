@@ -65,13 +65,6 @@
   font: var(--type-interface);
 }
 
-.elsewhere {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font: var(--type-interface);
-}
-
 .issues,
 .notes {
   display: flex;

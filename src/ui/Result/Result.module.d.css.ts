@@ -2,7 +2,6 @@
 declare const styles: {
   readonly actions: string;
   readonly done: string;
-  readonly elsewhere: string;
   readonly issues: string;
   readonly message: string;
   readonly name: string;

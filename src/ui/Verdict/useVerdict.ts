@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Verdict } from '../../engine/check.ts';
 import type { EngineClient } from '../../engine/client.ts';
+import type { Odds } from '../../engine/odds.ts';
 import type { OutfitIds } from '../../engine/resolve.ts';
 import type { EvalContext } from '../../engine/rules.ts';
 import type { Worn } from '../../engine/service.ts';
@@ -10,7 +11,10 @@ export interface Judged {
   /** Which outfit and answers it judges. */
   key: string;
   ids: OutfitIds;
+  ctx: EvalContext;
   verdict: Verdict;
+  /** What is wrong before any detail counts. */
+  odds: Odds | null;
   /** The outfit's name, reason and notes. */
   worn: Worn;
 }
@@ -37,10 +41,10 @@ export function useVerdict(
     const [ids, context] = JSON.parse(key) as [OutfitIds, EvalContext];
     let live = true;
     Promise.all([client.check(ids, context), client.wear(ids, context)]).then(
-      ([{ verdict }, { worn }]) => {
+      ([{ verdict }, { worn, odds }]) => {
         if (!live) return;
         const next = () => {
-          setJudged({ key, ids, verdict, worn });
+          setJudged({ key, ids, ctx: context, verdict, odds, worn });
         };
         // The first verdict arrives with the screen; a later one changes what's on it.
         if (judgedOnce.current) move('panel', next);

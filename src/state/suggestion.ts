@@ -6,7 +6,6 @@ import type { Oklch } from '../color/convert';
 import type { ColorId } from '../data/colors';
 import { GARMENTS, coveredSlots, pickerColors, type GarmentDef } from '../data/garments';
 import { EVENT_BY_ID } from '../data/occasions';
-import type { Issue } from '../engine/check';
 import type { OutfitIds, PieceIds, ResolvedOutfit } from '../engine/resolve';
 import { resolve } from '../engine/resolve';
 import { capital, pieceName, type SlotRead } from '../engine/rules';
@@ -92,12 +91,12 @@ export const rowsOf = (o: ResolvedOutfit): Row[] =>
   });
 
 /** What a screen reader hears when the stage changes. */
-export function spoken(worn: Worn, issues: readonly Issue[], place?: string): string {
+export function spoken(worn: Worn, objection: string | null, place?: string): string {
   const o = resolve(worn.ids);
   const pieces = OUTSIDE_IN.flatMap((slot) =>
     slot === 'bottom' && suitOn(o) ? [] : (nameIn(o, slot) ?? []),
   );
-  const title = issues.length > 0 ? objectionTitle(issues.length) : `${worn.strategy.name}:`;
+  const title = objection ?? `${worn.strategy.name}:`;
   return [title, `${capital(pieces.join(', '))}.`, place].filter(Boolean).join(' ');
 }
 
