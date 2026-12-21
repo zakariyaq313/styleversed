@@ -12,6 +12,7 @@ import { hexToOklch } from '../color/css';
 import { SLOTS } from '../data/garments';
 import type { ResolvedOutfit } from '../engine/resolve';
 import type { SlotRead } from '../engine/rules';
+import { backdrop } from './backdrop';
 import { blockGuard, solveOn, token } from './guard';
 import { FOCUS_TONES } from './roles';
 
@@ -81,13 +82,8 @@ const PAGE = {
   dark: { l: 0.2, raise: 0.05, panel: 0.915 },
 } as const;
 
-/** The figure's backdrop (D67): pale in both modes, so dark clothes stand out on it at night too. */
-const BACKDROP = {
-  light: { l: 0.86, c: 0.05 },
-  dark: { l: 0.8, c: 0.055 },
-} as const;
-/** An outfit whose hues pull together at least this much gets the backdrop's full colour. */
-const HUE_FULL = 0.015;
+/** The figure's backdrop before there is an outfit: a plain grey, as light as the coloured one. */
+const BARE_STAGE = { light: 0.86, dark: 0.8 } as const;
 
 /** The outfit card's ground (D50). */
 const TINT = { l: 0.905, cMax: 0.012, perChroma: 0.6 } as const;
@@ -115,35 +111,20 @@ const areaOf = (slot: SlotRead): number => AREA.get(slot) ?? 0;
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
-/**
- * The outfit's hue: the circular mean of its hues, weighted by area × chroma (near-greys don't
- * count). `pull` is how much they agree, on the scale of a chroma: small for a grey outfit, and for
- * one whose colours are opposites.
- */
-function hueAndPull(items: readonly ThemeItem[]): { hue: number; pull: number } {
+/** The outfit's hue: the circular mean of its hues, weighted by area × chroma (near-greys don't count). */
+export function outfitHue(items: readonly ThemeItem[]): number {
   let x = 0;
   let y = 0;
-  let area = 0;
   for (const { slot, color } of items) {
     const [, c, h] = color;
-    area += areaOf(slot);
     if (c < HUE_CHROMA_MIN) continue;
     const w = areaOf(slot) * c;
     x += w * Math.cos(rad(h));
     y += w * Math.sin(rad(h));
   }
   // Opposite hues of equal weight cancel out; what's left is float noise, not a hue.
-  const length = Math.hypot(x, y);
-  if (length < 1e-9) return { hue: NEUTRAL_HUE, pull: 0 };
-  return { hue: ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360, pull: length / area };
-}
-
-export const outfitHue = (items: readonly ThemeItem[]): number => hueAndPull(items).hue;
-
-/** The figure's backdrop: the hue opposite the outfit's, or a plain grey when it has none (D67). */
-function backdrop(hue: number, pull: number, mode: ColorMode): Oklch {
-  const { l, c } = BACKDROP[mode];
-  return token([l, c * Math.min(1, pull / HUE_FULL), (hue + 180) % 360]);
+  if (Math.hypot(x, y) < 1e-9) return NEUTRAL_HUE;
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 
 /** The area-weighted mean chroma. */
@@ -177,7 +158,7 @@ export function deriveTheme(items: readonly ThemeItem[], mode: ColorMode): Theme
   const worn: readonly ThemeItem[] = items.length > 0 ? items : [{ slot: 'top', color: NEUTRAL }];
   const light = mode === 'light';
   const away = light ? 'darker' : 'lighter';
-  const { hue, pull } = hueAndPull(worn);
+  const hue = outfitHue(worn);
   const page = PAGE[mode];
 
   const surface = token([page.l, 0, hue]);
@@ -196,8 +177,15 @@ export function deriveTheme(items: readonly ThemeItem[], mode: ColorMode): Theme
   if (grounds.some((g) => contrastRatio(accent, g) < AIM.control)) {
     accent = solveOn(source[1], source[2], grounds, AIM.control, away);
   }
-  // The redesign's stage is the coloured backdrop (D67); its accent sits only on the stage.
-  const stage = backdrop(hue, pull, mode);
+  // The redesign's stage is the coloured backdrop (D67, D70); its accent sits only on the stage.
+  const stage =
+    items.length > 0
+      ? backdrop(
+          items.map(({ slot, color }) => ({ slot, color, area: areaOf(slot) })),
+          mode,
+          token,
+        )
+      : token([BARE_STAGE[mode], 0, hue]);
   let stageAccent = token(source);
   if (contrastRatio(stageAccent, stage) < AIM.control) {
     stageAccent = solveOn(source[1], source[2], [stage], AIM.control, 'darker');

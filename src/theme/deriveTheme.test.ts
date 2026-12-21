@@ -115,27 +115,11 @@ describe('deriveTheme', () => {
   });
 
   describe('the redesign (D54)', () => {
-    it('puts the figure on the hue opposite the outfit’s, pale in both modes (D67)', () => {
-      const away = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
-      for (const mode of ['light', 'dark'] as const) {
-        const t = deriveTheme(outfit, mode);
-        const [l, c, h] = t.tokens.stage;
-        expect([l, c]).toEqual(mode === 'light' ? [0.86, 0.05] : [0.8, 0.055]);
-        expect(away(h, t.hue)).toBeCloseTo(180, 0);
-      }
-    });
-
-    it('gives a grey outfit a grey stage, and opposite colours a quiet one', () => {
-      const of = (top: string, bottom: string): Oklch =>
-        deriveTheme(
-          [
-            { slot: 'top', color: colour(top) },
-            { slot: 'bottom', color: colour(bottom) },
-          ],
-          'light',
-        ).tokens.stage;
-      expect(of('optic-white', 'mid-grey')[1]).toBeLessThanOrEqual(0.005);
-      expect(of('navy', 'khaki')[1]).toBeLessThan(of('navy', 'optic-white')[1]);
+    it('puts the figure on its coloured backdrop, and on a plain grey before there is one (D70)', () => {
+      const light = deriveTheme(outfit, 'light').tokens.stage;
+      expect(light[1]).toBeGreaterThan(0.04);
+      expect(deriveTheme([], 'light').tokens.stage.slice(0, 2)).toEqual([0.86, 0]);
+      expect(deriveTheme([], 'dark').tokens.stage.slice(0, 2)).toEqual([0.8, 0]);
     });
 
     it('keeps the card’s own pale tint, the same in both modes (D50)', () => {

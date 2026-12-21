@@ -87,19 +87,19 @@ export const ROLES: readonly Role[] = [
     token: 'stage',
     use: 'The figure’s stage in the redesign: a coloured backdrop.',
     derivation:
-      'The hue opposite the outfit’s: L 0.86, C 0.05 light; L 0.80, C 0.055 dark. The chroma fades to nothing as the outfit’s hues cancel out or turn grey (D67).',
+      'The hue opposite the outfit’s, at L 0.86, C 0.055 light and L 0.80, C 0.06 dark; moved only as far as it takes for every piece in view to stand 0.14 clear of it in OKLab (D70).',
   },
   {
     token: 'on-stage',
     use: 'Text and buttons on the stage, where `--ink` takes its value.',
     derivation: 'Fixed, #17181A in both modes: the stage is pale in both.',
-    against: { tokens: ['stage'], target: 7.1, floor: 4.5 },
+    against: { tokens: ['stage'], target: 6, floor: 4.5 },
   },
   {
     token: 'on-stage-muted',
-    use: 'The quiet dots on the stage, where `--ink-muted` takes its value.',
+    use: 'The quiet dots on the stage, where `--ink-muted` takes its value. Never text.',
     derivation: 'Fixed, #44463F in both modes.',
-    against: { tokens: ['stage'], target: 4.7, floor: 4.5 },
+    against: { tokens: ['stage'], target: 3.1, floor: 3 },
   },
   {
     token: 'ink',

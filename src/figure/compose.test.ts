@@ -5,6 +5,7 @@ import { COLORS } from '../data/colors';
 import { FIGURE_ASSETS, FIGURE_H, FIGURE_W, type GarmentPlanes } from './assets';
 import {
   composeFigure,
+  darkness,
   encodeSrgb,
   floorShadow,
   pieceLinear,
@@ -83,7 +84,7 @@ describe('colour accuracy', () => {
     }
   });
 
-  it('paints every library colour exactly on the lit cloth', () => {
+  it('paints every library colour on the lit cloth: exactly, or a little lighter when it is dark', () => {
     fc.assert(
       fc.property(
         fc.array(fc.constantFrom(...COLORS), { minLength: 4, maxLength: 4 }),
@@ -102,13 +103,16 @@ describe('colour accuracy', () => {
             });
             for (const [slot, pixels] of regions) {
               const want = linearToSrgb(colors[slot]).map((v) => v * 255);
+              // Dark cloth throws some light back (D70), but black must never turn into grey.
+              const lift = darkness(colors[slot]) > 0 ? 24 : 0;
               let worst = 0;
               for (const i of pixels) {
                 for (let k = 0; k < 3; k++) {
-                  worst = Math.max(worst, Math.abs((out[i * 4 + k] ?? 0) - (want[k] ?? 0)));
+                  const over = (out[i * 4 + k] ?? 0) - (want[k] ?? 0);
+                  worst = Math.max(worst, -over, over - lift);
                 }
               }
-              // Rounding to a whole level is the only difference allowed.
+              // Beyond that, rounding to a whole level is the only difference allowed.
               expect([slot, worst <= 0.5 + 1e-3]).toEqual([slot, true]);
             }
           }
@@ -158,15 +162,15 @@ describe('the light on the cloth', () => {
     for (const { id, oklch } of COLORS) {
       const color = pieceLinear(oklch);
       for (const lit of [1, 1.3, 1.7]) {
-        const light = toneResponse(color, lit);
-        expect(light(lit)).toBe(1);
+        const { shade, gloss } = toneResponse(color, lit, 'leather');
+        expect(shade(lit)).toBe(1);
         let last = 0;
         for (let tone = 0; tone <= 7; tone += 0.05) {
-          const t = light(tone);
+          const t = shade(tone) * Math.max(...color) + (gloss?.(Math.min(tone, lit * 1.6)) ?? 0);
           expect(t).toBeGreaterThanOrEqual(last);
           last = t;
         }
-        expect([id, Math.max(...color) * last < 0.97]).toEqual([id, true]);
+        expect([id, last < 0.97]).toEqual([id, true]);
       }
     }
   });
@@ -176,6 +180,69 @@ describe('the light on the cloth', () => {
       const { lit } = loadGarment(id);
       expect([id, lit > 1 && lit < 1.8]).toEqual([id, true]);
     }
+  });
+});
+
+describe('dark clothes (D70)', () => {
+  const plan = figurePlan({
+    layer: 'suit',
+    top: 'dress-shirt',
+    bottom: 'suit',
+    footwear: 'oxford',
+  });
+  const garments = loadFromDisk(plan);
+  const library = (id: string): LinearRgb => {
+    const c = COLORS.find((x) => x.id === id);
+    if (!c) throw new Error(`No colour ${id}`);
+    return pieceLinear(c.oklch);
+  };
+  const wear = (suit: string, shoes: string, shadows = true) =>
+    composeFigure(
+      plan,
+      garments,
+      {
+        layer: library(suit),
+        top: library('optic-white'),
+        bottom: library(suit),
+        footwear: library(shoes),
+      },
+      toneResponse,
+      shadows,
+    );
+  /** The green level at a share of the way from a piece's darkest pixel to its lightest. */
+  const spread = (out: Uint8ClampedArray, id: string, low: number, high: number): number => {
+    const alpha = garments.get(id)?.alphaMain ?? new Float32Array();
+    const levels: number[] = [];
+    alpha.forEach((a, i) => {
+      if (a === 1) levels.push(out[i * 4 + 1] ?? 0);
+    });
+    levels.sort((a, b) => a - b);
+    const at = (share: number) => levels[Math.floor(share * (levels.length - 1))] ?? 0;
+    return at(high) - at(low);
+  };
+
+  it('gives black shoes a shape: their lit parts stand well clear of their shaded ones', () => {
+    // Under 25 levels, which is what the dye alone gives, they are a silhouette.
+    expect(spread(wear('navy', 'black'), 'oxford', 0.25, 0.97)).toBeGreaterThan(40);
+  });
+
+  it('adds nothing to a colour that is light enough as it is', () => {
+    for (const id of ['light-grey', 'camel', 'tan', 'light-blue', 'optic-white']) {
+      expect([id, toneResponse(library(id), 1.3, 'leather').gloss]).toEqual([id, null]);
+    }
+  });
+
+  it('casts the jacket’s shadow on the trousers, not on the jacket or past the clothes', () => {
+    const [cast, plain] = [wear('espresso', 'black'), wear('espresso', 'black', false)];
+    const jacket = garments.get('suit-jacket');
+    let darker = 0;
+    for (let i = 0; i < cast.length / 4; i++) {
+      const drop = (plain[i * 4] ?? 0) - (cast[i * 4] ?? 0);
+      if (drop > 5) darker++;
+      const outside = (jacket?.alphaMain[i] ?? 0) === 1 && (jacket?.alphaSub[i] ?? 0) === 0;
+      if (outside || (plain[i * 4 + 3] ?? 0) === 0) expect(drop).toBe(0);
+    }
+    expect(darker).toBeGreaterThan(1000);
   });
 });
 

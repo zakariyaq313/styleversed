@@ -50,6 +50,7 @@ describe('the photo figure matches the reference compositor', () => {
       },
       // The reference paints the photo's light as it is; the app's response to it has its own tests.
       photoResponse,
+      false,
     );
     // It also keeps the photo's floor shadow, which the app draws for itself.
     const shoe = garments.get(plan.footwear);

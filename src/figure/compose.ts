@@ -2,8 +2,8 @@
  * The photo figure's compositor: garments recoloured in linear light and layered, on nothing.
  *
  * A pixel's colour is the piece's colour, in linear light, times the cloth's response to the photo's
- * light there (toneResponse): the lit cloth shows exactly the chosen colour and every fold keeps its
- * shading. The layers go down in the order a body wears them; each is blended by its mask.
+ * light there (toneResponse), plus the light a dark piece throws back off its surface: the lit cloth
+ * shows the chosen colour and every fold keeps its shading. The layers go down in the order a body wears them; each is blended by its mask.
  * Pure and synchronous: the browser runs it on decoded planes, the tests on the same planes from disk.
  */
 import {
@@ -37,6 +37,16 @@ const SOLE: LinearRgb = srgbToLinear([238 / 255, 234 / 255, 224 / 255]);
 /** The inside of a jacket and the back of a waistband sit in shade. */
 const INSIDE_SHADE = 0.8;
 const HOLLOW_SHADE = 0.75;
+/** Shoes that shine; suede, canvas and running shoes are as matt as cloth. */
+const LEATHER: ReadonlySet<string> = new Set([
+  'oxford',
+  'derby',
+  'penny-loafer',
+  'chelsea-boot',
+  'leather-sneaker',
+]);
+/** A jacket's shadow on what it's worn over: without it a suit's jacket and trousers run together. */
+const JACKET_SHADOW = { amount: 0.6, drop: 10, softness: 16 } as const;
 /** An untucked hem's shadow on the trousers. */
 const HEM_SHADOW = 0.4;
 /** The hem shadow falls this far below the hem and is this soft (photo pixels). */
@@ -65,24 +75,61 @@ export function encodeSrgb(linear: number): number {
 const CEILING = 0.93;
 /** How far above its own colour a lit fold of dark cloth may go. */
 const SHEEN = 0.5;
-/** The photos' light is stronger than the app wants: below 1, shadows and lit cloth come closer. */
-const CONTRAST = 0.82;
+/**
+ * The photos' light is stronger than the app wants: below 1, shadows and lit cloth come closer. Dark
+ * cloth needs more, as the same folds make a smaller difference on it.
+ */
+const CONTRAST = { pale: 0.82, dark: 1.15 } as const;
+
+/**
+ * Dark things are seen by the light their surface throws back, whatever their dye: without it a black
+ * shoe is a silhouette (D70). `amount` is that light on the lit parts, `from` the tone it starts at.
+ */
+const GLOSS = {
+  cloth: { amount: 0.024, from: 0.3, power: 1.5 },
+  leather: { amount: 0.05, from: 0.3, power: 3 },
+} as const;
+export type Surface = keyof typeof GLOSS;
+/** Lightness (OKLab) from which a piece is dark enough to need it, and where it needs it in full. */
+const DARK = { from: 0.5, full: 0.22 } as const;
+
+/** 0 for a piece that is light enough as it is, 1 for black. */
+export function darkness([r, g, b]: LinearRgb): number {
+  const lightness = Math.cbrt(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  return Math.min(1, Math.max(0, (DARK.from - lightness) / (DARK.from - DARK.full)));
+}
 
 /**
  * The cloth's response to light. `lit` is the photo's tone on the garment's lit cloth, where the
  * chosen colour shows exactly; folds fall away from it and highlights roll off towards a ceiling
  * instead of clipping, so a cream jacket is cream in the light, not white.
  */
-export function toneResponse([r, g, b]: LinearRgb, lit: number): (tone: number) => number {
+export function toneResponse(color: LinearRgb, lit: number, surface: Surface = 'cloth'): Light {
+  const [r, g, b] = color;
+  const dark = darkness(color);
   const room = Math.min(SHEEN, Math.max(0.02, CEILING / Math.max(r, g, b, 1e-3) - 1));
-  return (tone) => {
-    const t = Math.pow(tone / lit, CONTRAST);
-    return t <= 1 ? t : 1 + room * (1 - Math.exp((1 - t) / room));
+  const contrast = CONTRAST.pale + (CONTRAST.dark - CONTRAST.pale) * dark;
+  const { amount, from, power } = GLOSS[surface];
+  const gloss = amount * dark;
+  return {
+    shade: (tone) => {
+      const t = Math.pow(tone / lit, contrast);
+      return t <= 1 ? t : 1 + room * (1 - Math.exp((1 - t) / room));
+    },
+    gloss: gloss > 0 ? (tone) => gloss * Math.max(0, tone / lit - from) ** power : null,
   };
 }
 
+/** What a piece does with the photo's light. */
+export interface Light {
+  /** Times the piece's own colour. */
+  shade: (tone: number) => number;
+  /** Added on top, in linear light; null for a piece light enough without. */
+  gloss: ((tone: number) => number) | null;
+}
+
 /** The photo's light as it is: what the reference compositor paints (golden.test.ts). */
-export const photoResponse = (): ((tone: number) => number) => (tone) => tone;
+export const photoResponse = (): Light => ({ shade: (tone) => tone, gloss: null });
 
 /** Display sRGB 0–255 times its opacity, four to a pixel: nothing is drawn yet where opacity is 0. */
 type Canvas = Float32Array;
@@ -93,7 +140,7 @@ function paint(
   tone: Float32Array,
   alpha: Float32Array,
   color: LinearRgb,
-  response: (tone: number) => number,
+  { shade: response, gloss }: Light,
   shade = 1,
   clip?: (i: number) => number,
 ): void {
@@ -104,10 +151,11 @@ function paint(
     if (clip) a *= clip(i);
     if (a <= 0) continue;
     const t = response(tone[i] ?? 0) * shade;
+    const s = gloss ? gloss(tone[i] ?? 0) * shade : 0;
     const p = i * 4;
-    cv[p] = (cv[p] ?? 0) * (1 - a) + encodeSrgb(r * t) * a;
-    cv[p + 1] = (cv[p + 1] ?? 0) * (1 - a) + encodeSrgb(g * t) * a;
-    cv[p + 2] = (cv[p + 2] ?? 0) * (1 - a) + encodeSrgb(b * t) * a;
+    cv[p] = (cv[p] ?? 0) * (1 - a) + encodeSrgb(r * t + s) * a;
+    cv[p + 1] = (cv[p + 1] ?? 0) * (1 - a) + encodeSrgb(g * t + s) * a;
+    cv[p + 2] = (cv[p + 2] ?? 0) * (1 - a) + encodeSrgb(b * t + s) * a;
     cv[p + 3] = (cv[p + 3] ?? 0) * (1 - a) + a;
   }
 }
@@ -195,7 +243,8 @@ export function composeFigure(
   plan: FigurePlan,
   garments: ReadonlyMap<string, GarmentPlanes>,
   colors: FigureColors,
-  response: typeof toneResponse = toneResponse,
+  response: (color: LinearRgb, lit: number, surface?: Surface) => Light = toneResponse,
+  shadows = true,
 ): Uint8ClampedArray {
   const get = (id: string): GarmentPlanes => {
     const g = garments.get(id);
@@ -204,7 +253,8 @@ export function composeFigure(
   };
   const n = FIGURE_W * FIGURE_H;
   const cv: Canvas = new Float32Array(n * 4);
-  const lightOn = (g: GarmentPlanes, color: LinearRgb) => response(color, g.lit);
+  const lightOn = (g: GarmentPlanes, color: LinearRgb) =>
+    response(color, g.lit, LEATHER.has(g.id) ? 'leather' : 'cloth');
 
   // Shoes stand on the floor: their shadow, then the shoe (and a sneaker's sole).
   const shoe = get(plan.footwear);
@@ -264,8 +314,23 @@ export function composeFigure(
     paint(cv, top.toneMain, top.alphaMain, colors.top, lightOn(top, colors.top), 1, topClip);
   }
 
-  // The jacket's outside last, sharing one edge with its inside.
+  // The jacket's outside last, sharing one edge with its inside, over the shadow it casts.
   if (layer && layerColor) {
+    if (shadows) {
+      // The outside alone: the back of the jacket, seen through its opening, hangs behind the clothes.
+      const outside = layer.alphaMain.map((a, i) => a * (1 - (layer.alphaSub[i] ?? 0)));
+      const cast = gaussianBlur(
+        shiftDown(outside, FIGURE_W, appPx(JACKET_SHADOW.drop)),
+        FIGURE_W,
+        appPx(JACKET_SHADOW.softness),
+      );
+      // On the clothes only: past them is the backdrop, which is too far behind to take it.
+      for (let i = 0; i < n; i++) {
+        const worn = Math.max(bottom.alphaMain[i] ?? 0, (top.alphaMain[i] ?? 0) * (keep?.[i] ?? 1));
+        cast[i] = (cast[i] ?? 0) * worn * (1 - (outside[i] ?? 0));
+      }
+      darken(cv, cast, JACKET_SHADOW.amount);
+    }
     paint(
       cv,
       layer.toneMain,
