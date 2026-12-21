@@ -581,3 +581,6 @@ The boards had turned the figure into a stylist: "He picks", "How he judges", "L
 
 **2026-12-20 · D65 Check works without a jacket, and a change can be undone (Claude, session 25; for the owner's review).** Check my outfit needs a top, a bottom (or a suit) and shoes. The jacket's row says "Optional". A change the verdict suggests goes on at once, the new outfit is checked again, and a toast offers Undo. A whole outfit in Complete can be handed to Check.
 - *Why:* the board (KP) shows all four rows filled, but many outfits have no jacket and the engine judges them as they are. Undo is the "way back" §2 asks for, in the toast already approved (ST2).
+
+**2026-12-20 · D66 The chosen colour is the lit cloth's, and nothing clips (owner's report; Claude, session 26).** The figure showed a piece's exact colour at the photo's median brightness. It now shows it on the lit cloth (the tone three quarters of the garment is darker than), with a little less contrast, and highlights roll off below white. The floor shadow is drawn from the shoes' outline instead of cut from the photo, and the picture is transparent around the outfit. The dressing rules (D35–D37) stay as they are.
+- *Why:* the photos are lit from one side, so on a cream blazer 45 % of the cloth went past white, and navy looked bluer than its swatch. A colour is judged where the light falls on it.

@@ -10,7 +10,6 @@ import type { FigureAsk } from './service';
 const ask = (top: number): FigureAsk => ({
   garments: { layer: null, top: 'ocbd', bottom: 'chinos', footwear: 'derby' },
   colors: { layer: null, top: [top, 0, 0], bottom: [0.5, 0, 0], footwear: [0.3, 0, 0] },
-  panel: [0.255, 0.004, 260],
 });
 
 /** A worker that answers each message with a stand-in bitmap, or an error for a top of L 0. */

@@ -85,14 +85,27 @@ test('the handle compares yours with the change, by keyboard and by dragging', a
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, `?s=result${BOARD}`);
   const handle = page.getByRole('slider', { name: 'Compare with tobacco' });
-  await expect(handle).toHaveAttribute('aria-valuetext', 'Yours');
+  await expect(handle).toHaveAttribute('aria-valuetext', '21% suggested');
   await expect(page.getByText('One thing.', { exact: true })).toBeVisible();
+  const stage = await page.getByRole('region', { name: 'Your outfit on the figure' }).boundingBox();
+  /** The handle's middle, across the stage from 0 to 1: always on the line, never off the panel. */
+  const across = async () => {
+    const box = await handle.boundingBox();
+    const line = await handle.locator('..').boundingBox();
+    if (!stage || !box || !line) throw new Error('Nothing is drawn there.');
+    expect(Math.abs(box.x + box.width / 2 - (line.x + line.width / 2))).toBeLessThan(1);
+    expect(box.x).toBeGreaterThan(stage.x);
+    expect(box.x + box.width).toBeLessThan(stage.x + stage.width);
+    return (box.x + box.width / 2 - stage.x) / stage.width;
+  };
+  expect(await across()).toBeCloseTo(0.27, 1);
   await handle.press('End');
-  await expect(handle).toHaveAttribute('aria-valuetext', 'Changed');
+  await expect(handle).toHaveAttribute('aria-valuetext', 'All suggested');
+  expect(await across()).toBeCloseTo(0.9, 1);
   await handle.press('Home');
   await expect(handle).toHaveAttribute('aria-valuenow', '0');
+  expect(await across()).toBeCloseTo(0.1, 1);
 
-  const stage = await page.getByRole('region', { name: 'Your outfit on the figure' }).boundingBox();
   const at = await handle.boundingBox();
   if (!stage || !at) throw new Error('Nothing is drawn there.');
   await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
@@ -100,7 +113,7 @@ test('the handle compares yours with the change, by keyboard and by dragging', a
   await page.mouse.move(stage.x + stage.width / 2, at.y, { steps: 5 });
   await page.mouse.up();
   await expect(handle).toHaveAttribute('aria-valuenow', '50');
-  await expect(page.getByText('One thing.', { exact: true })).toHaveCount(0);
+  expect(await across()).toBeCloseTo(0.5, 1);
 });
 
 test('a change pressed twice is undone once, and none of ours becomes yours', async ({ page }) => {
@@ -152,6 +165,15 @@ for (const [width, height] of [
       return [root.scrollWidth - root.clientWidth, root.scrollHeight] as const;
     });
     expect(wide).toBe(0);
+    // Each side's name shows only where it fits inside the figure's panel.
+    const stage = await page
+      .getByRole('region', { name: 'Your outfit on the figure' })
+      .boundingBox();
+    const name = page.getByText('Suggested', { exact: true });
+    const box = await name.boundingBox();
+    if (!stage || !box) throw new Error('Nothing is drawn there.');
+    if (box.x < stage.x) await expect(name).toHaveCSS('opacity', '0');
+    else await expect(name).toHaveCSS('opacity', '1');
     if (height === 900) expect(tall).toBe(900);
   });
 }

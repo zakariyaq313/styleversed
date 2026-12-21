@@ -101,7 +101,6 @@ export function Verdict({
   const works = verdict.issues.length === 0;
   const reason = reasonParts(worn, ctx.event ?? null);
   const now = resolve(ids);
-  const first = compare?.changes[0];
   const putOn = (fix: Fix) => {
     // A second press before the new verdict is in would lose what Undo goes back to.
     if (stale) return;
@@ -120,7 +119,7 @@ export function Verdict({
   return (
     <main className={styles.verdict}>
       <CompareStage
-        // Another outfit starts with the handle back at the edge.
+        // Another outfit starts with the handle back where it begins.
         key={worn.key}
         outfit={ids}
         label={mineLabel(flow.pieces, 'check')}
@@ -131,16 +130,7 @@ export function Verdict({
               : null
             : { text: objectionTitle(verdict.issues).replace(' to look at', ''), warn: true }
         }
-        compare={
-          compare && first
-            ? {
-                outfit: compare.outfit,
-                name: changeName(ids, compare),
-                color: cssColor(resolve(compare.outfit)[first.slot]?.color.oklch ?? [0.5, 0, 0]),
-                yours: cssColor(now[first.slot]?.color.oklch ?? [0.5, 0, 0]),
-              }
-            : null
-        }
+        compare={compare && { outfit: compare.outfit, name: changeName(ids, compare) }}
       />
       <section className={styles.words}>
         {summary}

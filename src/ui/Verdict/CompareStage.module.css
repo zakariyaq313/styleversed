@@ -8,6 +8,7 @@
   background: var(--stage);
 }
 
+/* The line and its handle are one piece, so they always move together. */
 .line {
   position: absolute;
   top: 0;
@@ -15,71 +16,73 @@
   width: 3px;
   margin-left: -1.5px;
   background: #fff;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 8%);
+  box-shadow: 0 0 0 1px rgb(20 20 10 / 12%);
+}
+
+/* Each side's name, beside the line and below the shoes. A side too narrow for its name hides it. */
+.side {
+  position: absolute;
+  bottom: 18px;
+  display: flex;
+  justify-content: flex-end;
+  padding-inline: 10px;
+  container-type: inline-size;
   pointer-events: none;
 }
 
+.side[data-yours] {
+  justify-content: flex-start;
+}
+
 .tag {
-  position: absolute;
-  top: 22px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
+  padding: 7px 13px;
   border-radius: var(--corner-pill);
   background: var(--surface-raised);
-  font: var(--type-small);
-  font-weight: 600;
+  font: var(--type-meta);
+  white-space: nowrap;
+  transition: opacity 0.15s;
 }
 
-.tag[data-side='left'] {
-  left: 22px;
-}
-
-.tag[data-side='right'] {
-  right: 22px;
-}
-
-.dot {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 18%);
+@container (width < 100px) {
+  .tag {
+    opacity: 0;
+  }
 }
 
 /* White in both modes, so it stands out on any outfit. */
 .handle {
   position: absolute;
   top: 50%;
+  left: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-width: 60px;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: var(--corner-pill);
+  gap: 2px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
   background: #fff;
-  box-shadow: 0 6px 18px rgb(20 20 10 / 16%);
+  box-shadow:
+    0 0 0 1px rgb(20 20 10 / 12%),
+    0 6px 18px rgb(20 20 10 / 22%);
   color: #17181a;
   cursor: ew-resize;
   touch-action: pan-y;
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
   user-select: none;
 }
 
+.handle:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
 .back {
-  transform: rotate(180deg);
+  rotate: 180deg;
 }
 
 @media (forced-colors: active) {
   .handle,
   .tag {
     border: 1px solid CanvasText;
-  }
-
-  .dot {
-    forced-color-adjust: none;
   }
 }

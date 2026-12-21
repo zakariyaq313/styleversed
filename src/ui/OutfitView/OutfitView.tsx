@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Oklch } from '../../color/convert.ts';
 import { parseOklch } from '../../color/css.ts';
 import type { ResolvedOutfit } from '../../engine/resolve.ts';
 import { FIGURE_H, FIGURE_W } from '../../figure/assets.ts';
@@ -27,15 +26,16 @@ export interface OutfitViewProps {
   /** The accessible name, when it isn't simply the outfit's pieces. */
   label?: string | undefined;
   /**
-   * The colour the figure is composed on: the inverted `panel` of the current screens, or the redesign's
-   * `stage` (D54), which replaces it at the cutover.
+   * What's behind it, for the stand-in blocks' outlines: the inverted `panel` of the first app, or the
+   * redesign's `stage` (D54). The photo figure itself is transparent around the outfit.
    */
   ground?: 'panel' | 'stage';
 }
 
 /**
  * The outfit as the photo figure (CLAUDE.md §8.3): garment photos recoloured to each piece's exact
- * colour, composed in the figure worker and painted here. Every outfit on screen renders through this
+ * colour, composed in the figure worker and painted here. The
+ * page's colour shows around it, so a change of theme redraws nothing. Every outfit on screen renders through this
  * one component. Until the picture arrives the panel stays empty, at its final size, so nothing moves;
  * if the photos can't load, the colour-block figure stands in.
  */
@@ -47,14 +47,12 @@ export function OutfitView({
   label,
   ground = 'panel',
 }: OutfitViewProps) {
-  const panel = parseOklch(useToken(ground));
   const width = Math.round((height * FIGURE_W) / FIGURE_H);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const key = panel ? figureKey(figureAsk(outfit, own, panel)) : null;
+  const key = figureKey(figureAsk(outfit, own));
   const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!key) return;
     let live = true;
     // The last picture stays up until the next one paints; data-drawn says which is showing.
     canvas.current?.removeAttribute('data-drawn');
@@ -83,8 +81,8 @@ export function OutfitView({
   const name = decorative
     ? { 'aria-hidden': true as const }
     : { role: 'img', 'aria-label': label ?? figureLabel(outfit, own) };
-  if (failed !== null && failed === key) {
-    return <BlockFigure outfit={outfit} own={own} height={height} panel={panel} name={name} />;
+  if (failed === key) {
+    return <BlockFigure outfit={outfit} own={own} height={height} ground={ground} name={name} />;
   }
   return <canvas ref={canvas} className={styles.figure} style={{ width, height }} {...name} />;
 }
@@ -94,15 +92,16 @@ function BlockFigure({
   outfit,
   own,
   height,
-  panel,
+  ground,
   name,
 }: {
   outfit: ResolvedOutfit;
   own: OwnColors;
   height: number;
-  panel: Oklch | null;
+  ground: 'panel' | 'stage';
   name: Record<string, unknown>;
 }) {
+  const panel = parseOklch(useToken(ground));
   // The blocks keep their 240:400 shape inside the photo figure's narrower box, centred.
   const width = Math.round((height * FIGURE_W) / FIGURE_H);
   const k = Math.min(height / FIGURE_HEIGHT, width / FIGURE_WIDTH);

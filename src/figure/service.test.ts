@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { composeFigure, pieceLinear } from './compose';
 import { loadFromDisk, loadGarment } from './figure.test-helpers';
 import { figurePlan } from './plan';
-import { createFigureService, panelSrgb, type FigureAsk } from './service';
+import { createFigureService, type FigureAsk } from './service';
 
 const ASK: FigureAsk = {
   garments: { layer: 'sport-coat', top: 'ocbd', bottom: 'chinos', footwear: 'derby' },
@@ -12,24 +12,18 @@ const ASK: FigureAsk = {
     bottom: [0.745, 0.04, 80],
     footwear: [0.468, 0.06, 55],
   },
-  panel: [0.255, 0.004, 260],
 };
 
 describe('the figure service', () => {
   it('draws what the compositor draws for the same outfit', async () => {
     const service = createFigureService((id) => Promise.resolve(loadGarment(id)));
     const plan = figurePlan(ASK.garments);
-    const expected = composeFigure(
-      plan,
-      loadFromDisk(plan),
-      {
-        layer: ASK.colors.layer ? pieceLinear(ASK.colors.layer) : null,
-        top: pieceLinear(ASK.colors.top),
-        bottom: pieceLinear(ASK.colors.bottom),
-        footwear: pieceLinear(ASK.colors.footwear),
-      },
-      panelSrgb(ASK.panel),
-    );
+    const expected = composeFigure(plan, loadFromDisk(plan), {
+      layer: ASK.colors.layer ? pieceLinear(ASK.colors.layer) : null,
+      top: pieceLinear(ASK.colors.top),
+      bottom: pieceLinear(ASK.colors.bottom),
+      footwear: pieceLinear(ASK.colors.footwear),
+    });
     expect(await service.draw(ASK)).toEqual(expected);
   });
 

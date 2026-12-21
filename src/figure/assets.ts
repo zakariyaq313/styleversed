@@ -48,6 +48,8 @@ export interface GarmentPlanes {
   entry: AssetEntry;
   /** Brightness over the region's median: 1 is the garment's own colour. */
   toneMain: Float32Array;
+  /** The tone of the garment's lit cloth, where its own colour should show (see litTone). */
+  lit: number;
   toneSub: Float32Array;
   alphaMain: Float32Array;
   alphaSub: Float32Array;
@@ -71,6 +73,27 @@ function toneTable(one: number): Float32Array {
 
 export const decodeTone = (code: number, one: number): number => toneTable(one)[code] ?? 0;
 
+/** Three quarters of the cloth is darker than this: past the folds, short of the brightest edges. */
+const LIT = 0.75;
+
+/** The tone of a garment's lit cloth, from its tone codes where the garment is opaque. */
+function litTone(tone: ArrayLike<number>, mask: ArrayLike<number>, one: number): number {
+  const counts = new Uint32Array(256);
+  let all = 0;
+  for (let p = 0; p < tone.length; p += 4) {
+    if ((mask[p] ?? 0) < 250) continue;
+    const code = tone[p] ?? 0;
+    counts[code] = (counts[code] ?? 0) + 1;
+    all++;
+  }
+  let seen = 0;
+  for (let code = 0; code < 256; code++) {
+    seen += counts[code] ?? 0;
+    if (all > 0 && seen >= LIT * all) return decodeTone(code, one);
+  }
+  return 1;
+}
+
 /**
  * A garment's planes from its two images' pixels (RGBA, 4 bytes a pixel, as a canvas or the tests'
  * PNG reader gives them). Tone: R main, G second region. Mask: R main alpha, G second alpha, B extra.
@@ -90,6 +113,7 @@ export function decodeGarment(
     id,
     entry,
     toneMain: new Float32Array(n),
+    lit: litTone(tone, mask, entry.toneOne[0]),
     toneSub: new Float32Array(n),
     alphaMain: new Float32Array(n),
     alphaSub: new Float32Array(n),

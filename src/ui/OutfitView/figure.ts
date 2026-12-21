@@ -93,7 +93,7 @@ export function figureLabel(o: ResolvedOutfit, own: OwnColors): string {
 }
 
 /** The photo figure for an outfit (CLAUDE.md §8.3): each piece's garment, and the colour it shows. */
-export function figureAsk(o: ResolvedOutfit, own: OwnColors, panel: Oklch): FigureAsk {
+export function figureAsk(o: ResolvedOutfit, own: OwnColors): FigureAsk {
   const color = (slot: PieceSlot): Oklch => {
     const c = colorOf(o, own, slot);
     if (!c) throw new Error(`The outfit has no ${slot}.`);
@@ -112,6 +112,5 @@ export function figureAsk(o: ResolvedOutfit, own: OwnColors, panel: Oklch): Figu
       bottom: color('bottom'),
       footwear: color('footwear'),
     },
-    panel,
   };
 }
