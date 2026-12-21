@@ -250,6 +250,46 @@ test('the next outfit fades in on the figure', async ({ page }) => {
   expect(await picture()).not.toBe(before);
 });
 
+test('the backdrop changes with the figure, not before it', async ({ page }) => {
+  await page.goto(RESULT);
+  await expect(page.locator('canvas[data-drawn]')).toHaveCount(1);
+  // Each frame's backdrop and a patch of the jacket, for as long as both take.
+  const halfway = await page.evaluate(async () => {
+    const stage = document.querySelector('[data-on-stage]');
+    const canvas = document.querySelector('canvas');
+    const pen = canvas?.getContext('2d', { willReadFrequently: true });
+    if (!stage || !canvas || !pen) throw new Error('Nothing is drawn there.');
+    const probe = document.createElement('canvas').getContext('2d');
+    if (!probe) throw new Error('No canvas to read colours with.');
+    const backdrop = () => {
+      probe.fillStyle = getComputedStyle(stage).backgroundColor;
+      probe.fillRect(0, 0, 1, 1);
+      return [...probe.getImageData(0, 0, 1, 1).data];
+    };
+    const cloth = () => [
+      ...pen.getImageData(canvas.width * 0.3, canvas.height * 0.3, canvas.width * 0.4, 6).data,
+    ];
+    const frames: { at: number; backdrop: number[]; cloth: number[] }[] = [];
+    const next = document.querySelector<HTMLElement>('[aria-label="Next outfit"]');
+    next?.click();
+    const start = performance.now();
+    while (performance.now() - start < 1500) {
+      frames.push({ at: performance.now(), backdrop: backdrop(), cloth: cloth() });
+      await new Promise(requestAnimationFrame);
+    }
+    const last = frames.at(-1);
+    const half = (of: 'backdrop' | 'cloth') => {
+      const left = (now: number[]) =>
+        now.reduce((sum, v, i) => sum + Math.abs(v - (last?.[of][i] ?? 0)), 0);
+      const all = left(frames[0]?.[of] ?? []);
+      if (all === 0) throw new Error(`The ${of} never changed.`);
+      return frames.find((f) => left(f[of]) <= all / 2)?.at ?? 0;
+    };
+    return { backdrop: half('backdrop'), cloth: half('cloth') };
+  });
+  expect(Math.abs(halfway.backdrop - halfway.cloth)).toBeLessThan(60);
+});
+
 test('with reduced motion, everything happens at once', async ({ page }) => {
   await watch(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });

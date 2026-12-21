@@ -138,24 +138,6 @@ describe('deriveTheme', () => {
         expect(near(dark.ink, '#F7F6F1') && near(dark['ink-muted'], '#A3A49C')).toBe(true);
       }
     });
-
-    it('solves the stage accent against the stage, not the page', () => {
-      // Light blue is the outfit's most chromatic colour here, and too light for the pale stage.
-      const pale: ThemeItem[] = [
-        { slot: 'top', color: colour('light-blue') },
-        { slot: 'bottom', color: colour('stone') },
-      ];
-      for (const mode of ['light', 'dark'] as const) {
-        const t = deriveTheme(pale, mode).tokens;
-        expect(contrastRatio(t['stage-accent'], t.stage)).toBeGreaterThanOrEqual(3);
-        expect(contrastRatio(t['on-stage-accent'], t['stage-accent'])).toBeGreaterThanOrEqual(4.5);
-      }
-    });
-
-    it('keeps the most chromatic colour on the stage when it already stands out', () => {
-      const t = deriveTheme(outfit, 'light');
-      expect(deltaEOK(t.tokens['stage-accent'], colour('navy'))).toBeLessThan(0.002);
-    });
   });
 
   it('keeps the most chromatic colour as the accent when it already reaches 3.1:1', () => {

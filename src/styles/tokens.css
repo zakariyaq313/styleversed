@@ -43,8 +43,6 @@
   --on-stage-muted: oklch(0.39 0.012 119.9); /* fixed #44463F, in both modes */
   --ink: oklch(0.209 0.004 264.5); /* fixed #17181A: 15:1 or more on the page */
   --ink-muted: oklch(0.452 0.013 118.3); /* fixed #55574F */
-  --stage-accent: oklch(0.555 0 0); /* the outfit's most chromatic colour, 3.1:1 on the stage */
-  --on-stage-accent: oklch(0.99 0.005 258.4);
 
   /* The redesign's fixed colours (D54, FD2) */
   --line: #eceae3; /* between rows */
@@ -84,8 +82,6 @@
   --on-stage-muted: oklch(0.39 0.012 119.9);
   --ink: oklch(0.973 0.007 97.4); /* fixed #F7F6F1 */
   --ink-muted: oklch(0.716 0.011 112.5); /* fixed #A3A49C */
-  --stage-accent: oklch(0.508 0 0);
-  --on-stage-accent: oklch(0.99 0.005 258.4);
 
   --line: rgb(255 255 255 / 9%);
   --chip: rgb(255 255 255 / 8%);
@@ -190,9 +186,14 @@
   --lift-toast: 0 14px 40px rgb(0 0 0 / 25%);
   --lift-dialog: 0 30px 80px rgb(0 0 0 / 25%);
 
+  /* The stage grows with the window, so the words beside it never sit in a corner of a wide one. */
+  --stage-width: clamp(470px, 36vw, 580px);
+  --stage-gap: clamp(56px, 6vw, 104px);
+
   /* Motion (D68): states and departures are quick; arrivals and movements take their time. */
   --quick: 0.15s;
   --smooth: 0.28s;
+  --fade: 0.28s cubic-bezier(0.3333, 0, 0.6667, 1); /* one outfit into the next (crossfade.ts) */
   --slide: 0.36s; /* a whole card's width */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 

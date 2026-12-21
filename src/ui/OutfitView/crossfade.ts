@@ -1,6 +1,7 @@
 import { still } from '../motion.ts';
 
-const FADE_MS = 260;
+/** The same length and curve as `--fade`, so the backdrop and the figure change together. */
+const FADE_MS = 280;
 
 /**
  * Paints a figure on a canvas, fading from whatever is on it now. Both pictures are added together

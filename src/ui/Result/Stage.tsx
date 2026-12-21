@@ -86,7 +86,6 @@ export function Stage({
             <RoundButton
               label="Next outfit"
               direction="next"
-              tone="accent"
               unavailable={at === count - 1}
               onClick={() => {
                 onFlip(at + 1);

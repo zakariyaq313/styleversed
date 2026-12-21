@@ -5,11 +5,8 @@ export interface RoundButtonProps {
   /** The accessible name, e.g. "Next outfit". */
   label: string;
   direction: 'previous' | 'next';
-  /**
-   * `accent`: the outfit's stage accent (the next-outfit arrow); `plain`: a raised circle;
-   * `quiet`: a smaller, flat one, for Back beside a title.
-   */
-  tone?: 'plain' | 'accent' | 'quiet';
+  /** `plain`: a raised circle; `quiet`: a smaller, flat one, for Back beside a title. */
+  tone?: 'plain' | 'quiet';
   /** At the first outfit, Previous stays in place, dimmed, so nothing shifts. */
   unavailable?: boolean;
   onClick?: (() => void) | undefined;

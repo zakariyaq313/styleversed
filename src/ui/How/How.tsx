@@ -141,12 +141,12 @@ export function How({
         <Steps steps={steps} current={steps.length - 1} />
         <div className={styles.heading}>
           <RoundButton label="Back" direction="previous" tone="quiet" onClick={onBack} />
-          <span id={`${id}-optional`} className={styles.optional}>
-            Optional
-          </span>
           <h1 id={id} tabIndex={-1} aria-describedby={`${id}-optional`} className={styles.title}>
             How do you like it?
           </h1>
+          <span id={`${id}-optional`} className={styles.optional}>
+            Optional
+          </span>
         </div>
       </div>
       <div ref={list} className={styles.rows} data-move="card">

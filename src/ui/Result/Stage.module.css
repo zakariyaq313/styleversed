@@ -10,7 +10,7 @@
   padding: 22px 18px 36px;
   border-radius: var(--corner-stage);
   background: var(--stage);
-  transition: background-color 0.4s var(--ease);
+  transition: background-color var(--fade);
 }
 
 .room {
@@ -76,7 +76,7 @@
 
 .dot[data-on] {
   width: 22px;
-  background: var(--stage-accent);
+  background: var(--ink);
   opacity: 1;
 }
 

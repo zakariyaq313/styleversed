@@ -25,9 +25,6 @@ type Story = StoryObj<typeof meta>;
 /** Plain: a raised circle. */
 export const Plain: Story = {};
 
-/** Accent: the outfit's stage accent, for the next-outfit arrow. */
-export const Accent: Story = { args: { tone: 'accent' } };
-
 /** Quiet: Back, beside a screen's title. */
 export const Quiet: Story = {
   args: { label: 'Back', direction: 'previous', tone: 'quiet' },
@@ -38,14 +35,14 @@ export const Unavailable: Story = {
   args: { label: 'Previous outfit', direction: 'previous', unavailable: true },
 };
 
-export const Focused: Story = { args: { tone: 'accent' }, play: focusFirst('button') };
+export const Focused: Story = { play: focusFirst('button') };
 
 export const Pair: Story = {
   render: (args) => (
     <State name="Previous and next">
       <span style={{ display: 'flex', gap: 12 }}>
         <RoundButton label="Previous outfit" direction="previous" onClick={args.onClick} />
-        <RoundButton label="Next outfit" direction="next" tone="accent" onClick={args.onClick} />
+        <RoundButton label="Next outfit" direction="next" onClick={args.onClick} />
       </span>
     </State>
   ),

@@ -33,8 +33,8 @@ const STEP: Record<string, number> = {
 /** Where on the stage 0 and 100 are, in percent: beside the figure, so the handle never leaves the panel. */
 const FROM = 10;
 const TO = 90;
-/** Open a little on arrival, at the figure's edge, so it's plain what the handle does. */
-const START = 21;
+/** Open a little on arrival, past the figure's edge and its name, so it's plain what the handle does. */
+const START = 27;
 const clamp = (n: number): number => Math.round(Math.min(100, Math.max(0, n)));
 
 /**
