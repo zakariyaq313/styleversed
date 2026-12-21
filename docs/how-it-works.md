@@ -209,7 +209,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 - `Pieces` is the first question of Complete my outfit (canvas CP4): "What have you got?". Each slot is a row that opens to a picker. The figure wears your pieces in their colours and the rest in grey. One to three pieces lead on to Where and How, and the result keeps yours in every outfit, marked "yours".
   - **The picker** shows the garments, then the colours: the usual ones first, and every library colour under its family (D73). `pickColours.ts` decides which chip a colour is under and what a search shows. Search chooses the colour you name. Its rules come from the first app's picker, and `ColourGroups` draws the colours here and on the result.
   - **"Build an outfit around these"** on a result opens this screen with that piece in it and your answers kept.
-- `Verdict` answers Check my outfit (canvas KV7). Check starts on the same `Pieces` screen ("What are you wearing?"), asks Where, and skips How. Each point sits under the piece it is about, with the change that settles it; a point no small change settles sits above the list.
+- `Verdict` answers Check my outfit (canvas KV7). Check starts on the same `Pieces` screen ("What are you wearing?"), asks Where, and skips How. Each point sits under the piece it is about, with the change that settles it; a point about the outfit together has the first row, "The whole outfit" (D74).
   - **The words** come from `state/verdict.ts`. It says "Change the shoes and it works." only when the engine has checked the changed outfit and found nothing left.
   - **The compare handle** (`CompareStage`) draws the changed outfit over yours and uncovers it from the left. It is a slider, so the arrow keys move it too.
 - `state/pieces.ts` holds what your pieces mean, as pure functions: a suit takes the trousers' place, whether there is enough to build around, and the grey stand-ins.
@@ -735,7 +735,12 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *The colour picker:* chosen from a page with four working versions. The scrolling box and the code that kept jumping it to the chosen colour are both gone.
 - *The names on the comparison* sit in the corners and hide while the line is over them. The handle starts a little further in, so "Suggested" shows on arrival.
 - *"Optional"* now comes after the title: the question reads first, and the title starts at the same place on every screen.
-- *The space beside the result* is fine: a line of text is easiest to read at a limited width. The stage now grows with the window, which shares the space out better.
+- *The space beside the result* is fine: a line of text is easiest to read at a limited width. A wider stage was tried and taken back: the figure's size comes from the window's height, so it only looked smaller.
+
+**Session 28, third part (21 Dec): screens that leave from where they are, and a verdict that adds up (D74).**
+- *From the owner:* on leaving "What are you wearing?" with a row open, the page flashed, as if it closed or scrolled first. The wider stage made the outfit look tiny. "Three things to look at." showed two things above the list and one in it.
+- *The flash:* it was the scroll. The browser draws the old screen's picture at the new screen's place, and the new one starts at the top, so the old picture leapt up by as much as it had been scrolled. `move()` now measures that distance and the picture makes up for it. Going Back had a second leap: the browser restores the old scroll position before the screens change, so the app now does that itself.
+- *The verdict:* every point is in the card, and the number counts what is shown.
 
 **Still to come,** in order:
 1. Nothing fits, and How outfits are judged.
