@@ -12,7 +12,8 @@ import type { EngineClient } from '../../engine/client.ts';
 import { resolve, type OutfitIds } from '../../engine/resolve.ts';
 import type { EvalContext, SlotRead } from '../../engine/rules.ts';
 import type { Flow } from '../../state/flow.ts';
-import { isMine, whyNothing } from '../../state/pieces.ts';
+import { isMine, mineOf, type Mine } from '../../state/pieces.ts';
+import { swappedText } from '../../state/stuck.ts';
 import {
   nearestPick,
   objectionTitle,
@@ -33,6 +34,7 @@ import type { ColorMode } from '../useColorMode.ts';
 import { useOutfitTheme } from '../useOutfitTheme.ts';
 import type { Ranking, Results } from '../useRanking.ts';
 import { AnyPiece } from './AnyPiece.tsx';
+import { NothingFits } from './NothingFits.tsx';
 import { PieceOptions } from './PieceOptions.tsx';
 import styles from './Result.module.css';
 import { Stage } from './Stage.tsx';
@@ -57,8 +59,12 @@ export interface ResultProps extends ResultActions {
   onOutfit: (outfit: OutfitIds | null) => void;
   /** Change: back to How. */
   onChange: () => void;
-  /** Back to the visitor's own pieces, when nothing goes with them. */
-  onPieces?: () => void;
+  /** The visitor's own pieces changed: some left for us to pick instead, or that undone. */
+  onWear: (pieces: Mine) => void;
+  /** Back to the visitor's own pieces, with this one open. */
+  onPiece: (slot: SlotRead) => void;
+  /** Another event, in place. */
+  onEvent: (event: string) => void;
 }
 
 /** Shorter waits than this never show, so a quick answer doesn't flicker. */
@@ -68,17 +74,54 @@ const PENDING_MS = 150;
  * The result (canvas R3, R5–R9): the outfit on the stage, what it is and why it works, and its
  * pieces, any of which can be changed in place.
  */
-export function Result({ client, ranking, flow, onChange, onPieces, ...rest }: ResultProps) {
+export function Result({
+  client,
+  ranking,
+  flow,
+  onChange,
+  onWear,
+  onPiece,
+  onEvent,
+  ...rest
+}: ResultProps) {
   const { latest, busy, failed, retry } = ranking;
   const slow = useSlow(busy);
   const waiting = slow ? rankingText(flow.event) : null;
   const summary = <Summary text={summaryText(flow)} onChange={onChange} />;
   const waitingHadFocusRef = useRef(false);
+  /** The visitor's pieces before and after we swapped some, for saying so and undoing it. */
+  const [swapped, setSwapped] = useState<{ before: Mine; after: Mine } | null>(null);
   const again = () => {
     // The button goes with the screen it's on, so the outfit's name takes the focus.
     waitingHadFocusRef.current = true;
     retry();
   };
+  if (!failed && latest?.reply.stuck && latest.ask.path === 'find') {
+    // Until the next answer is in, the screen keeps to what this one was about.
+    const { chosen, ctx } = latest.ask;
+    const pieces = mineOf(chosen);
+    return (
+      <NothingFits
+        flow={busy ? { ...flow, pieces, event: ctx.event ?? null } : flow}
+        stuck={latest.reply.stuck}
+        mode={rest.mode}
+        busy={busy}
+        waiting={waiting}
+        takeFocusRef={waitingHadFocusRef}
+        onChange={onChange}
+        onSwap={(after) => {
+          waitingHadFocusRef.current = true;
+          setSwapped({ before: pieces, after });
+          onWear(after);
+        }}
+        onPiece={onPiece}
+        onEvent={(event) => {
+          waitingHadFocusRef.current = true;
+          onEvent(event);
+        }}
+      />
+    );
+  }
   if (failed || (!busy && latest?.reply.picks.length === 0)) {
     return (
       <main className={styles.message}>
@@ -89,18 +132,10 @@ export function Result({ client, ranking, flow, onChange, onPieces, ...rest }: R
         <p role={failed ? 'alert' : undefined} className={styles.reason}>
           {failed
             ? 'The outfits couldn’t be ranked.'
-            : flow.tool === 'complete'
-              ? whyNothing(flow.pieces, flow.event, latest?.reply.empty ?? null)
-              : 'Try another look, or fewer colours to avoid.'}
+            : 'Try another look, or fewer colours to avoid.'}
         </p>
-        <Button
-          onClick={failed ? again : flow.tool === 'complete' && onPieces ? onPieces : onChange}
-        >
-          {failed
-            ? 'Try again'
-            : flow.tool === 'complete'
-              ? 'Change your pieces'
-              : 'Change your answers'}
+        <Button onClick={failed ? again : onChange}>
+          {failed ? 'Try again' : 'Change your answers'}
         </Button>
       </main>
     );
@@ -129,6 +164,13 @@ export function Result({ client, ranking, flow, onChange, onPieces, ...rest }: R
       takeFocusRef={waitingHadFocusRef}
       onChange={onChange}
       onRetry={again}
+      swapped={swapped}
+      onUndo={() => {
+        if (!swapped) return;
+        waitingHadFocusRef.current = true;
+        setSwapped(null);
+        onWear(swapped.before);
+      }}
       {...rest}
     />
   );
@@ -166,7 +208,7 @@ function useSlow(busy: boolean): boolean {
   return busy && slow;
 }
 
-interface SuggestedProps extends Omit<ResultProps, 'ranking' | 'onPieces'> {
+interface SuggestedProps extends Omit<ResultProps, 'ranking' | 'onPiece' | 'onWear' | 'onEvent'> {
   reply: Results;
   ctx: EvalContext;
   busy: boolean;
@@ -174,6 +216,8 @@ interface SuggestedProps extends Omit<ResultProps, 'ranking' | 'onPieces'> {
   /** The waiting screen's heading had the focus, so this one takes it. */
   takeFocusRef: RefObject<boolean>;
   onRetry: () => void;
+  swapped: { before: Mine; after: Mine } | null;
+  onUndo: () => void;
 }
 
 function Suggested({
@@ -188,6 +232,8 @@ function Suggested({
   onOutfit,
   onChange,
   onRetry,
+  swapped,
+  onUndo,
   onSave,
   onShare,
   onBuild,
@@ -204,6 +250,7 @@ function Suggested({
   );
   const [open, setOpen] = useState<{ slot: SlotRead; any: boolean } | null>(null);
   const [news, setNews] = useState(false);
+  const doneId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const words = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -269,6 +316,7 @@ function Suggested({
   };
   const place = `Outfit ${String(at + 1)} of ${String(picks.length)}.`;
   const reason = reasonParts(worn, ctx.event ?? null);
+  const done = swapped && swappedText(swapped.before, swapped.after, worn.ids);
 
   return (
     <main className={styles.result} aria-busy={busy}>
@@ -292,9 +340,20 @@ function Suggested({
         <div className={styles.talk} data-move="talk">
           <Summary text={summaryText(flow)} onChange={onChange} />
           {failed ? <WearFailed onRetry={onRetry} /> : null}
+          {done ? (
+            <div className={styles.done}>
+              <span id={doneId}>{done}</span>
+              <LinkButton onClick={onUndo}>Undo</LinkButton>
+            </div>
+          ) : null}
           {issues.length > 0 ? (
             <>
-              <h1 ref={heading} tabIndex={-1} className={styles.name}>
+              <h1
+                ref={heading}
+                tabIndex={-1}
+                className={styles.name}
+                aria-describedby={done ? doneId : undefined}
+              >
                 <span key={objectionTitle(issues.length)} data-enter="text">
                   {objectionTitle(issues.length)}
                 </span>
@@ -310,7 +369,12 @@ function Suggested({
             </>
           ) : (
             <>
-              <h1 ref={heading} tabIndex={-1} className={styles.name}>
+              <h1
+                ref={heading}
+                tabIndex={-1}
+                className={styles.name}
+                aria-describedby={done ? doneId : undefined}
+              >
                 <span key={worn.strategy.name} data-enter="text">
                   {worn.strategy.name}
                 </span>

@@ -57,6 +57,11 @@ button.row:hover .main {
   font-weight: 700;
 }
 
+.quiet {
+  color: var(--ink-muted);
+  font: var(--type-body);
+}
+
 .sub {
   color: var(--ink-muted);
   font: var(--type-meta);

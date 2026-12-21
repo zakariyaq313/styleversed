@@ -31,7 +31,8 @@ type MessageBody = Message extends infer M ? (M extends Message ? Omit<M, 'id'> 
 export interface EngineClient {
   /** It was closed or has crashed: every request rejects, so only a new engine can answer. */
   readonly stopped: boolean;
-  results(ask: Ask): Promise<ReplyOf<'results'>>;
+  /** `blame`: when nothing fits, which of the chosen pieces are in the way. */
+  results(ask: Ask, how?: { blame?: true }): Promise<ReplyOf<'results'>>;
   page(listId: number, query: PageQuery): Promise<ReplyOf<'page'>>;
   swaps(
     listId: number,
@@ -93,7 +94,7 @@ export function createClient(worker: WorkerLike): EngineClient {
     get stopped() {
       return stopped !== null;
     },
-    results: (ask) => send<'results'>({ kind: 'results', ask }),
+    results: (ask, how) => send<'results'>({ kind: 'results', ask, ...how }),
     page: (listId, query) => send<'page'>({ kind: 'page', listId, query }),
     swaps: (listId, stage, slot, limit) =>
       send<'swaps'>({

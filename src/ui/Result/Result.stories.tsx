@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { fn, userEvent, within } from 'storybook/test';
 import type { EngineClient } from '../../engine/client.ts';
-import type { OutfitIds } from '../../engine/resolve.ts';
-import { askOf, START, type Flow } from '../../state/flow.ts';
+import { askOf, flowReducer, START, type Flow } from '../../state/flow.ts';
 import { inlineEngine } from '../ResultsScreen/storyEngine.ts';
+import type { ColorMode } from '../useColorMode.ts';
 import { useRanking, type Ranking } from '../useRanking.ts';
 import { Result, type ResultActions } from './Result.tsx';
 
@@ -12,24 +12,34 @@ interface SceneProps extends ResultActions {
   flow: Flow;
   /** Stands in for the engine's answer, for the states it rarely gives. */
   ranking?: Ranking;
+  mode?: ColorMode;
 }
 
 const engine: EngineClient = inlineEngine();
 
 /** The screen with the outfit kept, as the app keeps it, ranked by the real engine. */
-function Scene({ flow, ranking, ...actions }: SceneProps) {
-  const [outfit, setOutfit] = useState<OutfitIds | null>(flow.outfit);
-  const real = useRanking(engine, askOf(flow));
+function Scene({ flow, ranking, mode = 'light', ...actions }: SceneProps) {
+  const [now, setNow] = useState(flow);
+  const real = useRanking(engine, askOf(now), { onScreen: true });
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
       <Result
         {...actions}
         client={engine}
         ranking={ranking ?? real}
-        flow={{ ...flow, outfit }}
-        mode="light"
-        onOutfit={setOutfit}
+        flow={now}
+        mode={mode}
+        onOutfit={(outfit) => {
+          setNow((f) => ({ ...f, outfit }));
+        }}
         onChange={() => undefined}
+        onWear={(pieces) => {
+          setNow((f) => flowReducer(f, { type: 'wear', pieces }));
+        }}
+        onPiece={() => undefined}
+        onEvent={(event) => {
+          setNow((f) => flowReducer(f, { type: 'event', event }));
+        }}
       />
     </div>
   );
@@ -48,6 +58,10 @@ const meta = {
   title: 'Screens/Result',
   component: Scene,
   args: { flow: friends, onSave: fn(), onShare: fn(), onBuild: fn(), onJudged: fn() },
+  // The outfit's theme in the mode Storybook shows, as the app does it.
+  render: (args, { globals }) => (
+    <Scene {...args} mode={globals['mode'] === 'dark' ? 'dark' : 'light'} />
+  ),
   // The engine answers a moment after the first render; the story is ready once it has.
   play: ({ canvasElement }) => open(canvasElement, /^Why this works/, /^Why this works/),
 } satisfies Meta<typeof Scene>;
@@ -111,6 +125,48 @@ export const ToLookAt: Story = {
   },
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText(/to look at/, {}, { timeout: 5000 });
+  },
+};
+
+const theirs = (pieces: Flow['pieces'], event: string): Flow => ({
+  ...friends,
+  tool: 'complete',
+  pieces,
+  event,
+});
+const nothing = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  await within(canvasElement).findByText(/^(Nothing fits|These don’t)/, {}, { timeout: 5000 });
+};
+const TSHIRT: Flow = theirs({ layer: ['sport-coat', 'navy'], top: ['crew-tee', 'navy'] }, 'office');
+
+/** Nothing goes with a piece of theirs (canvas N7). */
+export const NothingFits: Story = { args: { flow: TSHIRT }, play: nothing };
+
+/** Several of their pieces are in the way. */
+export const NoneOfThemFit: Story = {
+  args: {
+    flow: theirs(
+      { bottom: ['jeans', 'mid-wash'], footwear: ['canvas-sneaker', 'optic-white'] },
+      'client',
+    ),
+  },
+  play: nothing,
+};
+
+/** Two of their pieces can't be worn together. */
+export const Clash: Story = {
+  args: {
+    flow: theirs({ bottom: ['jeans', 'mid-wash'], footwear: ['oxford', 'black'] }, 'none'),
+  },
+  play: nothing,
+};
+
+/** We swapped the piece in the way (canvas N2b). */
+export const Swapped: Story = {
+  args: { flow: TSHIRT },
+  play: async ({ canvasElement }) => {
+    await open(canvasElement, /^Swap it for me/);
+    await within(canvasElement).findByText(/^We swapped/, {}, { timeout: 5000 });
   },
 };
 

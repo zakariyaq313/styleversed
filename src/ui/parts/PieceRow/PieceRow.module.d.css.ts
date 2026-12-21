@@ -5,6 +5,7 @@ declare const styles: {
   readonly item: string;
   readonly list: string;
   readonly main: string;
+  readonly quiet: string;
   readonly row: string;
   readonly sub: string;
   readonly swatch: string;

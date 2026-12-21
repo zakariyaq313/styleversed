@@ -15,6 +15,8 @@ export interface StageProps {
   /** "Ranking for the office…", once the wait is worth mentioning (canvas ST1). */
   pending?: string | null;
   stamp?: string | null;
+  /** `warn`: something is in the way (canvas N7). */
+  stampTone?: 'plain' | 'warn';
   /** Which outfit is on, and of how many. */
   at?: number;
   count?: number;
@@ -30,6 +32,7 @@ export function Stage({
   label,
   pending = null,
   stamp = null,
+  stampTone = 'plain',
   at = 0,
   count = 0,
   onFlip,
@@ -56,7 +59,9 @@ export function Stage({
       </div>
       {stamped.shown ? (
         <span className={styles.stamp} data-enter="stamp" data-leave={stamped.leaving || undefined}>
-          <Stamp size="small">{stamped.shown}</Stamp>
+          <Stamp size="small" tone={stampTone}>
+            {stamped.shown}
+          </Stamp>
         </span>
       ) : null}
       {waiting.shown ? (

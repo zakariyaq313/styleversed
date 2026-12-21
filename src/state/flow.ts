@@ -46,7 +46,7 @@ export type FlowAction =
   | { type: 'check' }
   /** A whole outfit in Complete: nothing to add, so check it. */
   | { type: 'checkThese' }
-  /** A fix put on, or undone. */
+  /** A fix put on, pieces left for us to pick instead, or either undone. */
   | { type: 'wear'; pieces: Mine }
   | { type: 'piece'; slot: SlotRead; piece: PieceIds | null }
   /** "Build an outfit around these": Complete, with a piece from the result added. */
@@ -97,7 +97,13 @@ export function flowReducer(flow: Flow, action: FlowAction): Flow {
         ? { ...flow, screen: 'where', tool: 'check', how: NO_PREFERENCE, outfit: null }
         : flow;
     case 'wear':
-      return withPieces(flow, action.pieces);
+      // With every piece of theirs swapped for ours, it's a suggestion like any other.
+      return withPieces(
+        flow.tool === 'check'
+          ? flow
+          : { ...flow, tool: readiness(action.pieces) === 'none' ? 'suggest' : 'complete' },
+        action.pieces,
+      );
     case 'piece':
       return withPieces(flow, withMine(flow.pieces, action.slot, action.piece));
     case 'build':
@@ -214,6 +220,10 @@ function readHow(query: URLSearchParams): How {
  */
 export function goTo(now: Flow, entry: Flow, entryIsNewer: boolean): Flow {
   if (entryIsNewer || now.screen === 'landing' || entry.screen === 'landing') return entry;
+  // Every piece swapped for ours made Complete a suggestion: the questions before it still lead on
+  // to that, not back to the pieces that didn't fit.
+  const swapped = now.tool === 'suggest' && entry.tool === 'complete' && now.event === entry.event;
+  if (swapped && entry.screen !== 'pieces') return { ...now, screen: entry.screen };
   // Build an outfit around these: the suggestion it came from is another journey.
   if (now.tool !== entry.tool) return entry;
   const answered =

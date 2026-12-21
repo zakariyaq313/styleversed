@@ -148,6 +148,23 @@ describe('the engine service', () => {
     expect(res.size).toBe(0);
     expect(res.picks).toEqual([]);
     expect(res.empty?.gate?.id).toBe('two-accents');
+    expect(res.stuck).toBeNull();
+  });
+
+  it('says which chosen pieces are in the way instead, when asked to', () => {
+    const res = createService().handle({
+      id: 1,
+      kind: 'results',
+      blame: true,
+      ask: {
+        path: 'find',
+        chosen: { top: { garmentId: 'crew-tee', colorId: 'navy' } },
+        ctx: { occasion: 'business-casual', event: 'office' },
+      },
+    });
+    if (res.kind !== 'results') throw new Error(res.kind);
+    expect(res.stuck?.faults.map((f) => f.slot)).toEqual(['top']);
+    expect(res.empty).toBeNull();
   });
 
   it('checks an outfit', () => {

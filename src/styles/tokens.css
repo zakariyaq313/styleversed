@@ -53,6 +53,8 @@
   --warn: #8c2f14; /* what Check points at (canvas KV7) */
   --warn-stamp: #f6e2d8;
   --on-warn-stamp: #8c2f14;
+  --done: #e2ecdc; /* something was done for you (canvas N2b) */
+  --on-done: #1f4a2c;
   --veil: rgb(23 24 26 / 42%); /* behind a dialog */
 }
 
@@ -91,6 +93,8 @@
   --warn: #f2b49c;
   --warn-stamp: #f6e2d8;
   --on-warn-stamp: #8c2f14;
+  --done: #24382a;
+  --on-done: #cfe6d2;
   --veil: rgb(0 0 0 / 55%);
 }
 

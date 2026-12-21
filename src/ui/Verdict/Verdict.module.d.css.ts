@@ -2,15 +2,12 @@
 declare const styles: {
   readonly card: string;
   readonly dot: string;
-  readonly flag: string;
   readonly lead: string;
-  readonly note: string;
   readonly reason: string;
   readonly reasons: string;
   readonly title: string;
   readonly toast: string;
   readonly verdict: string;
-  readonly ways: string;
   readonly why: string;
   readonly whyNotes: string;
   readonly words: string;
