@@ -23,32 +23,14 @@
   gap: 6px 4px; /* seven to a row beside their name */
 }
 
-.colours[data-names='above'] {
-  gap: 14px;
+.colours[data-names='hidden'] .group {
+  display: block;
 }
 
-.colours[data-names='above'] .group {
-  grid-template-columns: 1fr;
-  gap: 2px;
-}
-
-.colours[data-names='above'] .label {
-  padding: 0;
-  font: var(--type-caps);
-  letter-spacing: var(--tracking-group);
-  text-transform: uppercase;
-}
-
-.colours[data-names='above'] .tiles {
+.colours[data-names='hidden'] .tiles {
   --tile: 76px;
 
   gap: 4px 0;
-}
-
-.colours .aside {
-  font: var(--type-fine);
-  letter-spacing: 0;
-  text-transform: none;
 }
 
 @media (max-width: 767px) {

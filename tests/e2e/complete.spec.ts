@@ -81,12 +81,63 @@ test('search chooses the colour it names, and any colour can be yours', async ({
   await expect(page.getByText('“maroon” is called Burgundy here.')).toBeVisible();
   await expect(rows(page).nth(2)).toContainText('Burgundy chinos');
   await search.fill('');
-  await expect(page.getByRole('radio')).toHaveCount(50);
+  // It stays on the family of the colour just chosen; the others are a press away.
+  await expect(button(page, 'Reds and pinks')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('radio', { checked: true })).toHaveText('Burgundy');
+  await button(page, 'Yellows and purples').click();
   await page.getByRole('radio', { name: 'Lavender' }).click();
   await expect(rows(page).nth(2)).toContainText('Lavender chinos');
   // A reload keeps it.
   await page.reload();
   await expect(rows(page).nth(2)).toContainText('Lavender chinos');
+});
+
+test('a colour chosen from a search is still in view once the search is cleared', async ({
+  page,
+}) => {
+  await open(page, CHINOS);
+  await button(page, /^Bottom/).click();
+  await button(page, 'Blues').click();
+  const search = page.getByRole('searchbox', { name: 'Search colours for chinos' });
+  await search.fill('green');
+  await page.getByRole('radio', { name: 'Forest' }).click();
+  await search.fill('');
+  await expect(page.getByRole('radio', { checked: true })).toHaveText('Forest');
+});
+
+test('every family of colours shows in full, and none moves the rows below', async ({ page }) => {
+  for (const width of [1440, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, CHINOS);
+    await button(page, /^Bottom/).click();
+    const colours = page.getByRole('radiogroup', { name: 'Colour' });
+    const families = page.getByRole('group', { name: 'Kind of colour' }).getByRole('button');
+    await expect(families).toHaveCount(7);
+    const shoes = rows(page).last();
+    const before = await shoes.boundingBox();
+    let seen = 0;
+    for (const family of await families.all()) {
+      await family.click();
+      await expect(family).toHaveAttribute('aria-pressed', 'true');
+      seen += await colours.getByRole('radio').count();
+      expect(await shoes.boundingBox()).toEqual(before);
+      // Nothing inside it scrolls or is cut off.
+      const hidden = await colours.evaluate((el) => {
+        let box: Element | null = el;
+        while (box && box !== document.body) {
+          if (
+            box.scrollHeight > box.clientHeight + 1 &&
+            getComputedStyle(box).overflowY !== 'visible'
+          )
+            return box.className;
+          box = box.parentElement;
+        }
+        return null;
+      });
+      expect(hidden).toBeNull();
+    }
+    expect(seen).toBeGreaterThanOrEqual(50);
+  }
 });
 
 test('a suit takes the trousers’ place, and a whole outfit leaves nothing to pick', async ({
@@ -144,20 +195,22 @@ test('pieces that can’t go there say why, and lead back', async ({ page }) => 
   await expect(heading(page)).toHaveText('What have you got?');
 });
 
-test('every row opens without the page growing past the window', async ({ page }) => {
+test('a row opens without the page growing past the window, but for the shoes’ many kinds', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, CHINOS);
   const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
   expect(await tall()).toBe(900);
-  for (const [row, garment] of [
-    [/^Jacket/, 'Bomber jacket'],
-    [/^Top/, 'Polo shirt'],
-    [/^Bottom/, 'Jeans'],
-    [/^Shoes/, 'Suede loafer'],
+  for (const [row, garment, most] of [
+    [/^Jacket/, 'Bomber jacket', 900],
+    [/^Top/, 'Polo shirt', 900],
+    [/^Bottom/, 'Jeans', 900],
+    [/^Shoes/, 'Suede loafer', 980],
   ] as const) {
     await button(page, row).click();
     await button(page, garment).click();
-    expect(await tall(), garment).toBe(900);
+    expect(await tall(), garment).toBeLessThanOrEqual(most);
     await button(page, 'Remove').click();
   }
 });

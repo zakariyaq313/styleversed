@@ -26,55 +26,21 @@
   font-weight: 400;
 }
 
-.frame {
-  position: relative;
+/* Room for two rows of colours, the most a family needs, so pressing a chip never moves the rows below. */
+.colours {
+  min-height: 126px;
 }
 
-/* As tall as the window allows with the other rows on screen; the rest scrolls. The garments take one
- * line for trousers, two for jackets and tops, three for shoes, at 47px a line. */
-.list {
-  --lines: 1;
-
-  height: clamp(140px, 100dvh - 619px - var(--lines) * 47px, 330px);
-  margin: 0 -6px;
-  padding: 4px 6px 32px;
-  overflow-y: auto;
-}
-
-.picker[data-slot='layer'] .list,
-.picker[data-slot='top'] .list {
-  --lines: 2;
-}
-
-.picker[data-slot='footwear'] .list {
-  --lines: 3;
-}
-
-/* More below. */
-.frame::after {
-  position: absolute;
-  right: 14px;
-  bottom: 0;
-  left: 0;
-  height: 40px;
-  background: linear-gradient(transparent, var(--surface-raised));
-  content: '';
-  pointer-events: none;
+/* Fewer to a row, so a name of two lines can fall in the first one. */
+@media (max-width: 1199px) {
+  .colours {
+    min-height: 140px;
+  }
 }
 
 @media (max-width: 767px) {
   .search {
     grid-template-columns: 1fr;
     gap: 4px;
-  }
-
-  .list {
-    height: 330px;
-  }
-}
-
-@media (forced-colors: active) {
-  .frame::after {
-    display: none;
   }
 }
