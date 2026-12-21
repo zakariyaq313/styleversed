@@ -5,8 +5,9 @@
  * any run that doesn't fit its box is set smaller until it does.
  *
  * The look is the approved card (canvas board OC11): the name large on the left with the brand
- * and link above it and the event and level below, the figure standing centred in the left column, and
- * one colour block per piece down the right, sized by the area the piece covers.
+ * above it and the event and level below, the figure standing centred in the left column, and one
+ * colour block per piece down the right, sized by the area the piece covers. Two things changed
+ * since (D78): the ground is the app's backdrop colour, and the link waits for the site's domain.
  */
 import { contrastRatio } from '../color/contrast';
 import { hexToSrgb, srgbToOklch, type Oklch } from '../color/convert';
@@ -14,7 +15,6 @@ import { SLOTS, coveredSlots } from '../data/garments';
 import { EVENT_BY_ID, OCCASIONS } from '../data/occasions';
 import type { Piece, ResolvedOutfit } from '../engine/resolve';
 import { capital, type SlotRead } from '../engine/rules';
-import type { Theme } from '../theme/deriveTheme';
 import { lowerName } from '../data/wording';
 
 export const CARD = { width: 1080, height: 1512 } as const;
@@ -59,7 +59,6 @@ export type Draw =
       fill: Oklch;
       /** The run is sized to fit this width. */
       maxWidth: number;
-      align?: 'left' | 'right';
       rotate?: Turn;
     }
   /** Where the composed photo figure is drawn, at its 332:880 shape. */
@@ -75,17 +74,14 @@ export interface CardInput {
   /** The outfit's formality level (explain's tags). */
   level: number;
   classic: boolean;
-  /** The outfit's theme, whose tint is the card's ground. */
-  theme: Pick<Theme, 'tint'>;
+  /** What the figure stands on: the outfit's backdrop in light mode (D67), whatever the mode. */
+  ground: Oklch;
 }
 
 export interface CardLayout {
   width: number;
   height: number;
   draws: Draw[];
-  /** The stable card number, and the link that carries it (until the domain is set, §15). */
-  number: string;
-  link: string;
   /** The card in words, for the accessible text beside the image (§9). */
   alt: string;
 }
@@ -107,7 +103,6 @@ const HEAD_TOP = 46;
 
 const STYLE = {
   brand: { font: 'display', size: 30, weight: 800, tracking: -0.02 },
-  link: { font: 'body', size: 17, weight: 400, tracking: 0 },
   title: { font: 'display', size: 108, weight: 800, tracking: -0.045 },
   event: { font: 'body', size: 27, weight: 700, tracking: 0 },
   sub: { font: 'body', size: 22, weight: 400, tracking: 0 },
@@ -117,17 +112,7 @@ const STYLE = {
 } as const satisfies Record<string, TextStyle>;
 
 /** The smallest each run may be set before it stops shrinking. */
-const MIN_SIZE = { title: 56, event: 18, sub: 16, colour: 22, garment: 15, link: 12 } as const;
-
-/** The card number: FNV-1a (32-bit) of the outfit key, mod 10000, as four digits. */
-export function cardNumber(key: string): string {
-  let h = 0x811c9dc5;
-  for (const byte of new TextEncoder().encode(key)) {
-    h ^= byte;
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return String(h % 10000).padStart(4, '0');
-}
+const MIN_SIZE = { title: 56, event: 18, sub: 16, colour: 22, garment: 15 } as const;
 
 /** The style at the largest size, down to `min`, at which every run fits `width`. */
 function fitted(
@@ -204,16 +189,12 @@ const levelName = (level: number): string =>
   Object.values(OCCASIONS).find((o) => o.target === Math.round(level))?.name ?? '';
 
 export function layoutCard(input: CardInput, m: Measure): CardLayout {
-  const { theme } = input;
   const draws: Draw[] = [];
-  draws.push({ kind: 'rect', x: 0, y: 0, w: CARD.width, h: CARD.height, fill: theme.tint });
+  draws.push({ kind: 'rect', x: 0, y: 0, w: CARD.width, h: CARD.height, fill: input.ground });
 
-  // The left column: the brand and link, the name, the event and level.
-  const number = cardNumber(input.outfit.key);
-  const link = `[your domain]/c/${number}`;
+  // The left column: the brand, the name, the event and level.
   const textWidth = LEFT.width - LEFT.x - LEFT.right;
   const brandBase = HEAD_TOP + STYLE.brand.size * 0.9;
-  const brandWidth = m('StyleVersed', STYLE.brand);
   draws.push({
     kind: 'text',
     x: LEFT.x,
@@ -221,19 +202,7 @@ export function layoutCard(input: CardInput, m: Measure): CardLayout {
     text: 'StyleVersed',
     style: STYLE.brand,
     fill: INK,
-    maxWidth: brandWidth,
-  });
-  const linkX = LEFT.x + brandWidth + 14;
-  const linkWidth = LEFT.width - LEFT.right - linkX;
-  const linkStyle = fitted(m, [link], STYLE.link, linkWidth, MIN_SIZE.link);
-  draws.push({
-    kind: 'text',
-    x: linkX,
-    y: brandBase,
-    text: link,
-    style: linkStyle,
-    fill: MUTED,
-    maxWidth: linkWidth,
+    maxWidth: textWidth,
   });
 
   const lines = titleLines(m, input.name);
@@ -345,5 +314,5 @@ export function layoutCard(input: CardInput, m: Measure): CardLayout {
   }
 
   const alt = `${input.name}${phrase ? `, ${phrase}` : ''}: ${blocks.map((b) => b.words).join(', ')}.`;
-  return { width: CARD.width, height: CARD.height, draws, number, link, alt };
+  return { width: CARD.width, height: CARD.height, draws, alt };
 }

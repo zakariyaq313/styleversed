@@ -1,0 +1,220 @@
+/* Canvas SH1: the card, and beside it the link and the download. */
+
+.dialog {
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--space-20));
+  max-height: calc(100dvh - 2 * var(--space-20));
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: var(--corner-stage);
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--lift-dialog);
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity var(--quick) ease-in,
+    translate var(--quick) ease-in,
+    overlay var(--quick) allow-discrete,
+    display var(--quick) allow-discrete;
+}
+
+.dialog::backdrop {
+  background: var(--veil);
+  opacity: 0;
+  transition:
+    opacity var(--quick) ease-in,
+    overlay var(--quick) allow-discrete,
+    display var(--quick) allow-discrete;
+}
+
+.dialog[open] {
+  opacity: 1;
+  translate: 0;
+  transition-duration: var(--smooth);
+  transition-timing-function: var(--ease);
+}
+
+.dialog[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--smooth);
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    translate: 0 8px;
+  }
+
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: auto 360px;
+  align-items: center;
+  gap: 36px;
+  padding: var(--space-32);
+}
+
+/* The card's own shape while it is drawn, on the colour it will have. */
+.card {
+  display: grid;
+  place-items: center;
+  height: min(620px, 100dvh - 2 * var(--space-20) - 2 * var(--space-32));
+  aspect-ratio: 1080 / 1512;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--stage);
+  color: var(--on-stage);
+  /* "Try again" is a link button, and those take the ink. */
+  --ink: var(--on-stage);
+  font: var(--type-body);
+  text-align: center;
+  box-shadow: 0 24px 60px rgb(20 20 10 / 22%);
+}
+
+.card > * {
+  grid-area: 1 / 1;
+}
+
+/* Above the canvas, which would otherwise take the presses while it is still see-through. */
+.card p {
+  position: relative;
+}
+
+.card canvas {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.card canvas[data-drawn] {
+  opacity: 1;
+  transition: opacity var(--smooth);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-16);
+  min-width: 0;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.title {
+  font: var(--type-d2);
+  letter-spacing: var(--tracking-d1);
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border-radius: 50%;
+  background: var(--note);
+}
+
+.close:hover {
+  background: var(--line);
+}
+
+.close:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.lead {
+  color: var(--ink-muted);
+  font: var(--type-body);
+  font-size: 15px;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 6px;
+  border-radius: var(--corner-pill);
+  background: var(--note);
+}
+
+.link input {
+  flex: 1;
+  min-width: 0;
+  height: var(--target);
+  padding: 0 0 0 14px;
+  border: 0;
+  border-radius: var(--corner-pill);
+  background: none;
+  color: var(--ink);
+  font: var(--type-body);
+  font-size: 15px;
+  text-overflow: ellipsis;
+}
+
+.link input:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.note {
+  font: var(--type-small);
+}
+
+/* One column until phones and tablets get their own design. */
+@media (max-width: 899px) {
+  .panel {
+    grid-template-columns: minmax(0, 360px);
+    justify-content: center;
+    gap: var(--space-24);
+    padding: var(--space-20);
+  }
+
+  .card {
+    height: min(420px, 50dvh);
+    justify-self: center;
+  }
+
+  .words {
+    order: -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .dialog::backdrop {
+    transition: none;
+  }
+}
+
+/* Forced colours drop the fills and rings. */
+@media (forced-colors: active) {
+  .dialog,
+  .link,
+  .close {
+    border: 1px solid CanvasText;
+  }
+
+  .card {
+    forced-color-adjust: none;
+  }
+}

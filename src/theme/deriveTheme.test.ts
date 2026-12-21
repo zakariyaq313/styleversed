@@ -122,13 +122,6 @@ describe('deriveTheme', () => {
       expect(deriveTheme([], 'dark').tokens.stage.slice(0, 2)).toEqual([0.8, 0]);
     });
 
-    it('keeps the card’s own pale tint, the same in both modes (D50)', () => {
-      const light = deriveTheme(outfit, 'light');
-      expect(light.tint[0]).toBe(0.905);
-      expect(light.tint[1]).toBe(0.012);
-      expect(deriveTheme(outfit, 'dark').tint).toEqual(light.tint);
-    });
-
     it('fixes the ink and the muted text for each mode, whatever the outfit', () => {
       const near = (t: Oklch, code: string) => deltaEOK(t, hexToOklch(code) ?? [0, 0, 0]) < 0.002;
       for (const items of [outfit, [{ slot: 'top' as const, color: colour('coral') }]]) {

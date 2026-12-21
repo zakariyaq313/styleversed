@@ -12,9 +12,11 @@ import type { EngineClient } from '../../engine/client.ts';
 import { resolve, type OutfitIds } from '../../engine/resolve.ts';
 import type { EvalContext, SlotRead } from '../../engine/rules.ts';
 import type { Flow } from '../../state/flow.ts';
+import { cardFile, shareLink } from '../../state/share.ts';
 import { isMine, mineOf, type Mine } from '../../state/pieces.ts';
 import { oddsWords } from '../../state/verdict.ts';
 import { swappedText } from '../../state/stuck.ts';
+import { themeFor, themeItems } from '../../theme/deriveTheme.ts';
 import {
   nearestPick,
   objectionTitle,
@@ -31,6 +33,7 @@ import { PieceList, PieceListItem, PieceRow } from '../parts/PieceRow/PieceRow.t
 import { Reveal } from '../parts/Reveal/Reveal.tsx';
 import { Summary } from '../parts/Summary/Summary.tsx';
 import { move } from '../motion.ts';
+import { Share, type Shared } from '../Share/Share.tsx';
 import type { ColorMode } from '../useColorMode.ts';
 import { useOutfitTheme } from '../useOutfitTheme.ts';
 import type { Ranking, Results } from '../useRanking.ts';
@@ -44,7 +47,6 @@ import { useStage } from './useStage.ts';
 /** What the visitor can do with the outfit. A button shows once what it opens is built. */
 export interface ResultActions {
   onSave?: () => void;
-  onShare?: () => void;
   /** "Build an outfit around these", from a piece. */
   onBuild?: (slot: SlotRead, outfit: OutfitIds) => void;
   /** "Where these rules come from". */
@@ -236,7 +238,6 @@ function Suggested({
   swapped,
   onUndo,
   onSave,
-  onShare,
   onBuild,
   onJudged,
 }: SuggestedProps) {
@@ -251,6 +252,7 @@ function Suggested({
   );
   const [open, setOpen] = useState<{ slot: SlotRead; any: boolean } | null>(null);
   const [news, setNews] = useState(false);
+  const [shared, setShared] = useState<Shared | null>(null);
   const doneId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const words = useRef<HTMLElement>(null);
@@ -320,6 +322,22 @@ function Suggested({
   // Wrong for the event, or pieces that clash, is said before anything smaller.
   const big = odds && oddsWords(worn.ids, ctx.event ?? '', odds.faults);
   const objection = big?.title ?? (issues.length > 0 ? objectionTitle(issues.length) : null);
+  const share = () => {
+    const { name } = worn.strategy;
+    setShared({
+      card: {
+        outfit: onStage,
+        name,
+        effect: worn.effect,
+        event: ctx.event ?? 'none',
+        level: worn.tags.level,
+        classic: worn.tags.classic,
+        ground: themeFor(themeItems(onStage)).light.tokens.stage,
+      },
+      link: shareLink(flow, worn.ids, window.location.href),
+      file: cardFile(name, worn.ids),
+    });
+  };
   const done = swapped && swappedText(swapped.before, swapped.after, worn.ids);
 
   return (
@@ -451,21 +469,26 @@ function Suggested({
             </PieceList>
           )}
         </div>
-        {onSave || onShare ? (
+        {/* An outfit with a problem has no name or reason to put on a card. */}
+        {objection ? null : (
           <div className={styles.actions}>
             {onSave ? (
               <Button variant="quiet" icon="heart" onClick={onSave}>
                 Save
               </Button>
             ) : null}
-            {onShare ? (
-              <Button variant="quiet" icon="share" onClick={onShare}>
-                Share
-              </Button>
-            ) : null}
+            <Button variant="quiet" icon="share" onClick={share}>
+              Share
+            </Button>
           </div>
-        ) : null}
+        )}
       </section>
+      <Share
+        shared={shared}
+        onClose={() => {
+          setShared(null);
+        }}
+      />
     </main>
   );
 }

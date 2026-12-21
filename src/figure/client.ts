@@ -30,7 +30,7 @@ export interface FigureClient {
 const KEEP = 32;
 
 export function createFigureClient(
-  worker: FigureWorkerLike,
+  start: () => FigureWorkerLike,
   base: string,
   keep = KEEP,
 ): FigureClient {
@@ -39,17 +39,28 @@ export function createFigureClient(
   /** Recent pictures by key, oldest first (a Map keeps insertion order). */
   const recent = new Map<string, Promise<ImageBitmap>>();
 
-  worker.onmessage = ({ data }) => {
-    const waiting = pending.get(data.id);
-    if (!waiting) return;
-    pending.delete(data.id);
-    if ('bitmap' in data) waiting.resolve(data.bitmap);
-    else waiting.reject(new Error(data.error));
-  };
-  worker.onerror = () => {
-    for (const waiting of pending.values()) waiting.reject(new Error('The figure worker failed.'));
-    pending.clear();
-    recent.clear();
+  let running: FigureWorkerLike | null = null;
+  /** The worker, started on first use and again after one that failed or never loaded. */
+  const worker = (): FigureWorkerLike => {
+    if (running) return running;
+    const started = start();
+    started.onmessage = ({ data }) => {
+      const waiting = pending.get(data.id);
+      if (!waiting) return;
+      pending.delete(data.id);
+      if ('bitmap' in data) waiting.resolve(data.bitmap);
+      else waiting.reject(new Error(data.error));
+    };
+    started.onerror = () => {
+      started.terminate();
+      running = null;
+      for (const waiting of pending.values())
+        waiting.reject(new Error('The figure worker failed.'));
+      pending.clear();
+      recent.clear();
+    };
+    running = started;
+    return started;
   };
 
   return {
@@ -74,7 +85,7 @@ export function createFigureClient(
         if (oldest === undefined) break;
         recent.delete(oldest);
       }
-      worker.postMessage({ id, base, ask });
+      worker().postMessage({ id, base, ask });
       return picture;
     },
   };
@@ -82,8 +93,9 @@ export function createFigureClient(
 
 export const startFigures = (base: string): FigureClient =>
   createFigureClient(
-    new Worker(new URL('./worker.ts', import.meta.url), {
-      type: 'module',
-    }) as unknown as FigureWorkerLike,
+    () =>
+      new Worker(new URL('./worker.ts', import.meta.url), {
+        type: 'module',
+      }) as unknown as FigureWorkerLike,
     base,
   );
