@@ -308,7 +308,13 @@ function clothingStage(
     const bp = b?.piece;
     if (!bp) return 0;
     let w = 0;
-    for (const f of folds) w |= f.fold.bits(pair, a?.piece ?? null, bp, ctx) << f.shift;
+    for (const f of folds) {
+      const bits = f.fold.bits(pair, a?.piece ?? null, bp, ctx);
+      // A fold wider than it declares would spill into the next rule's flags here only.
+      if (bits >>> f.fold.width)
+        throw new Error(`A pair fold gave more than ${String(f.fold.width)} bits.`);
+      w |= bits << f.shift;
+    }
     return w;
   };
   /** A pair table of word ids (each distinct word once), and the words. */
@@ -707,8 +713,9 @@ export function rankAll(request: RankRequest): RankedList {
   const pairTB = pairTable(T, B, (_, j) => unaryB?.[j] ?? 0);
 
   let n = 0;
-  // Room for every combination the loop can visit (a suit has one bottom), capped at 2^20 (about
-  // 13 MB, more than the largest valid list needs); grow() covers anything past it.
+  // Room for every combination the loop can visit (a suit has one bottom), up to 2^20 (about
+  // 13 MB, freed with the list). Starting small and growing instead measured 35–40 ms slower with
+  // shoes chosen, a third of the run, so the space is spent up front; grow() covers the rest.
   const plainLayers = suitBottomOf.filter((bi) => bi < 0).length;
   const visits =
     (plainLayers * plainBottoms.length + (layers.length - plainLayers)) *

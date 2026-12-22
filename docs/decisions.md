@@ -683,3 +683,13 @@ Decided while building:
 - *Every swipe has a button*: arrows for the outfits, the handle for the sheet, Close for Share (WCAG 2.5.1).
 - *An objection to a change of yours* shows as a stamp by the figure while the options are open, since they take the place of the words.
 - *Tablets* keep the desktop's parts in one column.
+
+**2026-12-22 · D82 The accessibility audit, and Storybook as documentation (owner, session 35).** The owner asked for the audit and the Storybook polish.
+- *Checked beyond axe,* on every screen at 1440 and 390 px: keyboard order and the focus ring, reflow at 320 px (SC 1.4.10), wider text spacing (SC 1.4.12), target sizes, label-in-name, headings, landmarks, titles, live regions, forced colours, and the page as a screen reader reads it.
+- *Text wraps instead of ending in "…"* where it can't be read anywhere else: the rows on How and How outfits are judged (except while a row is open, so an answer never pushes its chips down), and the summary on phones, which replaces D81's single cut line. The landing's and Where's titles wrap if they must. The peek line on a phone's result stays one line: it says again what is a tap away.
+- *At 320 px* the landing's two tool buttons wrap their names and the steps' joins shorten.
+- *Forced colours:* buttons and the landing's tool cards draw a system-colour edge.
+- *The figure is described in a sentence* ("Olive soft blazer, light blue casual shirt, … and espresso leather loafers"), like the one Check already used, instead of "Outfit: Soft blazer, Olive; …".
+- *The compare line moves with a click or tap where it should go* (SC 2.5.7), as well as by dragging and the keys.
+- *Storybook:* a docs page for every component (`autodocs`), an Icons page, stories of their own for Sheet, Dock and PieceFlag, Keys and SavedCard under "Coming in v2", and its order set in `main.ts`, where Storybook 11 reads it.
+- *The manual pass* is the owner's, with `docs/screen-reader-pass.md`, before launch. CLAUDE.md's "VoiceOver and NVDA" becomes any of Orca, TalkBack or VoiceOver, the readers the owner has.

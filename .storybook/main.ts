@@ -5,6 +5,28 @@ const config: StorybookConfig = {
   stories: ['../src/docs/**/*.mdx', '../src/ui/**/*.stories.tsx'],
   addons: ['@storybook/addon-docs', '@storybook/addon-a11y'],
   core: { disableTelemetry: true },
+  // Storybook 11 sorts the sidebar when it builds its index, so the order lives here, not in preview.
+  storySorts: [
+    {
+      method: 'alphabetical',
+      order: [
+        'Foundations',
+        [
+          'Introduction',
+          'Token roles',
+          'Typography',
+          'Shape',
+          'Focus ring',
+          'Icons',
+          'Colour library',
+          'Accessibility',
+        ],
+        'Parts',
+        'Screens',
+        'Coming in v2',
+      ],
+    },
+  ],
   // The photo figure's baked garments, fetched by the figure worker from <base>figure/.
   staticDirs: [{ from: '../public/figure', to: 'figure' }],
   // vite.config.ts sets the app's base, /styleversed/. Storybook is published one level below it,

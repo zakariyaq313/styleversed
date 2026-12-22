@@ -7,11 +7,21 @@ type Mode = 'light' | 'dark';
 const withMode: Decorator = (Story, context) => {
   const mode: Mode = context.globals['mode'] === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset['mode'] = mode;
+  // A docs page is Storybook's white; each story on it stands on the app's own page colour.
+  if (context.viewMode === 'docs') {
+    return (
+      <div style={{ background: 'var(--surface)', color: 'var(--ink)' }}>
+        <Story />
+      </div>
+    );
+  }
   return <Story />;
 };
 
 const preview: Preview = {
   decorators: [withMode],
+  // Every component gets a docs page: what it is, its props, and each of its stories.
+  tags: ['autodocs'],
   globalTypes: {
     mode: {
       description: 'Light or dark theme',
@@ -29,24 +39,6 @@ const preview: Preview = {
   initialGlobals: { mode: 'light' },
   parameters: {
     layout: 'fullscreen',
-    options: {
-      storySort: {
-        order: [
-          'Foundations',
-          [
-            'Introduction',
-            'Token roles',
-            'Typography',
-            'Shape',
-            'Focus ring',
-            'Colour library',
-            'Accessibility',
-          ],
-          'Parts',
-          'Screens',
-        ],
-      },
-    },
     // The page ground comes from the theme tokens, not Storybook's backgrounds.
     backgrounds: { disable: true },
     // The a11y panel treats a violation as an error. In CI, tests/e2e/storybook.spec.ts runs axe

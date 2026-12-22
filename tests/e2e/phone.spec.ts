@@ -128,7 +128,7 @@ test('the landing fits a phone, and an outfit in the row leads to its event’s 
   await row.last().tap();
   await expect(button(page, /^Wedding guest/)).toBeVisible({ timeout: 15_000 });
   await expect(dots(page)).toHaveAccessibleName('Outfit 1 of 6');
-  await expect(figure(page)).toHaveAccessibleName(/^Outfit: Suit, Navy/);
+  await expect(figure(page)).toHaveAccessibleName(/^Navy suit, /);
   await page.goBack();
   await expect(heading(page)).toHaveText(/^Say where you’re going/);
 });

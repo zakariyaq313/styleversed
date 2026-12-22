@@ -122,12 +122,12 @@ export const GOOD_THRESHOLD = -1.5;
 
 // Thresholds (heuristic; each is checked against named pairs in styling-rules.md).
 const SOFT_BLUR_DE = 0.08; // R2
-const INTENSITY_HARMONY = 0.07; // N10
-const INTENSITY_CLASH = 0.1; // N10
-const COMPLEMENTARY_DEG = 150; // R6a: hue 150–210° apart
+export const INTENSITY_HARMONY = 0.07; // N10
+export const INTENSITY_CLASH = 0.1; // N10
+export const COMPLEMENTARY_DEG = 150; // R6a: hue 150–210° apart
 const SHOE_ALLOWANCE = 0.13; // R8
 const SHOE_STEP = 0.05; // R8: one penalty step per 0.05 past the allowance
-const LAYER_SEPARATION = 0.12; // R12
+export const LAYER_SEPARATION = 0.12; // R12
 const SHIRT_LIGHTER = 0.2; // N1
 const ODD_JACKET_SAME_FAMILY = 0.2; // N3
 

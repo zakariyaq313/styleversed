@@ -3,7 +3,7 @@ import { fn } from 'storybook/test';
 import { SiteHeader } from './SiteHeader.tsx';
 
 const meta = {
-  title: 'Screens/SiteHeader',
+  title: 'Parts/SiteHeader',
   component: SiteHeader,
   args: { onHome: fn(), onJudged: fn(), onSaved: fn(), mode: 'light', onToggleMode: fn() },
 } satisfies Meta<typeof SiteHeader>;

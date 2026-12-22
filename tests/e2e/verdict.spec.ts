@@ -81,7 +81,9 @@ test('from what you have on to a verdict, a change and back', async ({ page }) =
   await expect(button(page, 'Open formal lace-up')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the handle compares yours with the change, by keyboard and by dragging', async ({ page }) => {
+test('the handle compares yours with the change, by keyboard, by dragging and by a tap', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, `?s=result${BOARD}`);
   const handle = page.getByRole('slider', { name: 'Compare with tobacco' });
@@ -114,6 +116,11 @@ test('the handle compares yours with the change, by keyboard and by dragging', a
   await page.mouse.up();
   await expect(handle).toHaveAttribute('aria-valuenow', '50');
   expect(await across()).toBeCloseTo(0.5, 1);
+
+  // Dragging is never the only way with a pointer (SC 2.5.7): a click puts the line there.
+  await page.mouse.click(stage.x + stage.width * 0.7, stage.y + stage.height * 0.3);
+  await expect(handle).toHaveAttribute('aria-valuenow', '75');
+  expect(await across()).toBeCloseTo(0.7, 1);
 });
 
 test('the two names stay where they are, and each hides when the line reaches it', async ({

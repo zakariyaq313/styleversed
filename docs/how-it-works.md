@@ -315,7 +315,7 @@ The plan of 7 December had 25 sessions (1 to 22, plus 6b, 6c and 7b). The redesi
 | 15 | Theme on the page, dark mode | Done |
 | 16 | The outfit card | Done |
 | 17–19 | Share, Saved (then "the Lookbook"), shortcuts | Share done; Saved and shortcuts wait for v2 (D71) |
-| 20–22 | Accessibility audit, Storybook polish, launch | Left |
+| 20–22 | Accessibility audit, Storybook polish, launch | Audit and Storybook done (session 35); launch left |
 
 Added on the way: the photo figure, the events research and the rules that came from it, and the redesign itself. What's left is one ordered list in `CLAUDE.md` §13.
 
@@ -765,9 +765,16 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Worth understanding:* a browser reads a quick flick as a scroll that is still gathering speed, and takes the next tap for a finger stopping it. So after swiping to the next outfit, the first tap on an arrow did nothing. A test with real touches found it (0 of 40 taps arrived), and stopping the browser from the first movement fixed it (40 of 40). Stopping it later, or at the end, was too late.
 - *Also worth understanding:* on a phone the figure and the details compete for one small screen. Desktop shows both side by side; a phone has to decide which one matters at each moment. Most of D81 is that decision, screen by screen.
 
-**Still to come,** in order:
-1. The accessibility audit and Storybook polish.
-2. Launch polish and the README case study.
+**Session 35 (22 Dec): the accessibility audit and Storybook (D82).**
+- *Built:* a check of every screen for what axe can't see, and fixes for what it found; Storybook turned into documentation, with a page per component.
+- *What the audit found:* at 320 px wide (a laptop at 400% zoom) the landing and Your pieces scrolled sideways; rows and the phone's summary cut their text with "…"; in Windows' contrast themes the filled buttons lost their edges; the figure was described as "Outfit: Soft blazer, Olive; …"; and the compare line could only be dragged or moved by keys. All fixed, and `reflow.spec.ts` keeps the first two from coming back.
+- *What it didn't find:* keyboard order, focus, headings, titles and landmarks were already right on every screen.
+- *Worth understanding:* axe reads the page's code, so it catches a missing name or a low contrast, but not text that is cut short, a page that only fits at one width, or a description that is correct but hard to listen to. Those need the page drawn and used: at 320 px, with wider spacing, in forced colours, and read out. That is why WCAG checks like reflow are tested by measuring the page, and why a person still listens once.
+- *Also worth understanding:* Storybook 11 sorts its sidebar when it builds its index, on the server, so the order set in the preview file had been silently ignored. It lives in `main.ts` now.
+- *The owner's screen-reader pass,* with Orca and `docs/screen-reader-pass.md`: every control, opening and closing was read and announced correctly.
+
+**Still to come:**
+1. Launch polish and the README case study.
 
 Then v2: Saved, and the keyboard shortcuts.
 

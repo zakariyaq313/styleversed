@@ -1,0 +1,21 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { Icons } from './blocks/Icons.tsx';
+
+<Meta title="Foundations/Icons" />
+
+# Icons
+
+Line icons on a 24-unit grid, with round caps, drawn in the text colour around them
+(`currentColor`), so they follow the theme and forced-colours modes. Outline icons use a 1.6 stroke;
+arrows and ticks are heavier, at 2 or more.
+
+An icon is always decorative (`aria-hidden`). The button or link around it carries the name, so an
+icon is never the only way to tell what something does.
+
+```tsx
+<Icon name="share" size={18} />
+```
+
+<Unstyled>
+  <Icons />
+</Unstyled>

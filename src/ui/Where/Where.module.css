@@ -216,7 +216,6 @@
 
   .title {
     font-size: min(35px, 8.9vw);
-    white-space: nowrap;
   }
 
   .heading > button + .title {

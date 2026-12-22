@@ -6,14 +6,29 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 StyleVersed targets WCAG 2.2 AA. These are guarantees, each checked by a test or in CI.
 
+## Seeing it
+
 - **Text reaches 4.5:1 on every generated surface (SC 1.4.3).** Fixed inks, measured by unit tests on the page and on the backdrop of every outfit tested.
-- **Clothes stand out from the backdrop.** It moves until every piece in view is 0.14 away from it in OKLab, in lightness and colour together, or as far as it can get. Every piece is also named beside the figure.
-- **Colour is never the only cue (SC 1.4.1).** Every swatch and block is named; selection shows a ring and a check, not just a colour.
+- **Clothes stand out from the backdrop.** It moves until every piece in view is 0.14 away from it in OKLab, in lightness and colour together, or as far as it can get.
+- **Colour is never the only cue (SC 1.4.1).** Every swatch is named, and so is every piece beside the figure; selection shows a ring and a check, not just a colour.
+- **Nothing is cut or scrolls sideways at 320 px (SC 1.4.10)**, which is a 1280 px laptop at 400% zoom, and wider letter, word and line spacing breaks no screen (SC 1.4.12). Lines wrap instead of ending in "…". The one exception is a line that says again what is a tap away.
+- **Forced colours (Windows contrast themes) keep every control's edge.** Buttons, chips and cards draw a system-colour border when the theme drops their fill.
+
+## Using it
+
+- **Everything works by keyboard (SC 2.1.1).** Native buttons, radios and a slider; disabled actions stay focusable (`aria-disabled`) so they can be found.
 - **Focus is always visible (SC 2.4.7, 2.4.11).** The two-tone ring, with a transparent outline for forced-colours modes.
 - **Targets are at least 24 × 24, and 44 on touch (SC 2.5.8).** Buttons are at least 44 px tall.
-- **Everything works by keyboard (SC 2.1.1).** Native buttons; disabled actions stay focusable (`aria-disabled`) so they can be found.
-- **Changes are announced.** A polite live region reads each new result; focus moves to the heading of each new screen.
+- **No gesture is the only way (SC 2.5.1, 2.5.7).** Every swipe has a button beside it. The compare line moves by dragging, by the arrow keys, or by a click or tap where it should go.
 - **Motion respects the system.** Transitions are switched off under `prefers-reduced-motion`.
 
-**Checked in CI:** axe on every app state in the end-to-end tests, and on every story and docs page
-here, in light and dark. Manual VoiceOver and NVDA passes happen before release.
+## Hearing it
+
+- **Each screen has its own title and one `h1`**, and focus moves to that heading when the screen changes.
+- **The figure is described in words**: "Olive soft blazer, light blue casual shirt, mid grey formal trousers and espresso leather loafers".
+- **Changes are announced.** A polite live region reads each new result.
+
+## How it is checked
+
+- **In CI:** axe on every app state in the end-to-end tests, and on every story and docs page here, in light and dark. `reflow.spec.ts` loads every screen at 320 px, and with wider text spacing at 390 and 1440 px.
+- **By hand, before launch:** keyboard order and focus on every screen, forced colours, and a screen-reader pass with the checklist in `docs/screen-reader-pass.md`.

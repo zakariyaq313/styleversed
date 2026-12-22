@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Keys } from './Keys.tsx';
 
 const meta = {
-  title: 'Parts/Keys',
+  title: 'Coming in v2/Keys',
   component: Keys,
   decorators: [
     (Story) => (

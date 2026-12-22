@@ -38,6 +38,13 @@
   background: var(--surface-raised);
 }
 
+/* Forced colours drop the fill, so every button keeps an edge to show it is one. */
+@media (forced-colors: active) {
+  .button {
+    border: 1px solid ButtonText;
+  }
+}
+
 .button:active {
   transform: translateY(1px);
 }

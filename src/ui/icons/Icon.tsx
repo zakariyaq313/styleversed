@@ -35,6 +35,9 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
+/** Every icon's name, for the Icons page in Storybook. */
+export const ICON_NAMES = Object.keys(PATHS) as IconName[];
+
 interface IconProps {
   name: IconName;
   size: number;

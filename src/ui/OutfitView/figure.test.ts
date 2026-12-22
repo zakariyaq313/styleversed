@@ -20,12 +20,15 @@ const suit = resolve({
 });
 
 describe('the outfit figure', () => {
-  it('is named by its pieces, a suit once, so colour is never the only cue', () => {
+  it('is named by its pieces in a sentence, a suit once, so colour is never the only cue', () => {
     expect(figureLabel(blazer)).toBe(
-      'Outfit: Soft blazer, Navy; Casual shirt, Optic White; Formal trousers, Mid Grey; Leather loafer, Tobacco',
+      'Navy soft blazer, optic white casual shirt, mid grey formal trousers and tobacco leather loafers',
+    );
+    expect(figureLabel(tee)).toBe(
+      'Optic white T-shirt, indigo rinse jeans and optic white canvas sneakers',
     );
     expect(figureLabel(suit)).toBe(
-      'Outfit: Suit, Navy; Formal shirt, Optic White; Closed formal lace-up, Black',
+      'Navy suit, optic white formal shirt and black closed formal lace-ups',
     );
   });
 });
