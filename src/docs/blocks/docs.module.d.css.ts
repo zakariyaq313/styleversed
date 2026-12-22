@@ -12,6 +12,8 @@ declare const styles: {
   readonly derivation: string;
   readonly familyName: string;
   readonly focusRow: string;
+  readonly icon: string;
+  readonly icons: string;
   readonly library: string;
   readonly lift: string;
   readonly modeCell: string;

@@ -55,7 +55,12 @@ for (const mode of ['light', 'dark'] as const) {
           phone ? { width: 390, height: 844 } : { width: 1280, height: 900 },
         );
         const scope = await open(page, entry, mode);
-        const results = await new AxeBuilder({ page }).include(scope).withTags(WCAG).analyze();
+        // The props table on a docs page is Storybook's own interface, not ours.
+        const results = await new AxeBuilder({ page })
+          .include(scope)
+          .exclude('.docblock-argstable')
+          .withTags(WCAG)
+          .analyze();
         expect(results.violations, entry.id).toEqual([]);
       });
     }
@@ -146,7 +151,11 @@ test.describe('in forced colours (Windows High Contrast)', () => {
   for (const [id, selector, count] of [
     ['parts-colourtile--row', '[role="radio"] > span:first-child', 7],
     ['parts-piecerow--list', 'button > span:first-child:not([aria-hidden])', 2],
-    ['parts-savedcard--default', 'button > span:nth-child(2) [aria-hidden="true"] > span', 4],
+    [
+      'coming-in-v2-savedcard--default',
+      'button > span:nth-child(2) [aria-hidden="true"] > span',
+      4,
+    ],
   ] as const) {
     test(`${id} keeps its colours`, async ({ page }) => {
       await open(page, story(id), 'light');

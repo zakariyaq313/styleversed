@@ -6,7 +6,7 @@ import { focusFirst, swatch } from '../storyKit.tsx';
 import { SavedCard } from './SavedCard.tsx';
 
 const meta = {
-  title: 'Parts/SavedCard',
+  title: 'Coming in v2/SavedCard',
   component: SavedCard,
   decorators: [
     (Story) => (

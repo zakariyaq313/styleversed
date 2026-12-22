@@ -242,3 +242,24 @@
   background: var(--ink);
   border-radius: 2px;
 }
+
+.icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 8px;
+  border-radius: var(--corner-key);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-size: 12px;
+}
