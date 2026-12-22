@@ -80,6 +80,18 @@
   }
 }
 
+/* At 320 px, a laptop at 400% zoom, the three steps still fit across (SC 1.4.10). */
+@media (max-width: 359px) {
+  .steps,
+  .step {
+    gap: 6px;
+  }
+
+  .step + .step::before {
+    width: 10px;
+  }
+}
+
 /* Forced colours drop the fill and the ring, so the circles are drawn with system colours. */
 @media (forced-colors: active) {
   .step .number {

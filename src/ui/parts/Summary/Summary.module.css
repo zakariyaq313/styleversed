@@ -32,7 +32,7 @@
   text-underline-offset: 3px;
 }
 
-/* On phones, one line: what doesn't fit is cut, and Change stays (D81). */
+/* On phones, Change stays beside the answers, which wrap rather than being cut (SC 1.4.10). */
 @media (max-width: 767px) {
   .summary {
     gap: 8px;
@@ -47,9 +47,6 @@
 
   .text {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .dot {

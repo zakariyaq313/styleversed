@@ -44,7 +44,7 @@ test('it says what the app does, and offers the three ways in', async ({ page })
   await expect(nav.first()).toHaveText('How outfits are judged');
   await expect(page.getByRole('figure')).toContainText('For the office:');
   await expect(
-    page.getByRole('img', { name: /soft blazer, olive; casual shirt, light blue/i }),
+    page.getByRole('img', { name: /olive soft blazer, light blue casual shirt/i }),
   ).toBeVisible();
 });
 

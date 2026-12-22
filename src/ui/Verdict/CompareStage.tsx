@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { resolve, type OutfitIds } from '../../engine/resolve.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { OutfitView } from '../OutfitView/OutfitView.tsx';
@@ -68,6 +68,13 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
     const percent = ((event.clientX - box.left) / box.width) * 100;
     setAt(clamp(((percent - FROM) / (TO - FROM)) * 100));
   };
+  /** A click or a tap on the stage puts the line there, so dragging is never the only way (SC 2.5.7). */
+  const jump = (event: MouseEvent) => {
+    const box = panel.current?.getBoundingClientRect();
+    if (!box || !compare) return;
+    const percent = ((event.clientX - box.left) / box.width) * 100;
+    setAt(clamp(((percent - FROM) / (TO - FROM)) * 100));
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     const step = STEP[event.key];
     if (!step) return;
@@ -76,6 +83,8 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
   };
 
   return (
+    // The handle is a slider for the keyboard; a click on the stage is a pointer's shortcut to it.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <section
       ref={panel}
       className={stage.stage}
@@ -84,6 +93,7 @@ export function CompareStage({ outfit, label, stamp = null, compare = null }: Co
       data-shape="card"
       data-held={held || undefined}
       aria-label="Your outfit on the figure"
+      onClick={compare ? jump : undefined}
     >
       <div ref={room} className={stage.room}>
         {height > 0 ? <OutfitView outfit={resolve(outfit)} label={label} height={tall} /> : null}

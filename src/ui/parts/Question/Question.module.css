@@ -76,10 +76,11 @@
   font: var(--type-meta);
 }
 
-/* One line each, so a long answer never pushes the chips below it while they're being pressed. So far
- * says it in full. */
-.main,
-.sub {
+/* While its chips are being pressed, the answer keeps to one line, so a longer one never pushes them
+ * down; So far says it in full. Otherwise nothing is cut: at 400% zoom or with wider text spacing,
+ * lines wrap (SC 1.4.10, 1.4.12). */
+.toggle[aria-expanded='true'] .sub,
+.toggle[aria-expanded='true'] .main {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
