@@ -771,7 +771,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *What it didn't find:* keyboard order, focus, headings, titles and landmarks were already right on every screen.
 - *Worth understanding:* axe reads the page's code, so it catches a missing name or a low contrast, but not text that is cut short, a page that only fits at one width, or a description that is correct but hard to listen to. Those need the page drawn and used: at 320 px, with wider spacing, in forced colours, and read out. That is why WCAG checks like reflow are tested by measuring the page, and why a person still listens once.
 - *Also worth understanding:* Storybook 11 sorts its sidebar when it builds its index, on the server, so the order set in the preview file had been silently ignored. It lives in `main.ts` now.
-- *Left for the owner:* the screen-reader pass, with `docs/screen-reader-pass.md`.
+- *The owner's screen-reader pass,* with Orca and `docs/screen-reader-pass.md`: every control, opening and closing was read and announced correctly.
 
 **Still to come:**
 1. Launch polish and the README case study.

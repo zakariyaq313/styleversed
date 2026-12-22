@@ -307,7 +307,7 @@ One short-lived branch and PR per item, at about 2 hours a day. The first plan's
 - **New screens:** Landing, Where, How, the result, Complete my outfit, Check my outfit, How outfits are judged and Share.
 - **The cutover** (D80): the redesign is the site, and the first app is gone.
 - **Phones** (D81): their own layouts for every screen, and the phone's share menu.
-- **Accessibility audit and Storybook polish** (D82). The owner's screen-reader pass remains, before launch.
+- **Accessibility audit and Storybook polish** (D82), and the owner's screen-reader pass with Orca (22 Dec): everything was read and announced correctly.
 
 **Left for v1**
 1. **Launch:** first-load polish, README case study, the domain (and its address on the card), final deploy.
