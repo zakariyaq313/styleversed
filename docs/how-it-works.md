@@ -85,12 +85,12 @@ Before any piece is chosen, the theme is a plain grey; that result is exactly wh
 
 ### One outfit's path through the rules
 1. **Resolve** (`resolve.ts`): garment and colour ids become full pieces with their data. A suit fills two slots.
-2. **Gates** (`gates.ts`, 16 of them): hard rules. An outfit that fails any gate is never suggested. Examples:
+2. **Gates** (`gates.ts`, 18 of them): hard rules. An outfit that fails any gate is never suggested. Examples:
    - Pieces two formality levels apart.
    - A piece outside the event's window.
    - Two accent colours.
    - Specific clashes ("vetoes"), such as Oxfords with jeans.
-3. **Score** (`score.ts`, 34 terms): soft preferences, each worth a few points either way. The biggest bonuses are the 9 **canon pairs**, classic combinations most sources agree on, such as a navy jacket with grey trousers or grey with brown shoes.
+3. **Score** (`score.ts`, 44 terms): soft preferences, each worth a few points either way. The biggest bonuses are the 9 **canon pairs**, classic combinations most sources agree on, such as a navy jacket with grey trousers or grey with brown shoes.
 4. **Rank** (`rank.ts`): by score, then a fixed tie-break (non-tonal first, darker shoes, common colours before rare, catalogue order). There is no randomness, so the order is reproducible.
 
 ### What the event changes
@@ -325,7 +325,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 
 **Before code (3–7 Dec).**
 - *Owner's calls:*
-  - Western menswear in solid colours first, with a data model that doesn't block womenswear or patterns later.
+  - Western menswear in solid colours first, with a data model that leaves room to grow.
   - Deterministic ranking instead of weighted randomness: a question like "what goes with this shirt?" should give the same answer every time.
   - No AI model in the product.
   - The name StyleVersed.
@@ -529,13 +529,11 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - The entry is E4: the figure already dressed in the engine's real pick, with its reason, and each piece labelled to swap for yours.
   - The editor's pick was E4's drawer, revised: garments as chips that wrap to any count (shoes have ten), one line under them for the chosen garment's tell, compact colour rows.
   - Then the bigger call (D45): the per-piece "his" and "yours" states were confusing, because the app mixed what you tell it with what it tells you. So everything becomes one path, "Suggest an outfit": where you're going, then one optional page (wearing something already, jacket, weather, look, colour approach, colours to avoid), then the outfit. Wearing all four pieces gives a verdict, so check needs no path of its own.
-  - Your wardrobe, every outfit your own clothes make and where to wear each, is a second feature for later.
   - Stage 1, "Where are you going?", is designed (S1d and S1f on the canvas): the events as soft tiles in three groups, and a panel beside them that says what the chosen event means (a wedding also asks day or evening), with Next. Nothing is chosen on arrival, so the panel only appears after the first tap; a pre-chosen event would quietly decide for most visitors, since people usually keep a default.
   - Stage 2 is designed (S2e): "How do you like it?", six one-line rows with their defaults selected. The owner cut the choices to what anyone can answer at a glance (D46): weather is Any, Hot, Mild, Cold or Rainy with no degrees; five looks; three colour approaches; five colour groups to avoid.
   - Then a step back (D47). Adding your own pieces on stage 2 felt wrong for the main flow, so the main path takes none of yours, and two tools sit beside it, each named by what it takes and gives: "Complete my outfit" (the piece picker drawn as P1, then where and how) and "Check my outfit" (everything you have on, then where). "Check", not "Rate", because it gives a verdict, not a score. On the result, what you touch changes and nothing else moves; "Build around this" rebuilds the rest on purpose.
 - *Found along the way:*
   - The catalogue has a tell only for garments people confuse (chinos, formal trousers, linen trousers…), not for jeans, shorts or joggers. A tell drafted for jeans was removed from the canvas, because it wasn't the data's.
-  - A twelve-piece wardrobe (a navy soft blazer, five tops, three trousers, three shoes) makes 90 combinations, but only 48 pass every rule at one event or more: 40 for meeting friends or dinner, 30 for the office, 5 for a client meeting or wedding. The rest fail everywhere, for example a navy blazer with indigo jeans (too close), a navy T-shirt under the navy blazer, black derbies with khaki chinos. That gap is the wardrobe feature's whole point.
 
 **Session 13i (18 Dec): the result and "Nothing fits", designed.**
 - *Designed:* the result screen in three variants plus two states, and "Nothing fits" in seven variants, on the canvas's page 5. Every outfit is the engine's real output, drawn by the app's own figure compositor.
@@ -778,4 +776,4 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 
 Then v2: Saved, and the keyboard shortcuts.
 
-Later: your wardrobe (every outfit your clothes make, and where to wear each), going without shoes at home, a leather jacket and a roll-neck.
+Later: going without shoes at home, a leather jacket and a roll-neck.

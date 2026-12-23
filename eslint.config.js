@@ -17,7 +17,7 @@ export default tseslint.config(
       'coverage',
       'playwright-report',
       'test-results',
-      'design-reference',
+      'private',
       'storybook-static',
     ],
   },
