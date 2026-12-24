@@ -23,7 +23,7 @@ const shared: Shared = {
     ground: themeFor(themeItems(outfit)).light.tokens.stage,
   },
   link: 'https://example.com/?s=result&ev=friends&o=layer:unstructured-blazer.olive',
-  file: 'styleversed-balanced-neutrals.png',
+  file: 'suittheday-balanced-neutrals.png',
 };
 
 /** The dialog open, and a button to open it again. */

@@ -4,7 +4,7 @@ import { App } from './App.tsx';
 import './styles/index.css';
 
 const root = document.getElementById('root');
-if (!root) throw new Error('StyleVersed: #root element missing from index.html');
+if (!root) throw new Error('SuitTheDay: #root element missing from index.html');
 
 createRoot(root).render(
   <StrictMode>

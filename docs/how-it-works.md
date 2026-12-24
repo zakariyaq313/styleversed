@@ -1,4 +1,4 @@
-# How StyleVersed works
+# How SuitTheDay works
 
 A guide to the app's structure and the ideas inside it, kept current every session. It explains how the parts fit together and why they are built the way they are. Three other files go deeper:
 - `CLAUDE.md`: the spec, the exact contract each part must meet.
@@ -11,7 +11,7 @@ The last section is a session log: what each session built, the calls the owner 
 
 ## 1. The app in one minute
 
-StyleVersed suggests an outfit. You say where you're going, then, if you like, how you'd like it, and it shows six outfits that work, best first. Each has a name and a one-sentence reason, and any piece can be changed.
+SuitTheDay suggests an outfit. You say where you're going, then, if you like, how you'd like it, and it shows six outfits that work, best first. Each has a name and a one-sentence reason, and any piece can be changed.
 
 1. **Where are you going?** One of twelve everyday events (office, wedding, dinner out…) or "No particular event". Each event sets a formality level and leans towards its own garments and colours.
 2. **How do you like it?** Jacket or not, the weather, a look, a colour approach, colours to avoid. Every answer is optional.
@@ -328,7 +328,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - Western menswear in solid colours first, with a data model that doesn't block womenswear or patterns later.
   - Deterministic ranking instead of weighted randomness: a question like "what goes with this shirt?" should give the same answer every time.
   - No AI model in the product.
-  - The name StyleVersed.
+  - A name for the app (changed on 24 December, D84).
   - The outfit card in v1.
   - v1 is a complete product, not a beta.
   - UI only from designs he has approved.
@@ -414,7 +414,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
   - Why tokens are rounded before they are measured: the test checks what the browser is given.
 
 **Repo made private (11 Dec).**
-- *Owner's call:* StyleVersed may earn on its own, so the know-how in the repo stays private until he decides otherwise. No paid plan for now: deploys are paused instead, and the live site is offline. He's open to a free or cheap backend later.
+- *Owner's call:* SuitTheDay may earn on its own, so the know-how in the repo stays private until he decides otherwise. No paid plan for now: deploys are paused instead, and the live site is offline. He's open to a free or cheap backend later.
 
 **Session 13 (13 Dec): the results screen.**
 - *Built:* the outfit figure, the stage, six alternatives, the editor and See all, ranked by the engine in its worker; the worker starts at step 2 with a warm-up ranking. Every state has Storybook stories, axe passes on all of them in both modes, and the flows have browser tests.
@@ -512,7 +512,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 
 **Session 13g (17 Dec): redesign research and three concepts.**
 - *Why:* the owner felt the app hadn't lived up to what they wanted, and named the main problem as an unclear purpose. They asked for a rethink of the interface from scratch, keeping the engine, the catalogue, the photo figure and the accessibility bar.
-- *Built:* the report "StyleVersed product and UX direction" (`docs/reports/`, notes in `docs/research_notes/`), covering competitors, what men actually ask, interface patterns and design language. Then a brief and three end-to-end concepts on the redesign canvas, four screens each (entry, building, results, check):
+- *Built:* the report "SuitTheDay product and UX direction" (`docs/reports/`, notes in `docs/research_notes/`), covering competitors, what men actually ask, interface patterns and design language. Then a brief and three end-to-end concepts on the redesign canvas, four screens each (entry, building, results, check):
   - A, "Next best": open on a ranked outfit and its reason; mark what you own, press Next best; mark all four and you get a verdict.
   - B, "Ask": answer the three questions men ask ("What goes with my…", "What do I wear to…", "Does this go together?").
   - C, "Dress him": the figure is the interface; put pieces on him and he finishes the outfit or judges it.
@@ -772,6 +772,11 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Worth understanding:* axe reads the page's code, so it catches a missing name or a low contrast, but not text that is cut short, a page that only fits at one width, or a description that is correct but hard to listen to. Those need the page drawn and used: at 320 px, with wider spacing, in forced colours, and read out. That is why WCAG checks like reflow are tested by measuring the page, and why a person still listens once.
 - *Also worth understanding:* Storybook 11 sorts its sidebar when it builds its index, on the server, so the order set in the preview file had been silently ignored. It lives in `main.ts` now.
 - *The owner's screen-reader pass,* with Orca and `docs/screen-reader-pass.md`: every control, opening and closing was read and announced correctly.
+
+**Session 36 (24 Dec): the name (D84).**
+- *Built:* the app has its final name, SuitTheDay, in the code, the docs and the site's address.
+- *How we know only the name changed:* every screen's tests passed again, and the header and the card were photographed before and after.
+- *Worth understanding:* GitHub Pages serves a project at `/<repository>/`, and Vite writes that path into every file the page asks for. So the repository's name and `base` in `vite.config.ts` have to change together, or the page loads and none of its scripts do.
 
 **Still to come:**
 1. Launch polish and the README case study.

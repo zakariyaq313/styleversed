@@ -14,8 +14,8 @@ const SUIT: OutfitIds = { ...DENIM, layer: ['suit', 'navy'], bottom: null };
 describe('sharing an outfit', () => {
   it('links to the exact outfit, even when it is the first suggestion', () => {
     const flow: Flow = { ...START, screen: 'result', event: 'friends' };
-    const link = shareLink(flow, DENIM, 'https://example.com/styleversed/?s=result');
-    expect(link).toMatch(/^https:\/\/example\.com\/styleversed\/\?s=result&ev=friends&o=/);
+    const link = shareLink(flow, DENIM, 'https://example.com/suittheday/?s=result');
+    expect(link).toMatch(/^https:\/\/example\.com\/suittheday\/\?s=result&ev=friends&o=/);
     expect(readFlow(new URL(link).search)).toEqual({ ...flow, outfit: DENIM });
   });
 
@@ -34,10 +34,10 @@ describe('sharing an outfit', () => {
 
   it('names the file after the outfit and its colours', () => {
     expect(cardFile('Balanced Neutrals', DENIM)).toBe(
-      'styleversed-balanced-neutrals-optic-white-indigo-rinse-optic-white.png',
+      'suittheday-balanced-neutrals-optic-white-indigo-rinse-optic-white.png',
     );
     expect(cardFile('Smart Casual High-Low', SUIT)).toBe(
-      'styleversed-smart-casual-high-low-navy-optic-white-optic-white.png',
+      'suittheday-smart-casual-high-low-navy-optic-white-optic-white.png',
     );
   });
 });

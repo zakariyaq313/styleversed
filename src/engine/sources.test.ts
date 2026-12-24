@@ -43,13 +43,13 @@ describe('sourceLine', () => {
 
   it('says plainly when a rule is our own heuristic', () => {
     expect(sourceLine('outside-event', 'heuristic')).toBe(
-      'From StyleVersed’s formality ranges, a heuristic rather than a published rule.',
+      'From SuitTheDay’s formality ranges, a heuristic rather than a published rule.',
     );
     expect(sourceLine('veto:three-way-spread', 'heuristic')).toBe(
-      'A StyleVersed heuristic rather than a published rule.',
+      'A SuitTheDay heuristic rather than a published rule.',
     );
     expect(sourceLine('R2-soft-blur', 'heuristic')).toBe(
-      'A StyleVersed heuristic, after Effortless Gent, Flusser, Permanent Style.',
+      'A SuitTheDay heuristic, after Effortless Gent, Flusser, Permanent Style.',
     );
   });
 });

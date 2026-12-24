@@ -1,6 +1,6 @@
 # Plain-language garment names and retailer colour vocabulary (UK, US, Europe-English, India), 2026
 
-Researched 2026-12-09 for StyleVersed's 29 garments (`src/data/garments.ts`) and 48 colours (`src/data/colors.ts`).
+Researched 2026-12-09 for SuitTheDay's 29 garments (`src/data/garments.ts`) and 48 colours (`src/data/colors.ts`).
 
 **Method and its limits (read first).**
 - **Fetched directly and readable:** J.Crew men's clothing navigation, Charles Tyrwhitt UK shirts navigation, Gap men's navigation.

@@ -23,7 +23,7 @@ async function run(): Promise<void> {
   const rows = $('rows');
   rows.replaceChildren();
   const lines = [
-    `StyleVersed ranking benchmark · ${new Date().toISOString()}`,
+    `SuitTheDay ranking benchmark · ${new Date().toISOString()}`,
     `${navigator.userAgent} · ${String(navigator.hardwareConcurrency)} cores`,
     '',
   ];

@@ -1,4 +1,4 @@
-# CLAUDE.md: StyleVersed
+# CLAUDE.md: SuitTheDay
 
 An outfit colour-matching studio for Western menswear. **It suggests an outfit** (D45–D47): you say where you're going and, optionally, how you'd like it (jacket, weather, look, colour, colours to avoid), and it ranks every outfit that fits using researched menswear conventions (not colour-wheel maths): the best one, varied alternatives, and any piece changeable, each explained in plain English. Two tools sit beside it: **Complete my outfit** (some pieces you have; it fills in the rest) and **Check my outfit** (everything you have on; a verdict, the rule behind each point, and the smallest fix). Any outfit can be shared as a link or downloaded as a collectible **outfit card**. A later feature works out every outfit your own wardrobe makes.
 
@@ -21,7 +21,7 @@ The full log, with reasons, is in `docs/decisions.md`.
 - **The outfit card is in v1:** a designed, collectible image drawn on a canvas by our own code.
 - **Static app.** No backend, no login, no paid APIs. Persistence lives in LocalStorage.
 - **Photo upload and eyedropper are stretch**, not v1.
-- **The design is approved** (desktop, 2026-12-19). The spec is the Claude Design canvas "StyleVersed redesign"; §8.4 names the board for each screen. The phone layouts are D81. The first design (2026-12-09, exported to the git-ignored `design-reference/`) and the app built from it are history (D80). The repo's design documentation is Storybook (§8.6). No OKLCH values, scores or ranks in the app.
+- **The design is approved** (desktop, 2026-12-19). The spec is the Claude Design canvas "SuitTheDay redesign"; §8.4 names the board for each screen. The phone layouts are D81. The first design (2026-12-09, exported to the git-ignored `design-reference/`) and the app built from it are history (D80). The repo's design documentation is Storybook (§8.6). No OKLCH values, scores or ranks in the app.
 - **UI is design-first.** No UI work (layout, components, tokens, typography, visual styling) starts until the owner has approved its design. Since 2026-12-14 the agent creates the designs as Claude Design artifacts from Claude Code and the owner reviews them on the canvas. The agent implements approved designs; it doesn't invent UI. Logic, data, tests and infrastructure need no design.
 - **The agent commits; the owner merges.** Each session gets a short-lived branch off `main` (e.g. `session-6-scoring`). The agent commits with the `Co-Authored-By: Claude` trailer, pushes, and opens a pull request whose description says what changed and why. Each session also updates `docs/how-it-works.md`: the guide to the app's structure, and a session log entry (what was built, the owner's calls, what is worth understanding). CI runs on the PR; the owner merges. If the previous PR isn't merged yet, the new branch stacks on it and the PR says so. The agent never merges or pushes to `main`. A GitHub ruleset enforces it on the public repo: pull requests only, CI must pass, no force-push.
 
@@ -40,7 +40,7 @@ The full log, with reasons, is in `docs/decisions.md`.
 12. **Accessibility:** WCAG 2.2 AA; everything in §9 passes, and axe reports no violations.
 13. **Keyboard:** full keyboard operation. The single-key shortcuts and their sheet moved to v2 (D71).
 14. **Responsive:** desktop-first, usable on a 360 px phone.
-15. **Design system:** Storybook documents the foundations and every component in every state, with axe on each story. Published at `/styleversed/storybook/`.
+15. **Design system:** Storybook documents the foundations and every component in every state, with axe on each story. Published at `/suittheday/storybook/`.
 16. **Shipped:** deployed, with a README case study (architecture, colour maths, ranking, accessibility, how it was built with an agent).
 
 ## 3. Not in v1 (cut list)
@@ -58,7 +58,7 @@ Saved outfits and single-key shortcuts (v2, D71) · See all and the contrast fil
 - **Lint:** ESLint 10 (typescript-eslint strict + stylistic type-checked, jsx-a11y strict, react-hooks) and Prettier. `no-restricted-imports` enforces the React-free cores (§5).
 - **Toolchain:** Node 26 LTS (`.nvmrc`), pnpm 12. **TypeScript stays below 6.1** until typescript-eslint supports TS 7. jsx-a11y 6.10.2 declares ESLint ≤ 9 but was verified on 10; its peer warning is allowed in `pnpm-workspace.yaml`.
 - **Fonts:** Bricolage Grotesque at 800 (display, opsz 12–96) and DM Sans (everything else, with optical sizes), self-hosted from Fontsource with `font-display: swap`; see `src/styles/fonts.css`. The card renderer loads the same fonts through `FontFace` before drawing.
-- **Deploy:** GitHub Pages at `/styleversed/` (Vite `base`). `.github/workflows/ci.yml` runs typecheck, lint, format check, unit tests, and e2e plus axe on every push to `main` and every PR. Every push to `main` deploys. The repo is public again (2026-12-14): a public showcase, as first planned.
+- **Deploy:** GitHub Pages at `/suittheday/` (Vite `base`). `.github/workflows/ci.yml` runs typecheck, lint, format check, unit tests, and e2e plus axe on every push to `main` and every PR. Every push to `main` deploys. The repo is public again (2026-12-14): a public showcase, as first planned.
 - **Design system:** Storybook **11.0.3, pinned** (React + Vite builder, docs and accessibility add-ons; checked against Vite 8, React 19 and TypeScript 6). MDX pages for the foundations. Built into `dist/storybook`, so it deploys with the app. Axe on every story runs through Playwright (`tests/e2e/storybook.spec.ts`), not a separate runner.
 - **CSS Module types:** `scripts/css-module-types.ts` writes an exact `.module.d.css.ts` per module; `pnpm typecheck` fails if one is stale; `pnpm css-types` refreshes them.
 - **Ask before adding any dependency** not listed here.
@@ -229,7 +229,7 @@ The canvas is the layout spec (desktop, 1440 × 900); the boards are in brackets
 A designed, collectible image of one outfit, the kind people keep. It is not a screenshot.
 - `layout.ts` turns a `RankedOutfit` plus theme into a **draw list** (rects, text runs, positions) at a fixed card size. This is pure and unit-tested: text fits, contrast passes, and nothing overflows with the longest names.
 - `draw.ts` paints the list on a canvas. It gamut-maps every colour with `src/color/` and converts it to sRGB, and places letters one by one, since a canvas's own `letterSpacing` isn't in every browser.
-- **The face (D50, D78, canvas OC11; built in `layout.ts`):** 1080 × 1512 on the outfit's backdrop (the light mode's `stage`, D67). Left: "StyleVersed" above the name (Bricolage, 108 px on two lines, smaller if it doesn't fit), then the event's phrase and "{effect} · {level name}". The figure stands centred in the 760 px column, 1070 px tall, 44 px off the bottom; "Classic." is stamped by the figure's shoulder when the outfit holds a canon pair. Right: a 320 px column of one colour block per piece by area weight (a suit is one block), each named with its colour and garment (shoes in the plural), in ink or paper by contrast (black or white if neither reaches 4.5:1). No raw numbers on the face: the level is named. The site's address joins "StyleVersed" once there is a domain (D78).
+- **The face (D50, D78, canvas OC11; built in `layout.ts`):** 1080 × 1512 on the outfit's backdrop (the light mode's `stage`, D67). Left: "SuitTheDay" above the name (Bricolage, 108 px on two lines, smaller if it doesn't fit), then the event's phrase and "{effect} · {level name}". The figure stands centred in the 760 px column, 1070 px tall, 44 px off the bottom; "Classic." is stamped by the figure's shoulder when the outfit holds a canon pair. Right: a 320 px column of one colour block per piece by area weight (a suit is one block), each named with its colour and garment (shoes in the plural), in ink or paper by contrast (black or white if neither reaches 4.5:1). No raw numbers on the face: the level is named. The site's address joins "SuitTheDay" once there is a domain (D78).
 - `ui/Share/paintCard.ts` loads the fonts and the figure, then paints the card on the dialog's canvas; Download saves that canvas as a PNG with `toDataURL` (not `toBlob`, which Chrome puts off until the page is idle). `state/share.ts` makes the link and the file name, which carries the outfit's strategy and colours. On phones `nativeShare.ts` hands the same picture to the Web Share API.
 - Text is measured by a function the caller passes (the canvas's `measureText` in the app), so the layout is tested without a canvas: fit with every strategy name, event and the longest names, and contrast for every library colour and backdrop hue (`layout.test.ts`).
 
@@ -238,7 +238,7 @@ The repo's design documentation is Storybook, not the design export.
 - **Foundations (MDX):** each colour role and where it comes from, with a live outfit control that shows the theme and contrast ratios updating; the type scale (Bricolage Grotesque, DM Sans); corners, lifts and space; the focus ring; the colour library with roles, shopper families and aliases; the accessibility guarantees.
 - **Components:** a story per state from the approved component sheet (default, hover, selected, pressed, disabled, keyboard focus), under at least a light, a dark and a saturated outfit theme. Every component has a generated docs page (`autodocs`): its description, props and stories. Parts drawn for v2 sit under "Coming in v2". The sidebar's order is `storySorts` in `.storybook/main.ts` (D82).
 - **Quality:** the a11y add-on runs axe on every story in CI; stories feed the screenshot review loop.
-- Published from CI next to the app, at `/styleversed/storybook/`.
+- Published from CI next to the app, at `/suittheday/storybook/`.
 
 ## 9. Accessibility (WCAG 2.2 AA, enforced)
 - **1.4.1:** colour is never the only cue; every swatch and block is named.

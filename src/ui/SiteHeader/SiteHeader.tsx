@@ -35,10 +35,10 @@ export function SiteHeader({
       <button
         type="button"
         className={styles.wordmark}
-        aria-label="StyleVersed, home"
+        aria-label="SuitTheDay, home"
         onClick={onHome}
       >
-        StyleVersed
+        SuitTheDay
       </button>
       <nav aria-label="Site" className={styles.nav}>
         {onJudged ? (

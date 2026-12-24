@@ -1,4 +1,4 @@
-# Layers and footwear for StyleVersed v1 (Western menswear, solid colours)
+# Layers and footwear for SuitTheDay v1 (Western menswear, solid colours)
 
 Research date: 2026-12-07. Scale: 1 Athleisure/lounge · 2 Casual · 3 Smart casual · 4 Business casual/tailored casual · 5 Business formal.
 Colour ids refer to `src/data/colors.ts`. Labels: **[consensus]** means several independent sources agree. **[one school]** means a named source or camp holds it and others dispute it. **[inference]** is my own reasoning from the cited material, with no source stating it directly.

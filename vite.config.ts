@@ -9,7 +9,7 @@ const input = {
 };
 
 export default defineConfig({
-  base: '/styleversed/',
+  base: '/suittheday/',
   plugins: [react()],
   build: {
     rolldownOptions: { input },

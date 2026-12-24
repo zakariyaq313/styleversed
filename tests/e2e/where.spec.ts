@@ -35,13 +35,13 @@ test('the landing’s main button opens it, and Back returns', async ({ page }) 
   await expect(heading(page)).toHaveText('Where are you going?');
   // Keyboard and screen-reader users carry on from the question.
   await expect(heading(page)).toBeFocused();
-  await expect(page).toHaveTitle('Where are you going? · StyleVersed');
+  await expect(page).toHaveTitle('Where are you going? · SuitTheDay');
   await page.goBack();
   await expect(heading(page)).toHaveText(/^Say where you’re going/);
-  await expect(page).toHaveTitle('StyleVersed');
+  await expect(page).toHaveTitle('SuitTheDay');
   await page.goForward();
   await expect(heading(page)).toHaveText('Where are you going?');
-  await page.getByRole('button', { name: 'StyleVersed, home' }).click();
+  await page.getByRole('button', { name: 'SuitTheDay, home' }).click();
   await expect(heading(page)).toHaveText(/^Say where you’re going/);
 });
 
@@ -112,7 +112,7 @@ test('the answers still work when the browser refuses to write the address', asy
   await open(page);
   await choose(page, 'Dinner out');
   await expect(page.getByRole('heading', { level: 2, name: 'Dinner out' })).toBeVisible();
-  await page.getByRole('button', { name: 'StyleVersed, home' }).click();
+  await page.getByRole('button', { name: 'SuitTheDay, home' }).click();
   await expect(heading(page)).toHaveText(/^Say where you’re going/);
 });
 
@@ -142,8 +142,8 @@ test('a screen whose address was refused gets its history entry once the browser
       throw new DOMException('Too many calls', 'SecurityError');
     };
   });
-  await page.getByRole('button', { name: 'StyleVersed, home' }).click();
-  await expect(page).toHaveURL(/\/styleversed\/$/);
+  await page.getByRole('button', { name: 'SuitTheDay, home' }).click();
+  await expect(page).toHaveURL(/\/suittheday\/$/);
 });
 
 test('the arrow keys move through the events, then Tab reaches Next', async ({ page }) => {
