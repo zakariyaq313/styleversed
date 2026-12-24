@@ -702,3 +702,8 @@ It was called StyleVersed until now. The new name is used everywhere, including 
 - *The word* is the owner's: a single word that fits only casual clothes. "Timeless" and "Iconic" would fit a suit as well, and "Staple" describes one garment.
 - *Nothing else moves:* the scores, the order and "Classic pairing" under "Why this works" are the same. 23 of the 78 are stamped now, 18 Classic and 5 Effortless.
 - *The landing's outfit* no longer earns one, so the landing shows no stamp.
+
+**2026-12-24 · D86 The site lives at suittheday.com (owner, session 38).**
+- *Hosting stays on GitHub Pages* (free, and it deploys from CI), with DNS at the registrar. GitHub makes the certificate, so nothing else sits in between.
+- *Served from the root:* Vite's `base` goes back to `/`, and Storybook is at `/storybook/`. GitHub forwards the old github.io address.
+- *No address on the card,* which replaces D78's plan to add it with the domain. The owner saw it drawn beside "SuitTheDay" and preferred the name alone, which already is the address.

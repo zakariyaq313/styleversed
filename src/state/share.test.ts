@@ -14,8 +14,8 @@ const SUIT: OutfitIds = { ...DENIM, layer: ['suit', 'navy'], bottom: null };
 describe('sharing an outfit', () => {
   it('links to the exact outfit, even when it is the first suggestion', () => {
     const flow: Flow = { ...START, screen: 'result', event: 'friends' };
-    const link = shareLink(flow, DENIM, 'https://example.com/suittheday/?s=result');
-    expect(link).toMatch(/^https:\/\/example\.com\/suittheday\/\?s=result&ev=friends&o=/);
+    const link = shareLink(flow, DENIM, 'https://example.com/?s=result');
+    expect(link).toMatch(/^https:\/\/example\.com\/\?s=result&ev=friends&o=/);
     expect(readFlow(new URL(link).search)).toEqual({ ...flow, outfit: DENIM });
   });
 

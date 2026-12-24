@@ -7,7 +7,7 @@
  * The look is the approved card (canvas board OC11): the name large on the left with the brand
  * above it and the event and level below, the figure standing centred in the left column, and one
  * colour block per piece down the right, sized by the area the piece covers. Two things changed
- * since (D78): the ground is the app's backdrop colour, and the link waits for the site's domain.
+ * since: the ground is the app's backdrop colour (D78), and there is no link on it (D86).
  */
 import { contrastRatio } from '../color/contrast';
 import { hexToSrgb, srgbToOklch, type Oklch } from '../color/convert';

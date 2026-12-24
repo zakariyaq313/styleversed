@@ -36,9 +36,9 @@ function fakeWorker() {
 describe('the figure client', () => {
   it('sends the app base with each ask and resolves with the bitmap', async () => {
     const { worker, sent } = fakeWorker();
-    const client = createFigureClient(() => worker, '/suittheday/');
+    const client = createFigureClient(() => worker, 'https://example.com/');
     await expect(client.draw(ask(0.9))).resolves.toEqual({ top: 0.9 });
-    expect(sent[0]?.base).toBe('/suittheday/');
+    expect(sent[0]?.base).toBe('https://example.com/');
   });
 
   it('draws an outfit once while it stays among the recent ones', async () => {
