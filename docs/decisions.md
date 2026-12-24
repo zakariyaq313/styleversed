@@ -5,7 +5,7 @@ Format: date · decision · why. Newest at the bottom. Update CLAUDE.md whenever
 ---
 
 **2026-12-03 · Scope: Western menswear, solid colours.**
-Keeps v1 shippable in 3 weeks. Patterns, womenswear, one-piece and non-Western wear are later; the data model (`SlotDef.covers`, `SurfaceSpec.pattern`, `catalog`) keeps them additive.
+Keeps v1 shippable in 3 weeks, and the data model leaves room to grow.
 
 **2026-12-04 · Guided Mode uses researched conventions, not colour-wheel harmonies.**
 Menswear sources agree that value contrast and chroma restraint matter more than hue relationships. Rules live in `docs/styling-rules.md`, each labelled consensus, one school or product heuristic.
@@ -20,9 +20,6 @@ Garment visuals were explored in depth, and all three routes stalled the project
 - **Photo recolouring:** recolouring a light garment photo in linear light (`target × Y/Y_median`) looked real and matched swatches within ΔEok < 0.001. It is the preferred future approach, but it needs a photo shoot.
 
 A flat swatch is also the most honest colour display. `OutfitView` isolates rendering, so visuals become a later single-component upgrade (CLAUDE.md §13, stretch 1).
-
-**2026-12-07 · Photo upload and eyedropper moved to stretch.**
-HEIC decoding, white-balance handling and an accessible magnifier would cost 4–6 sessions that v1 needs for the core.
 
 **2026-12-07 · The app has a name.**
 Chosen by the owner (since changed, D84). It replaces the working name "Outfit Colour Studio" and the earlier candidate list.
@@ -102,7 +99,7 @@ The owner's review found the prefilled result confusing: a result only means som
 The 15-second test now means: a first-time visitor understands the three choices and reaches a result in three taps.
 
 **2026-12-09 · Custom Mode becomes "Check my outfit".**
-A separate Guided/Custom switch asked people to understand a mode before they had a result. Checking a complete outfit is what Custom Mode was for, so it becomes the second path. The result is a verdict ("This works", "Two things to look at"), one line per check with its source and evidence tier, and computed fixes: for each failing piece, the nearest garment that fits the event, keeping the colour where it can; brown for black shoes with khaki, stone or sand; and "both changes" when there are several. Applying a fix re-checks at once and offers to go back. Custom colours outside the library are not exposed in v1; `ColorRef.custom` stays in the model for the eyedropper (stretch).
+A separate Guided/Custom switch asked people to understand a mode before they had a result. Checking a complete outfit is what Custom Mode was for, so it becomes the second path. The result is a verdict ("This works", "Two things to look at"), one line per check with its source and evidence tier, and computed fixes: for each failing piece, the nearest garment that fits the event, keeping the colour where it can; brown for black shoes with khaki, stone or sand; and "both changes" when there are several. Applying a fix re-checks at once and offers to go back. Custom colours outside the library are not exposed in v1; `ColorRef.custom` stays in the model.
 
 **2026-12-09 · Pins are removed from the interface.**
 Choosing a garment or colour keeps it; "Not decided" and "Any colour" let the app suggest. The engine's `Pin` stays, derived from what was chosen. Nothing else needs a pin toggle.
@@ -434,7 +431,6 @@ The three paths (find what goes, whole outfit, check) become one: suggest an out
 - **The result:** the figure, the strategy name, the reason, and "Why this works" one level down. A summary line ("For drinks · Rugged · no greens · Change") returns to stage 2 with every answer kept. Each piece has a tab. A worn piece reads "You're wearing this" and offers Change; any other piece shows the ranked list for its slot, with "Put on". The six alternatives and See all stay reachable. "Nothing fits" names the choice whose release brings back the most outfits.
 - **Carried from the editor rounds (canvas, 17 Dec):** garments as wrapping chips with one line under them for the chosen garment's plain name, precise term and tell; colours as compact rows (usual, then less common), with search; a tab per piece.
 - **Not asked, on purpose:** likes (look and colour cover them, D42), age and region (D42), and preferred garment kinds (look steers them).
-- **Second feature, later: your wardrobe.** Add what you own and see every outfit it makes that works, ranked, with the events each suits and the reason each other combination is left out. On a twelve-piece example wardrobe, 48 of 90 combinations pass every rule at one or more events. It includes "the one piece that would add the most outfits" if a benchmark shows it is cheap, as information only, never with a shop link; otherwise that waits in Stretch.
 - *Replaces:* D42's two-path flow and the three-step start (§2.1), and D44's interaction (putting pieces on an undressed figure). D44's look and principles stay: the figure is the hero, every answer carries its reason, everything is named.
 - *Why:* "Suggest me an outfit" is one sentence anyone understands. The research (`docs/reports/SuitTheDay product and UX direction.md`) found that people want an answer before they invest effort, and the D42 defaults already make every preference optional.
 
@@ -452,10 +448,9 @@ The owner asked for less to read and decide on every screen ("hot is hot, cold i
 **2026-12-18 · D47 One main path and two tools (owner).**
 D45 folded every job into one path, with your own pieces added on stage 2. On the canvas the owner found that row wrong for the main flow, and chose a clear hierarchy instead:
 - **Suggest an outfit (the main path):** Where, then How (D46's rows without "Already wearing"), then his outfit. It takes none of the visitor's pieces: only the event and their preferences.
-- **Complete my outfit (a tool):** the pieces you have (one to three, through the piece picker drawn as P1: piece, then garment chips with the tell line, then colour), then Where, then How; he fills in the rest around them. The wardrobe reuses this picker.
+- **Complete my outfit (a tool):** the pieces you have (one to three, through the piece picker drawn as P1: piece, then garment chips with the tell line, then colour), then Where, then How; he fills in the rest around them.
 - **Check my outfit (a tool):** everything you have on, then Where; the verdict, the reasons for and against, and the smallest fix. "Check", not "Rate": it gives a verdict, not a score ("nothing to score you").
 - **Changing a piece on the result:** what you touch changes and nothing else moves. Tapping a piece shows his best options for it first, then any garment and colour; the chosen piece goes on and the reason and verdict update. "Build around this" rebuilds the rest on purpose, through Complete.
-- **Your wardrobe** stays a separate, later feature (D45).
 - *Why:* most visitors get an outfit without choosing a mode, and those who want a tool choose one named by what it takes and gives. The engine already has all three: whole outfit, find, and check.
 - *Replaces:* D45's "check is no longer a path" and the "Wearing something already?" row on stage 2.
 
@@ -693,6 +688,9 @@ Decided while building:
 - *The compare line moves with a click or tap where it should go* (SC 2.5.7), as well as by dragging and the keys.
 - *Storybook:* a docs page for every component (`autodocs`), an Icons page, stories of their own for Sheet, Dock and PieceFlag, Keys and SavedCard under "Coming in v2", and its order set in `main.ts`, where Storybook 11 reads it.
 - *The manual pass* is the owner's, with `docs/screen-reader-pass.md`, before launch. CLAUDE.md's "VoiceOver and NVDA" becomes any of Orca, TalkBack or VoiceOver, the readers the owner has.
+
+**2026-12-23 · D83 One private folder (owner, session 36).**
+Local-only material lives in one git-ignored folder, `private/`: the source photos and the bake script, the history record, the early experiments and local research. It replaces the separate local folders used before. The bake script stays local: the app only needs its output (`public/figure/`) and the compositor (`src/figure/compose.ts`).
 
 **2026-12-24 · D84 The app is named SuitTheDay (owner, session 36).**
 It was called StyleVersed until now. The new name is used everywhere, including older entries in this log. The repository, the site's path (`/suittheday/`) and the card's file name follow it.

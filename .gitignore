@@ -10,7 +10,7 @@ tests/e2e/__screenshots__/review
 *.local
 .env*
 
-# The Claude Design export: a local build reference, not part of the repo.
-design-reference/
+# Local-only material: source photos, history, research, plans.
+private/
 storybook-static
 *storybook.log
