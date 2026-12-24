@@ -7,7 +7,8 @@
  * The look is the approved card (canvas board OC11): the name large on the left with the brand
  * above it and the event and level below, the figure standing centred in the left column, and one
  * colour block per piece down the right, sized by the area the piece covers. Two things changed
- * since (D78): the ground is the app's backdrop colour, and the link waits for the site's domain.
+ * since (D78, D86): the ground is the app's backdrop colour, and the site's address stands where the
+ * link was.
  */
 import { contrastRatio } from '../color/contrast';
 import { hexToSrgb, srgbToOklch, type Oklch } from '../color/convert';
@@ -100,9 +101,12 @@ const LEFT = { x: 56, right: 24, width: CARD.width - 320 } as const;
 const BLOCKS = { x: CARD.width - 320, w: 320, padX: 30, padBottom: 26 } as const;
 const FIGURE = { h: 1070, bottom: 44, ratio: 332 / 880 } as const;
 const HEAD_TOP = 46;
+/** The site's address, beside the brand, so a card that travels says where it came from (D86). */
+const ADDRESS = 'suittheday.com';
 
 const STYLE = {
   brand: { font: 'display', size: 30, weight: 800, tracking: -0.02 },
+  address: { font: 'body', size: 22, weight: 400, tracking: 0 },
   title: { font: 'display', size: 108, weight: 800, tracking: -0.045 },
   event: { font: 'body', size: 27, weight: 700, tracking: 0 },
   sub: { font: 'body', size: 22, weight: 400, tracking: 0 },
@@ -203,6 +207,16 @@ export function layoutCard(input: CardInput, m: Measure): CardLayout {
     style: STYLE.brand,
     fill: INK,
     maxWidth: textWidth,
+  });
+  const addressX = LEFT.x + m('SuitTheDay', STYLE.brand) + 14;
+  draws.push({
+    kind: 'text',
+    x: addressX,
+    y: brandBase,
+    text: ADDRESS,
+    style: STYLE.address,
+    fill: MUTED,
+    maxWidth: LEFT.width - LEFT.right - addressX,
   });
 
   const lines = titleLines(m, input.name);
