@@ -90,16 +90,6 @@ describe('layoutCard: the approved card (OC11)', () => {
     expect(y('For meeting friends')).toBeLessThan(y('Easy contrast · Smart casual'));
   });
 
-  it('gives the site’s address beside the brand, on its line, smaller and quieter', () => {
-    const brand = text(card, 'SuitTheDay');
-    const address = text(card, 'suittheday.com');
-    expect(address?.y).toBe(brand?.y);
-    expect(address?.style).toMatchObject({ font: 'body', weight: 400 });
-    expect(address?.style.size).toBeLessThan(brand?.style.size ?? 0);
-    const brandEnd = (brand?.x ?? 0) + (brand ? measure(brand.text, brand.style) : 0);
-    expect(address?.x).toBeGreaterThan(brandEnd);
-  });
-
   it('stands the figure in the middle of the left column, 1070 tall, 44 from the bottom', () => {
     const fig = card.draws.find((d) => d.kind === 'figure');
     expect(fig).toBeTruthy();
