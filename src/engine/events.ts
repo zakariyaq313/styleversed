@@ -16,6 +16,13 @@ const LAYERS = GARMENTS.filter((g) => g.slot === 'layer').map((g) => g.id);
 export const leanOf = (p: Piece | null, ctx: EvalContext): Lean | null =>
   leanAt(p?.garment.id ?? 'none', ctx.event);
 
+/** Leading or leaning in; a missing lean (no event) is no objection. */
+export const toward = (lean: string | null): boolean =>
+  lean === null || lean === 'leads' || lean === 'in';
+
+/** Does the event lean towards the piece (or towards no jacket)? Every piece, without an event. */
+export const eventWelcomes = (p: Piece | null, ctx: EvalContext): boolean => toward(leanOf(p, ctx));
+
 /** The season the weather stands for: hot days take summer's colours, cold ones winter's. */
 export function seasonOf(ctx: EvalContext): Season | null {
   const weather = ctx.prefs?.weather;

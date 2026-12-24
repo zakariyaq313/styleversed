@@ -1,15 +1,17 @@
 import { WHITELIST } from '../data/garments';
+import type { StampId } from '../data/wording';
 import { clothing, garmentPieces, outfitLevel } from './metrics';
 import type { Piece, ResolvedOutfit } from './resolve';
 import { capital, hasRole, matches, midSentence, pieceName, type EvalContext } from './rules';
 import type { Scored } from './score';
+import { stampOf } from './stamp';
 import { strategyOf, type Strategy } from './strategies';
 
 export interface Tags {
   /** The outfit's formality level, before colour nudges. */
   level: number;
-  /** Holds a canon pair: the top pick can be "The Classic Choice". */
-  classic: boolean;
+  /** The word by the figure's shoulder, for the few outfits that earn one (D85). */
+  stamp: StampId | null;
 }
 
 export interface Explanation {
@@ -106,7 +108,7 @@ export function explain(scored: Scored, ctx: EvalContext): Explanation {
     notes: [...new Set(notes)],
     tags: {
       level: Math.round(outfitLevel(o, ctx.occasion).base),
-      classic: scored.canon.length > 0,
+      stamp: stampOf(scored, ctx),
     },
   };
 }

@@ -20,3 +20,14 @@ export function garmentPhrase(garment: GarmentDef): string {
   if (isPluralName(garment)) return name;
   return `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
 }
+
+/**
+ * The stamp by the figure's shoulder (D85): `classic` for suits, separates and shirts, `effortless`
+ * for the casual classics. Which outfits earn one is engine/stamp.ts.
+ */
+export type StampId = 'classic' | 'effortless';
+
+export const STAMP_WORDS: Readonly<Record<StampId, string>> = {
+  classic: 'Classic.',
+  effortless: 'Effortless.',
+};

@@ -4,7 +4,7 @@
  * it expects a tailored jacket, they count only on what the event leans towards too. Pure; no React.
  */
 import { EARTHY, LOOKS, type ColourApproach, type Look } from '../data/looks';
-import { colourLeanOf, expectsJacket, jacketRange, leanOf } from './events';
+import { colourLeanOf, eventWelcomes, expectsJacket, jacketRange, toward } from './events';
 import type { Piece } from './resolve';
 import { hasRole, hasTag, type EvalContext } from './rules';
 import { noPairInWeather, weatherOf } from './weather';
@@ -17,7 +17,6 @@ const defOf = (ctx: EvalContext) => {
   return look === 'any' ? null : LOOKS[look];
 };
 const isClothing = (p: Piece): boolean => p.slot !== 'footwear';
-const toward = (lean: string | null): boolean => lean === null || lean === 'leads' || lean === 'in';
 
 /**
  * Does the look wear the garment, avoid it, or neither? Null without a look. Where the event expects
@@ -30,7 +29,7 @@ export function lookLean(p: Piece, ctx: EvalContext): 'wears' | 'avoids' | 'neit
   const wears = [...def.wears, ...cold].includes(p.garment.id);
   if (expectsJacket(ctx)) {
     const free = p.slot === 'top' || p.slot === 'footwear';
-    return wears && free && toward(leanOf(p, ctx)) ? 'wears' : 'neither';
+    return wears && free && eventWelcomes(p, ctx) ? 'wears' : 'neither';
   }
   if (wears) return 'wears';
   return def.avoids.includes(p.garment.id) ? 'avoids' : 'neither';
@@ -78,7 +77,7 @@ export const hasPalette = (ctx: EvalContext): boolean => !!defOf(ctx)?.colours.l
  * none: they pair dress trousers, dress shoes and white sneakers, and would beat denim and boots.
  */
 export function belongs(p: Piece | null, ctx: EvalContext): boolean {
-  if (!toward(leanOf(p, ctx))) return false;
+  if (!eventWelcomes(p, ctx)) return false;
   if (!p || expectsJacket(ctx)) return true;
   if (noPairInWeather(p, ctx)) return false;
   return lookOf(ctx) !== 'rugged' && (lookLean(p, ctx) ?? 'wears') === 'wears';
