@@ -707,3 +707,8 @@ It was called StyleVersed until now. The new name is used everywhere, including 
 - *Hosting stays on GitHub Pages* (free, and it deploys from CI), with DNS at the registrar. GitHub makes the certificate, so nothing else sits in between.
 - *Served from the root:* Vite's `base` goes back to `/`, and Storybook is at `/storybook/`. GitHub forwards the old github.io address.
 - *No address on the card,* which replaces D78's plan to add it with the domain. The owner saw it drawn beside "SuitTheDay" and preferred the name alone, which already is the address.
+
+**2026-12-25 · D87 What a pasted link shows (owner, session 39).** When suittheday.com is pasted into a chat or a post, the preview is the landing's promise beside its outfit, large, on that outfit's backdrop (`public/link-preview.jpg`, 1200 × 630).
+- *Picked from four:* the others were five events side by side, three outfit cards, and the promise with three outfits.
+- *Every link shows the same picture,* a shared outfit's too. A picture per outfit needs a server to draw it when the link is read (D78).
+- *No `og:url`:* some sites send people to that address instead of the one that was pasted, and a shared link has to open its own outfit.
