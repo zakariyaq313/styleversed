@@ -77,7 +77,7 @@ Suggesting an outfit and checking one go through the same rules. These are real 
 The other features use the same rules:
 
 - **Changing a piece** ranks the options for that piece and keeps everything else as it is.
-- **Check my outfit** gives the biggest problem first, then the smallest change that would fix it. Each fix is checked again before it's offered.
+- **Check my outfit** says whether the outfit works. If it doesn't, the biggest problem comes first, then the smallest change that would fix it. Each fix is checked again before it's offered.
 - **Nothing fits** appears when no outfit works with your pieces. It names the fewest pieces that explain why, and the events that would suit them.
 - **The explanation** comes from the same points. An outfit gets a name, such as Balanced Neutrals, a one-sentence reason, and a list of what counts in its favour.
 

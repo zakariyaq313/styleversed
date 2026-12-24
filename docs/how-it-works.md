@@ -18,7 +18,7 @@ SuitTheDay suggests an outfit. You say where you're going, then, if you like, ho
 
 Two tools sit beside it:
 - **Complete my outfit** takes the pieces you have and fills in the rest.
-- **Check my outfit** takes everything you have on and gives a verdict, the rule and its source behind each point, and the smallest fix.
+- **Check my outfit** takes everything you have on and says whether it works. If something could be better, it gives the rule and its source behind each point, and the smallest fix.
 
 Any outfit can be shared as a link or saved as a designed image (the outfit card). The colours of the page itself come from the outfit on screen.
 
