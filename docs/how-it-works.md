@@ -771,13 +771,14 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Also worth understanding:* Storybook 11 sorts its sidebar when it builds its index, on the server, so the order set in the preview file had been silently ignored. It lives in `main.ts` now.
 - *The owner's screen-reader pass,* with Orca and `docs/screen-reader-pass.md`: every control, opening and closing was read and announced correctly.
 
-**Session 36 (24 Dec): the name (D84).**
-- *Built:* the app has its final name, SuitTheDay, in the code, the docs and the site's address.
+**Session 36 (23–24 Dec): the README, two guides and the name (D83, D84).**
+- *Built:* the README as a case study, with a guide to the engine (`docs/engine.md`) and one to the photo figure (`docs/figure.md`); one private folder for everything local. The app has its final name, SuitTheDay.
+- *From the owner:* the README should be plain and specific, and in the first person. The name and the domain are settled before launch.
 - *How we know only the name changed:* every screen's tests passed again, and the header and the card were photographed before and after.
 - *Worth understanding:* GitHub Pages serves a project at `/<repository>/`, and Vite writes that path into every file the page asks for. So the repository's name and `base` in `vite.config.ts` have to change together, or the page loads and none of its scripts do.
 
 **Still to come:**
-1. Launch polish and the README case study.
+1. Launch polish and the domain.
 
 Then v2: Saved, and the keyboard shortcuts.
 

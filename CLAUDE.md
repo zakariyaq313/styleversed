@@ -309,7 +309,7 @@ One short-lived branch and PR per item, at about 2 hours a day. The first plan's
 - **Accessibility audit and Storybook polish** (D82), and the owner's screen-reader pass with Orca (22 Dec): everything was read and announced correctly.
 
 **Left for v1**
-1. **Launch:** first-load polish, README case study, the domain (and its address on the card), final deploy.
+1. **Launch:** first-load polish, the domain (and its address on the card), final deploy.
 
 **v2 (D71):** Saved (SV1, SV0) and what the device remembers (§10); single-key shortcuts (ST3).
 
