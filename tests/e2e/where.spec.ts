@@ -143,7 +143,7 @@ test('a screen whose address was refused gets its history entry once the browser
     };
   });
   await page.getByRole('button', { name: 'SuitTheDay, home' }).click();
-  await expect(page).toHaveURL(/\/suittheday\/$/);
+  await expect(page).toHaveURL('./');
 });
 
 test('the arrow keys move through the events, then Tab reaches Next', async ({ page }) => {
