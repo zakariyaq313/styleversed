@@ -694,3 +694,11 @@ Local-only material lives in one git-ignored folder, `private/`: the source phot
 
 **2026-12-24 · D84 The app is named SuitTheDay (owner, session 36).**
 It was called StyleVersed until now. The new name is used everywhere, including older entries in this log. The repository, the site's path (`/suittheday/`) and the card's file name follow it.
+
+**2026-12-24 · D85 The stamp is earned, and casual outfits have their own word (owner, session 37).**
+"Classic." on a T-shirt and jeans felt misplaced to the owner. Checking why showed that it was on 70 of the 78 outfits suggested first, because one classic pairing was enough: dark jeans with white sneakers earned it under any top.
+- *Classic* now needs every piece of clothing to be in a classic pairing the outfit holds. Shoes aren't counted: they already have to pass the gates.
+- *Effortless* is for two casual classics, with nothing over them: a white, ecru or cream T-shirt with blue jeans, and a white or light blue casual shirt with khaki, stone or sand chinos and brown loafers. Sources call both classic (`styling-rules.md`, "The stamp"); counting ecru and cream as white is ours.
+- *The word* is the owner's: a single word that fits only casual clothes. "Timeless" and "Iconic" would fit a suit as well, and "Staple" describes one garment.
+- *Nothing else moves:* the scores, the order and "Classic pairing" under "Why this works" are the same. 23 of the 78 are stamped now, 18 Classic and 5 Effortless.
+- *The landing's outfit* no longer earns one, so the landing shows no stamp.

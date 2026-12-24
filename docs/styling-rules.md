@@ -543,6 +543,18 @@ Sources say "navy and grey are the kings of colour", "navy blazer and grey trous
 
 "Shoe" in a canon pair means a dress shoe (leather or suede, not a sneaker); "loafer" means a slip-on. "Trousers" excludes shorts and joggers (owner decision 2026-12-13). Implemented in `src/engine/score.ts` (`CANON`).
 
+### The stamp (D85)
+A canon pair is about two or three pieces, so holding one doesn't make the whole outfit a classic. The stamp by the figure's shoulder changes no score and no rank.
+- **Classic:** every piece of clothing (jacket, top, trousers) is part of a canon pair the outfit holds. Shoes aren't clothing here: they already have to pass the gates.
+- **Effortless:** one of the two casual classics below, with nothing over it, at an event that leans towards its clothes.
+
+| Casual classic | Basis |
+|---|---|
+| A white, ecru or cream T-shirt + blue jeans (any blue wash) | Gentleman's Gazette: "The most classic outfit here would be a white T-shirt and jeans". It names white only; ecru and cream are the owner's call, so the entry is *Heuristic* |
+| A white or light-blue OCBD + khaki, stone or sand chinos + brown loafers (tan to espresso) | Art of Manliness ("Ivy League Classic": OCBD, khakis, loafers); Real Men Real Style; Opumo |
+
+Implemented in `src/engine/stamp.ts`.
+
 ### Weights (tuned 2026-12-09; events 2026-12-20)
 Implemented in `src/engine/score.ts` (`WEIGHTS`). Tuned against the golden fixtures and ranking tests below; change one only together with those tests. A good fixture must score above **−1.5**, a score-based bad one below it. That threshold sits in the gap between the weakest good fixture (G7, +0.17) and the strongest bad one (B3, −3.5).
 
@@ -601,7 +613,7 @@ Implemented in `src/engine/score.ts` (`WEIGHTS`). Tuned against the golden fixtu
 | `soft-contrast` | Soft Contrast | R2 Soft, not Tonal |
 | `tonal` | Tonal Grey / Tonal Navy / Tonal Earth | R2 Soft and R4: Grey when all clothing is achromatic, Navy when every chromatic piece is blue, else Earth |
 
-An outfit takes the first matching strategy in this order: the specific names first, then the top against the bottom (decision 2026-12-10, session 8; the earlier order put the bands first, which left High-Low, Denim Anchor and Colour Pop unreachable). The top pick is labelled **The Classic Choice** when it holds a canon pair.
+An outfit takes the first matching strategy in this order: the specific names first, then the top against the bottom (decision 2026-12-10, session 8; the earlier order put the bands first, which left High-Low, Denim Anchor and Colour Pop unreachable). An outfit may also carry a stamp ("The stamp", above).
 
 **Explanations.** One sentence per outfit from its strategy's template, naming each piece by library colour and plain garment name, plus, separately, the note of its best positive scoring term (the evidence; decision 2026-12-10, session 8). Examples of the tone (the templates in `src/engine/explain.ts` are the spec):
 - *Business Classic:* "A charcoal suit with a light-blue shirt and black Oxfords: the city uniform, with the shirt well lighter than the jacket."
