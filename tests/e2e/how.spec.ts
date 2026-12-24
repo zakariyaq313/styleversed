@@ -135,7 +135,7 @@ test('Next opens it, and the answers survive going back to change the event', as
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(heading(page)).toHaveText('How do you like it?');
   await expect(heading(page)).toBeFocused();
-  await expect(page).toHaveTitle('How do you like it? · StyleVersed');
+  await expect(page).toHaveTitle('How do you like it? · SuitTheDay');
   await choose(page, 'Weather', 'Cold');
 
   // The button beside the title is the browser's Back: it adds no history of its own.

@@ -10,7 +10,7 @@ export default defineConfig({
   retries: isCI ? 2 : 0,
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: `http://localhost:${String(PORT)}/styleversed/`,
+    baseURL: `http://localhost:${String(PORT)}/suittheday/`,
     trace: 'on-first-retry',
     // Every test sees the page at rest; motion.spec.ts turns the movement back on.
     contextOptions: { reducedMotion: 'reduce' },
@@ -18,7 +18,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: `pnpm build && pnpm preview --port ${String(PORT)} --strictPort`,
-    url: `http://localhost:${String(PORT)}/styleversed/`,
+    url: `http://localhost:${String(PORT)}/suittheday/`,
     reuseExistingServer: !isCI,
     timeout: 120_000,
   },

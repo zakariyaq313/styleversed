@@ -1,8 +1,8 @@
-# StyleVersed
+# SuitTheDay
 
-StyleVersed suggests outfits for men. You choose where you're going, and it shows a complete outfit on a figure, with five alternatives and a short explanation of why each one works.
+SuitTheDay suggests outfits for men. You choose where you're going, and it shows a complete outfit on a figure, with five alternatives and a short explanation of why each one works.
 
-**[Open the app](https://zakariyaq313.github.io/styleversed/)** · [Design system (Storybook)](https://zakariyaq313.github.io/styleversed/storybook/)
+**[Open the app](https://zakariyaq313.github.io/suittheday/)** · [Design system (Storybook)](https://zakariyaq313.github.io/suittheday/storybook/)
 
 ![The result screen on a desktop and a phone: a figure in a navy soft blazer, camel sweater, light grey chinos and espresso loafers, named "Balanced Neutrals", with the reason it works for dinner out.](docs/images/hero.webp)
 
@@ -10,7 +10,7 @@ StyleVersed suggests outfits for men. You choose where you're going, and it show
 
 You start by choosing an event, such as a day at the office, a job interview, dinner out or a wedding. There are twelve. You can then say how you'd like to dress: with or without a jacket, for the weather, in a particular style, with a colour approach, or avoiding some colours. All of these are optional.
 
-StyleVersed ranks every outfit that suits the event and shows the best one, with five alternatives that look different from it. Each outfit comes with a short explanation, and any piece can be changed.
+SuitTheDay ranks every outfit that suits the event and shows the best one, with five alternatives that look different from it. Each outfit comes with a short explanation, and any piece can be changed.
 
 There are two other ways to use it:
 
@@ -61,7 +61,7 @@ The figure started as flat shapes in the outfit's colours. Next, I tried illustr
 
 ## How it was built
 
-I built StyleVersed in December 2026 with an AI coding agent, Claude Code. I directed the research, chose and approved the design of every screen before it was built, made the decisions recorded in the log, and reviewed every pull request. The agent wrote most of the code.
+I built SuitTheDay in December 2026 with an AI coding agent, Claude Code. I directed the research, chose and approved the design of every screen before it was built, made the decisions recorded in the log, and reviewed every pull request. The agent wrote most of the code.
 
 The work went in stages:
 
@@ -104,7 +104,7 @@ docs/            decisions, styling rules, research, the guide
 ```sh
 nvm use        # Node 26 LTS
 pnpm install
-pnpm dev       # http://localhost:5173/styleversed/
+pnpm dev       # http://localhost:5173/suittheday/
 pnpm check     # typecheck, lint, format, unit tests, e2e + axe
 pnpm storybook # the design system
 ```

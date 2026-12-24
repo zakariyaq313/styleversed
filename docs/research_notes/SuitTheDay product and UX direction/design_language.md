@@ -1,4 +1,4 @@
-# Design language: blending playful and calm-minimal for StyleVersed
+# Design language: blending playful and calm-minimal for SuitTheDay
 
 Researched 17 Dec 2026. Labels used below:
 - **[Team]**: the company's own people or channels (blog, newsroom, style guide, named staff quoted in press).
@@ -51,8 +51,8 @@ The team-stated principles have a lot in common. Playful brands (Duolingo, Spoti
 
 ### Inferences
 - The common pattern is **personality in a few places, quiet everywhere else**. Airbnb's VP says the playful layer must "enhance... not get in the way". Aesop's designers allow single "moments of drama" inside calm rooms. Spotify packs all its loudness into one yearly event built on a strict grid.
-- Duolingo's play depends on **characters that react to the user's state** (right or wrong, speaking or idle), not on random decoration. The equivalent for StyleVersed is motion and voice that respond to the verdict.
-- Hara's "emptiness" fits StyleVersed's hero well: the UI is a receptacle and the user's outfit fills it.
+- Duolingo's play depends on **characters that react to the user's state** (right or wrong, speaking or idle), not on random decoration. The equivalent for SuitTheDay is motion and voice that respond to the verdict.
+- Hara's "emptiness" fits SuitTheDay's hero well: the UI is a receptacle and the user's outfit fills it.
 
 ### Gaps
 - **Apple**: the HIG Motion page returned no body (JS-rendered). I could not verify SF Pro type details, product-page scroll storytelling or HIG motion wording. From background knowledge, unverified: HIG says to use motion purposefully, not gratuitously, and to honour Reduce Motion. Treat these as unverified.
@@ -78,7 +78,7 @@ Playful brands stay grown-up by keeping a strict system (a grid, a type pairing,
 - Airbnb softens a clean white layout with curved edges, tactile 3D icons and "subtle intensities" of motion. [Team] [It's Nice That](https://www.itsnicethat.com/articles/airbnb-app-redesign-140525)
 
 ### Inferences
-- **Anti-childish rules for StyleVersed:** keep one display moment per screen, use a sober body face, never let a joke stand in for the reason behind a verdict, and keep characters and illustrations off the outfit itself.
+- **Anti-childish rules for SuitTheDay:** keep one display moment per screen, use a sober body face, never let a joke stand in for the reason behind a verdict, and keep characters and illustrations off the outfit itself.
 - **Anti-cold rules:** use warm off-whites and paper or fabric texture instead of pure #FFF and grey, write in a human voice (the "reasons" copy), put craft into micro-details such as how a swatch settles, and allow one "drama object" per page (Aesop's painting is a fair analogue for a shareable verdict card).
 - Headspace shows that playful brands mature by **adding a sober register** (photography, a wider emotional palette), not by removing play.
 
@@ -97,7 +97,7 @@ Headspace is the best-documented blend: a calm subject, a playful system, one fl
 - **Nothing**: design director Adam Bates says the language comes from processes, materials and technology, not a fixed rulebook. [Team] [Dezeen 2024](https://www.dezeen.com/2024/02/20/nothing-tech-smartphone-design-adam-bates-interview/). Pei says Phone (3) turns the phone's internal logic into something visual and emotional, and that bringing the hardware language into software (Nothing OS) was "really important". [Team, via press] [Business Today](https://www.businesstoday.in/amp/technology/news/story/we-didnt-build-this-for-everyone-carl-pei-responds-to-nothing-phone-3-backlash-484799-2025-07-16); [Wallpaper* Phone (1)](https://wallpaper.com/technology/nothing-phone-1-what-to-expect)
 
 ### Inferences
-- What the blends share: **a neutral, quiet base, one saturated signature colour or object, and motion tied to meaning** (breath, a task folding in, a data race). StyleVersed's natural "signature" is the user's outfit colours themselves. The chrome should stay neutral so the garments supply the saturation, as Spotify's genre-to-colour-intensity mapping does with data.
+- What the blends share: **a neutral, quiet base, one saturated signature colour or object, and motion tied to meaning** (breath, a task folding in, a data race). SuitTheDay's natural "signature" is the user's outfit colours themselves. The chrome should stay neutral so the garments supply the saturation, as Spotify's genre-to-colour-intensity mapping does with data.
 - The Nothing idea "make the internals visible and emotional" maps onto showing the colour reasoning (the palette, the wheel relationship) as a visual artefact instead of hiding it.
 
 ### Gaps
@@ -116,7 +116,7 @@ Keep the outfit, the colour swatches and the reading text calm, neutral and stil
 - **Accessibility constraints**: WCAG SC 2.3.3 Animation from Interactions is **Level AAA**. It requires that "Motion animation triggered by interaction can be disabled, unless the animation is essential". Sufficient techniques: C39 (CSS `prefers-reduced-motion`), SCR40 (the same query in JS), or a user preference. SC 2.2.2 Pause, Stop, Hide covers animation that starts "automatically". — [Standard] [W3C Understanding 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html). (2.2.2 is Level A and 2.3.1 Three Flashes is Level A. That is background knowledge; the fetched page did not state either level.)
 - Spotify's engineering write-up does not mention reduced motion or accessibility. [Team] [Spotify Engineering](https://engineering.atspotify.com/2024/1/exploring-the-animation-landscape-of-2023-wrapped)
 
-### Inferences (proposed StyleVersed rules)
+### Inferences (proposed SuitTheDay rules)
 - **Quiet zones (calm budget):** the figure and garments, swatches and hex or colour names, the plain-English reasons text, and forms and filters. Use a neutral warm-white or stone canvas, so no UI chrome competes in hue with garment colours (a colour tool needs a near-achromatic UI). Use one sober text face at a generous reading size. No motion on the figure except a soft crossfade when garments change.
 - **Playful budget (spend on 4 moments):**
   1. **Reveal**: a suggested outfit assembles piece by piece (Things-style unfolding). Under reduced motion, a simple fade.
@@ -143,7 +143,7 @@ Mailchimp gives the most usable framework: a fixed voice, a tone that shifts wit
 - **Duolingo**: characters with distinct personalities, "lively, engaging study buddies". [Team] [Duolingo blog](https://blog.duolingo.com/world-character-visemes)
 - **Spotify Wrapped**: "accurate", "fair", "reflective", "mystery and magic". Users get playful identity labels ("Vampire", "Hypnotist"). [Team] [Spotify Newsroom](https://newsroom.spotify.com/2025-12-03/how-your-wrapped-is-made/); [Commentator] [The Brand Identity](https://the-brandidentity.com/interview/raw-playful-and-laced-with-a-chaotic-energy-we-dive-into-the-making-of-spotify-wrapped-2023)
 
-### Inferences (draft StyleVersed voice; illustrative lines, not sourced)
+### Inferences (draft SuitTheDay voice; illustrative lines, not sourced)
 - Use a Mailchimp-style "but not" list: **warm but not gushing, witty but not jokey, confident but not bossy, plain but not clinical.**
 - Reasons text (quiet register, Muji and Aesop): "Navy and tan sit opposite each other, so the jacket and chinos each stand out without fighting."
 - Verdict (playful register, Wrapped and Duolingo): good match: "That works. Clean contrast, nothing shouting." Clash: "Close. The two greens are near enough to look like a mistake. Try the grey trousers."

@@ -6,7 +6,7 @@ Method and source caveats (read first):
 - Derek Guy (Die Workwear / Put This On) is cited from his own posts on X and one MR PORTER essay (seen as an extract only). Posts on X are primary statements, but they are informal.
 - Gentleman's Gazette (GG) is a publisher with a shop attached. It is stronger than an SEO retailer blog, but not neutral.
 - Retailer and SEO blogs (xsuit, Beckett Simonon, The Black Tux, Hoerner & Co., Nathan Tailors, Aquila, Stitch Fix, TheVOU, menswearr, wdrobe and similar) are labelled **[retailer/SEO]** wherever they are used.
-- Labels: **Consensus** = the authorities found agree. **One school** = a real position that other authorities dispute. **Inference** = my reasoning from cited material, not a stated source rule. **Product heuristic** = a number StyleVersed picks.
+- Labels: **Consensus** = the authorities found agree. **One school** = a real position that other authorities dispute. **Inference** = my reasoning from cited material, not a stated source rule. **Product heuristic** = a number SuitTheDay picks.
 - OKLCH L values quoted below are from `src/data/colors.ts` (for example navy 0.29, charcoal 0.36, mid grey 0.64, heather grey 0.82, optic white 0.985, espresso 0.30, tobacco 0.46, cognac 0.55, black 0.18, oxblood 0.32).
 
 ---
@@ -118,7 +118,7 @@ Suggested relabels and changes, rule by rule:
 ## 2. Value / lightness contrast and the complexion principle
 
 ### Takeaway
-Flusser's contrast principle sets outfit contrast to match the wearer's hair/skin contrast. Since StyleVersed does not personalise, it should treat high, medium and low (tonal) contrast as three equally valid style choices the user can pick, never as better or worse. No authority supplies numeric thresholds.
+Flusser's contrast principle sets outfit contrast to match the wearer's hair/skin contrast. Since SuitTheDay does not personalise, it should treat high, medium and low (tonal) contrast as three equally valid style choices the user can pick, never as better or worse. No authority supplies numeric thresholds.
 
 ### Cited Findings
 - Flusser (secondary): echo the degree of contrast in your hair and skin, especially in garments near the face. High: dark suit, white or very light shirt. Medium: navy blazer + chambray shirt. Low: tonal, and "won't be flattered by a charcoal suit and white shirt". — [The Rake](https://therake.com/default/stories/skintone); [Real Men Real Style](https://www.realmenrealstyle.com/men-color-contrast/)
@@ -127,12 +127,12 @@ Flusser's contrast principle sets outfit contrast to match the wearer's hair/ski
 - PS: navy and grey are the standard suit colours because "no other colours can both look smart and flatter a man's skin tone at the same time". — [PS, "Suit Style 5: Selecting colour and pattern" (2018)](https://www.permanentstyle.com/2018/08/suit-style-5-selecting-colour-and-pattern.html)
 
 ### Inferences
-- **Excluded (personalisation):** "match outfit contrast to your complexion contrast" (Flusser). Reason: StyleVersed has no wearer model. **Adaptation:** expose contrast level as a user-selected style (High, Balanced, Tonal), which is what R2's bands already do. Present them as equal peers, and optionally note "Flusser links this choice to your own colouring" in the explanation text.
+- **Excluded (personalisation):** "match outfit contrast to your complexion contrast" (Flusser). Reason: SuitTheDay has no wearer model. **Adaptation:** expose contrast level as a user-selected style (High, Balanced, Tonal), which is what R2's bands already do. Present them as equal peers, and optionally note "Flusser links this choice to your own colouring" in the explanation text.
 - The colour-independent part of Flusser that survives is **the shirt reads lighter than the jacket in tailored outfits** (see section 3, N1). It holds across his high and medium contrast examples. In low contrast it narrows but rarely inverts.
 - Suggested numeric bands (product heuristic, keep R2's): High ΔL ≥ 0.35, Balanced 0.15–0.35, Tonal < 0.15 with an internal step ≥ 0.08 between adjacent pieces so tonal does not collapse into one block (Selected Homme's warning; PS's texture caveat).
 
 ### Gaps
-- No primary Flusser text on the exact contrast tiers. Whether Flusser applies contrast to trousers and shoes or only to the jacket/shirt/tie zone near the face is unconfirmed. The secondary sources suggest the face zone, which matters because StyleVersed has no tie.
+- No primary Flusser text on the exact contrast tiers. Whether Flusser applies contrast to trousers and shoes or only to the jacket/shirt/tie zone near the face is unconfirmed. The secondary sources suggest the face zone, which matters because SuitTheDay has no tie.
 
 ---
 
@@ -256,7 +256,7 @@ Seasonality is expressible only if the app adds a season or time-of-day context.
 ## 7. Excluded rules (record in styling-rules.md)
 
 ### Takeaway
-Exclude complexion-based contrast (Flusser), skin-tone flattery, time of day, sheen and texture, and pattern-based differentiation, because StyleVersed models only garment type, formality and solid colour.
+Exclude complexion-based contrast (Flusser), skin-tone flattery, time of day, sheen and texture, and pattern-based differentiation, because SuitTheDay models only garment type, formality and solid colour.
 
 ### Cited Findings
 - Complexion contrast (Flusser, secondary). — [The Rake](https://therake.com/default/stories/skintone)

@@ -11,7 +11,7 @@ Paste these into one Claude Design project, in order. Prompt 1 carries all the c
 ## Prompt 1: Foundations and the desktop main screen
 
 ```
-Design the desktop main screen (1440 px wide) for StyleVersed, a web app that matches men's outfits by colour and explains why they work.
+Design the desktop main screen (1440 px wide) for SuitTheDay, a web app that matches men's outfits by colour and explains why they work.
 
 WHAT IT DOES
 You pin one or more pieces: a garment, a colour, or both, in any of four slots (Layer, Top, Bottom, Footwear). You choose an occasion: Lounge, Casual, Smart casual, Business casual, Business formal, or Any. The app ranks every outfit that fits, using researched menswear conventions, and shows:
@@ -170,7 +170,7 @@ Show the main screen, the inputs sheet with the swatch picker, a swap sheet, and
 ## Prompt 5: The outfit card
 
 ```
-Design the StyleVersed outfit card: a downloadable image of one outfit, made to be collected and shared, like the trading cards people kept as kids. It is NOT a screenshot of the app. Use the fonts approved for the app.
+Design the SuitTheDay outfit card: a downloadable image of one outfit, made to be collected and shared, like the trading cards people kept as kids. It is NOT a screenshot of the app. Use the fonts approved for the app.
 
 FORMAT
 Portrait, trading-card ratio, 1080 × 1512 px (5:7). It must read at full size and as a small thumbnail in a chat.
@@ -185,7 +185,7 @@ CONTENT (every value is real; nothing invented)
 - Stats, all computed from real values, shown like a card's stat block:
   Formality (1–5) · Contrast (High / Balanced / Soft, with the lightness gap) · Intensity (how saturated the outfit is) · Classic pairs (how many textbook pairings it holds).
 - The one-sentence reason.
-- The StyleVersed wordmark and a short link line.
+- The SuitTheDay wordmark and a short link line.
 - A special finish for Classic outfits (the top pick holding a textbook pairing): a foil-like border, seal or treatment that makes them feel rarer. It must still be drawable with flat shapes and simple gradients on a canvas.
 
 CONSTRAINTS
@@ -213,7 +213,7 @@ DRAW 4 CARDS: the three outfits from prompt 1 (navy blazer + white OCBD + mid-gr
 
 ## Prompt 6 (2026-12-10): plain garment names and "Can't find your colour?"
 
-> Update the approved StyleVersed design (step 3, pieces, and the swatch picker) for two additions. Keep everything else as approved.
+> Update the approved SuitTheDay design (step 3, pieces, and the swatch picker) for two additions. Keep everything else as approved.
 >
 > 1. **Plain names with precise terms.** Each garment now has a plain name shoppers use ("Formal shirt"), a precise term ("Dress shirt") and, for garments people confuse, a one-line "how to tell" ("A plain collar with no buttons on the tips, and smooth or slightly shiny cloth."). In the garment select, show the plain name, then the term in smaller, quieter type after it. Show the "how to tell" line for the highlighted option, on desktop and in the phone sheet. Confusable groups: formal vs casual shirt; the two formal lace-ups (closed vs open lacing); leather vs suede loafers; the Chelsea boots and the desert boot; the three jackets (suit, structured blazer, soft blazer); chinos, formal trousers and linen trousers; the sneakers. Longest plain name: "Open-lace formal shoe".
 > 2. **"Can't find your colour?"** At the end of the swatch picker, a quiet link opens a colour chooser (the platform's own is fine). After choosing, show the chosen colour exactly as picked, next to the library colour it will be judged as, with one sentence: "We'll judge this as Burgundy, the closest colour formal shirts come in." The user can accept or pick a library swatch instead. The picked colour, not the library one, appears on the outfit figure. Colour is never the only cue: both swatches are named.

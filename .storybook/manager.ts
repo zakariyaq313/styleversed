@@ -3,5 +3,5 @@ import { create } from 'storybook/theming';
 
 // The sidebar says whose design system this is.
 addons.setConfig({
-  theme: create({ base: 'light', brandTitle: 'StyleVersed', brandTarget: '_self' }),
+  theme: create({ base: 'light', brandTitle: 'SuitTheDay', brandTarget: '_self' }),
 });

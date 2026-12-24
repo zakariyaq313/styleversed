@@ -1,6 +1,6 @@
 /**
  * Axe on every Storybook story and docs page, in light and dark (CLAUDE.md §8.6, §11).
- * The build publishes Storybook at /styleversed/storybook/; its index.json lists the entries, so a
+ * The build publishes Storybook at /suittheday/storybook/; its index.json lists the entries, so a
  * new story is checked without touching this file. Stories tagged 'phone' are checked at 390 px.
  */
 import AxeBuilder from '@axe-core/playwright';

@@ -238,7 +238,7 @@ Etiquette authorities agree that business casual and smart casual are **ambiguou
 ## 5. How recommender/stylist products describe ranking or "best match" (secondary evidence)
 
 ### Takeaway
-Commercial systems describe "best match" as learned **compatibility** conditioned on an anchor item and an outfit template, not as published style rules. This supports StyleVersed's "anchor (locked item) + slot template + compatibility score" structure, while its explicit, sourced rules are a point of difference.
+Commercial systems describe "best match" as learned **compatibility** conditioned on an anchor item and an outfit template, not as published style rules. This supports SuitTheDay's "anchor (locked item) + slot template + compatibility score" structure, while its explicit, sourced rules are a point of difference.
 
 ### Cited Findings
 - Stitch Fix builds outfits from an **anchor item** the client kept, applies **outfit templates** that define what a complete outfit contains, and selects items using a **pairing model**, constrained by inventory. The team had to redefine what a "good" outfit means for its algorithms because style is subjective. — [VentureBeat, "How Stitch Fix used AI to personalize its online shopping experience" (5 Jul 2020)](https://venturebeat.com/2020/07/05/how-stitch-fix-used-ai-to-personalize-its-online-shopping-experience/)

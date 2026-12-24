@@ -1,6 +1,6 @@
 # Menswear "looks": recognised style directions and how style or colour preference is asked
 
-Scope: Western menswear, 2018–2026. The aim is to design a "what look do you want?" question for StyleVersed. The app uses solid colours only, with no patterns or accessories. Its catalogue is: tops crew-tee, sweatshirt, polo, ocbd, dress-shirt, crew-knit; bottoms sweatpants, shorts, jeans, chinos, linen-trousers, wool-trousers, suit; layers sport-coat, unstructured-blazer, chore-jacket, denim-jacket, bomber, overcoat; shoes oxford, derby, penny-loafer, chelsea-boot, suede-loafer, suede-chelsea, chukka, leather-sneaker, canvas-sneaker, running-sneaker.
+Scope: Western menswear, 2018–2026. The aim is to design a "what look do you want?" question for SuitTheDay. The app uses solid colours only, with no patterns or accessories. Its catalogue is: tops crew-tee, sweatshirt, polo, ocbd, dress-shirt, crew-knit; bottoms sweatpants, shorts, jeans, chinos, linen-trousers, wool-trousers, suit; layers sport-coat, unstructured-blazer, chore-jacket, denim-jacket, bomber, overcoat; shoes oxford, derby, penny-loafer, chelsea-boot, suede-loafer, suede-chelsea, chukka, leather-sneaker, canvas-sneaker, running-sneaker.
 
 Evidence tiers used on every claim:
 - **[consensus]**: several independent authorities or retailers agree.
@@ -88,7 +88,7 @@ Each is covered in Key question 4 below.
   - Preppy and Classic overlap the most: both use sport-coats, ocbds and loafers. Preppy is lower-formality, avoids business tailoring, and allows shorts, polos and canvas sneakers.
   - If only 4–5 options are wanted, merge Preppy into Classic or Smart-casual, and treat streetwear-lite as part of Relaxed.
 - **Stitch Fix type not to copy.**
-  - Stitch Fix's "Bold" is defined largely by prints and patterns, which StyleVersed cannot express. A solid-colour "Bold" collapses into the "pop of colour / brights" colour strategy.
+  - Stitch Fix's "Bold" is defined largely by prints and patterns, which SuitTheDay cannot express. A solid-colour "Bold" collapses into the "pop of colour / brights" colour strategy.
   - "Coastal" is mainly linen and relaxed beachwear. It could be a palette variant (light neutrals, linen-trousers, canvas-sneaker) rather than a separate look.
 
 ### Gaps
@@ -165,7 +165,7 @@ Services lean on **pictures plus short personality-style descriptors**, not mens
 - **Trunk Club** captured general likes and dislikes, measurements, favourite brands and spend, plus swipe or thumbs feedback on pieces. **[one-school]** ([My Subscription Addiction](https://www.mysubscriptionaddiction.com/trunk-club-mens-review)).
 
 ### Inferences
-- For StyleVersed, show **one example outfit swatch per look**, rendered from our own catalogue and colours, with a one-line plain-English blurb in the Stitch Fix register. Bare labels are not enough.
+- For SuitTheDay, show **one example outfit swatch per look**, rendered from our own catalogue and colours, with a one-line plain-English blurb in the Stitch Fix register. Bare labels are not enough.
 - Allow multi-select or "surprise me", following Stitch Fix's "up to five types" and Stately's "trust my stylist" option.
 - A "never show me…" exclusion is a common, low-effort companion question.
 
@@ -213,8 +213,8 @@ The common pattern is a **likes question plus a "never" question**, sometimes fr
 ### One statement piece / pop of colour
 - Introduce colour one garment at a time on a neutral base. Stylist Robert White recommends an **80/20 rule**: about 80% neutral, one colourful piece. Denim, navy, grey, white and camel are named as safe bases. Avoid overly vivid fluorescents and pick shades that suit your skin undertone. **[heuristic]** ([Man of Many](https://manofmany.com/style/how-to-wear-colour-men)).
 - "One statement piece can carry the whole outfit", for example a colourful bomber or bold trousers. Pair brights with neutrals, such as a bright top with beige trousers. **[heuristic]** ([The Modest Man](https://www.themodestman.com/how-men-can-wear-color-stylishly/)).
-- Mr Porter's "Nervous Man's Guide To Wearing Colour" describes neutrals as "low-contrast, malleable colours that work with anything, including black, white and all greys". It suggests accessories and prints as easier ways in, which StyleVersed cannot use. **[one-school, via search snippet]** ([Mr Porter](https://www.mrporter.com/en-th/journal/fashion/wear-colour-25219668)).
-- Inference: in StyleVersed terms, "pop of colour" means exactly one garment from the bright or saturated colours, and every other garment from neutrals.
+- Mr Porter's "Nervous Man's Guide To Wearing Colour" describes neutrals as "low-contrast, malleable colours that work with anything, including black, white and all greys". It suggests accessories and prints as easier ways in, which SuitTheDay cannot use. **[one-school, via search snippet]** ([Mr Porter](https://www.mrporter.com/en-th/journal/fashion/wear-colour-25219668)).
+- Inference: in SuitTheDay terms, "pop of colour" means exactly one garment from the bright or saturated colours, and every other garment from neutrals.
 
 ### High-low: mixing formal and casual
 **Blazer or sport coat with jeans**

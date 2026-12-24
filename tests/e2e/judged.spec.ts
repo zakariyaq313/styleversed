@@ -40,7 +40,7 @@ test('opens from the header of any screen, and Back returns there', async ({ pag
   await link(page).click();
   await expect(heading(page)).toHaveText(TITLE);
   await expect(heading(page)).toBeFocused();
-  await expect(page).toHaveTitle(`${TITLE} · StyleVersed`);
+  await expect(page).toHaveTitle(`${TITLE} · SuitTheDay`);
   await expect(link(page)).toHaveAttribute('aria-current', 'page');
   await back(page).click();
   await expect(heading(page)).toHaveText(/^Say where you’re going/);
@@ -102,7 +102,7 @@ test('an option changes the outfit, and stays on for the next one', async ({ pag
   await expect.poll(() => pieces(page).allInnerTexts()).not.toEqual(before);
   await expect(page).toHaveURL(/sh=e/);
 
-  await button(page, 'StyleVersed, home').click();
+  await button(page, 'SuitTheDay, home').click();
   await expect(heading(page)).toHaveText(/^Say where you’re going/);
   await page.reload();
   await link(page).click();

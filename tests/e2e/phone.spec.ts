@@ -324,7 +324,7 @@ test('Share opens the phone’s own menu with the picture and the link', async (
   expect(box.y + box.height).toBe(TALL.height);
   await dialog.getByRole('button', { name: 'Share', exact: true }).tap();
   await expect(page).toHaveTitle(
-    /^Balanced Neutrals \| http.*[?&]ev=office.* \| styleversed-[a-z-]+\.png \| \d{4,}$/,
+    /^Balanced Neutrals \| http.*[?&]ev=office.* \| suittheday-[a-z-]+\.png \| \d{4,}$/,
   );
   await clean(page);
   await swipe(page, dialog.getByRole('heading'), 0, 120);

@@ -1,4 +1,4 @@
-# Garment taxonomy for StyleVersed v1: Western menswear tops and bottoms (solid colours)
+# Garment taxonomy for SuitTheDay v1: Western menswear tops and bottoms (solid colours)
 
 > Researched 2026-12-07 against `src/data/garments.ts` and `src/data/colors.ts`. Formality scale: 1 Athleisure/lounge · 2 Casual · 3 Smart casual · 4 Business casual/tailored casual · 5 Business formal.
 >
