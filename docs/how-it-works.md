@@ -799,6 +799,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Built, test-first:* the back of a jacket's collar now goes behind the shirt. On the suit and both blazers it lay in front.
 - *From the owner:* a strip at the back of the suit's collar looked like a label. It was the photo's hanging loop, cut out by mistake, so the shirt showed through. Two repairs of the loop were turned down for a better reason: the shirt was still cut off in a straight line, which no real collar is.
 - *Worth understanding:* the photos were right all along. Every shirt had its whole collar, round the back of the neck, but the jacket was painted over it. A flat picture of clothes is really a set of layers, and a jacket is on two of them: its back goes behind the neck and its front over the chest.
+- *Found in review:* a browser keeps pictures for ten minutes, so new code could have met an old picture just after a release and drawn it far too dark. The pictures' addresses now carry a version (`?v=…`), a hash of the files, which changes whenever they do.
 - *How we know nothing else moved:* the bake was first run unchanged and gave exactly the same files. Afterwards only the seven jackets' files differ, and every top was looked at under every jacket.
 
 **Still to come:**
