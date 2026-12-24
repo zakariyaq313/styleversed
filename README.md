@@ -4,20 +4,25 @@ SuitTheDay suggests outfits for men. You choose where you're going, and it shows
 
 **[Open the app](https://zakariyaq313.github.io/suittheday/)** · [Design system (Storybook)](https://zakariyaq313.github.io/suittheday/storybook/)
 
-![The result screen on a desktop and a phone: a figure in a navy soft blazer, camel sweater, light grey chinos and espresso loafers, named "Balanced Neutrals", with the reason it works for dinner out.](docs/images/hero.webp)
+![Twelve outfits the app suggests, one for each event: travel day, job interview, everyday office, relaxed workplace, client meeting, wedding guest, dinner out, meeting friends, family gathering, weekend out, at home and evening party. Each stands on the backdrop the app chose for it.](docs/images/twelve-events.webp)
+
+*One suggestion for each of the twelve events, on the backdrop the app chose for it.*
 
 ## What it does
 
-You start by choosing an event, such as a day at the office, a job interview, dinner out or a wedding. There are twelve. You can then say how you'd like to dress: with or without a jacket, for the weather, in a particular style, with a colour approach, or avoiding some colours. All of these are optional.
+There are three ways to use it:
 
-SuitTheDay ranks every outfit that suits the event and shows the best one, with five alternatives that look different from it. Each outfit comes with a short explanation, and any piece can be changed.
+![Suggest: say where you're going and we pick the whole outfit, here for an evening party. Complete: add what you already have, a burgundy sweater, and we pick the rest, dark jeans and white sneakers. Check: add everything you're wearing and we find the smallest fix, here brown shoes in place of black ones with khaki chinos.](docs/images/three-ways.webp)
 
-There are two other ways to use it:
+**Suggest** is the main one. You choose an event, and you can also say how you'd like to dress: with or without a jacket, for the weather, in a particular style, with a colour approach, or avoiding some colours. SuitTheDay ranks every outfit that suits, then shows the best one and five alternatives that look different from it. Each comes with a short explanation, and any piece can be changed.
 
-- **Complete my outfit:** add the pieces you already have, and it suggests the rest.
-- **Check my outfit:** add everything you're wearing. It tells you whether the outfit works, which rule each point comes from, and the smallest change that would fix it.
+![The result screen on a desktop and a phone: a figure in a navy soft blazer, camel sweater, light grey chinos and espresso loafers, named "Balanced Neutrals", with the reason it works for dinner out.](docs/images/hero.webp)
 
-An outfit can be shared as a link, which opens the same outfit, or downloaded as an image.
+**Complete** works the same way around the pieces you already have. **Check** tells you whether your outfit works, which rule each point comes from, and the smallest change that would fix it.
+
+An outfit can be shared as a link, which opens the same outfit, or downloaded as a card:
+
+![Three outfit cards: Denim Anchor for a travel day, Balanced Neutrals for dinner out, and Colour Pop for an evening party. Each shows the outfit beside a column of its colours, named.](docs/images/outfit-cards.webp)
 
 The app covers Western menswear in solid colours: 50 colours and 29 garments. The colours you can pick for each garment come from what mainstream shops sell. The styling rules come from menswear writers and style guides, and each rule lists its sources and how strong the evidence is.
 
@@ -27,7 +32,9 @@ The app covers Western menswear in solid colours: 50 colours and 29 garments. Th
 
 The styling rules are written as data and small functions. The engine applies them the same way every time, so the same request always gives the same result.
 
-When one piece is chosen, roughly 400,000 to 630,000 outfits can fit. The engine scores every one and ranks them in under a tenth of a second on a desktop. This runs in a Web Worker, a separate thread, so the page stays responsive.
+![One request, a white shirt for the office. It makes about 627,000 combinations with every jacket, trousers and pair of shoes. 198,596 of them pass the 18 hard rules and are ranked by points. Six that look different from each other are shown.](docs/images/engine-request.webp)
+
+A request like this one takes under a tenth of a second on a desktop. It runs in a Web Worker, a separate thread, so the page stays responsive.
 
 The speed comes from avoiding repeated work. Rules that compare two pieces are worked out once for each pair and stored in a table. Rules about three pieces are rewritten in terms of their pairs. Every rule declares which inputs it reads, so its result can be reused for every outfit that shares them. A test confirms that the fast ranking is identical to checking each outfit one by one.
 
@@ -35,7 +42,9 @@ The speed comes from avoiding repeated work. Rules that compare two pieces are w
 
 ### The photo figure
 
-Outfits are shown on a figure made from photos of grey garments. The app recolours them in code, so any garment can be shown in any of the 50 colours without storing a photo for each one.
+Outfits are shown on a figure made from photos of grey garments. The app recolours them in code, so any garment can be shown in any of the 50 colours without storing a photo for each one. These ten outfits use the same four photos:
+
+![The same soft blazer, sweater, chinos and loafers in ten different colour combinations, above a strip of the app's 50 colours.](docs/images/one-set-of-photos.webp)
 
 The colour is applied in linear light, which is how light combines physically. This keeps the folds and shading of the photo, while the well-lit parts of the cloth show the exact colour. Garments are layered in the order they're worn, with rules for tucking and soft shadows. This also runs in its own Web Worker. Tests compare the app's output pixel by pixel with a slower reference version.
 
@@ -43,7 +52,11 @@ The colour is applied in linear light, which is how light combines physically. T
 
 ### The theme
 
-The background behind the figure is chosen for each outfit. It starts from the colour opposite the outfit's main colour, then moves to the nearest shade that every visible piece stands out against. Text keeps a contrast ratio of at least 4.5:1. Tests check this for every colour in the catalogue and every pairing of top and trousers, in light and dark mode. The theme is applied through CSS custom properties, so changing it doesn't re-render components or move the layout.
+The background behind the figure is chosen for each outfit. It starts from the colour opposite the outfit's main colour. When a piece would fade into that, it moves to the nearest shade that every visible piece stands out against:
+
+![Two outfits, each on two backdrops. An ecru T-shirt fades into the opposite colour, a light sand, and stands out on the chosen one, a darker clay. Light grey chinos are too close to a pale green, and stand out on a deeper green.](docs/images/backdrops.webp)
+
+Text keeps a contrast ratio of at least 4.5:1. Tests check this for every colour in the catalogue and every pairing of top and trousers, in light and dark mode. The theme is applied through CSS custom properties, so changing it doesn't re-render components or move the layout.
 
 ### Accessibility
 
@@ -55,9 +68,9 @@ Every suggestion can be traced back to a named rule, and the same question alway
 
 ## From colour blocks to photos
 
-The figure started as flat shapes in the outfit's colours. Next, I tried illustrated figures, giving the same brief to ChatGPT, Gemini and Claude. Photographs replaced them on 11 December. [The figure's story](docs/figure.md) has pictures of each stage.
+The figure started as flat shapes in the outfit's colours. Next, I tried illustrated figures, giving the same brief to ChatGPT, Gemini and Claude. Photographs replaced them on 11 December, and their final version dates from 21 December. [The figure's story](docs/figure.md) has pictures of each stage.
 
-![One outfit at each stage: colour blocks on 9 December, an illustration on 10 December, and the photo figure as it has looked since 21 December.](docs/images/figure-evolution.webp)
+![One outfit at each stage: colour blocks on 9 December, an illustration on 10 December, and the photo figure, finalised on 21 December.](docs/images/figure-evolution.webp)
 
 ## How it was built
 
