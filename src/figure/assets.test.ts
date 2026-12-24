@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GARMENTS } from '../data/garments';
 import { FIGURE_ASSETS, FIGURE_H, FIGURE_W } from './assets';
-import { PUBLIC_FIGURE } from './figure.test-helpers';
+import { loadGarment, PUBLIC_FIGURE } from './figure.test-helpers';
 import { figurePlan } from './plan';
 import { readPng } from './png.test-helpers';
 
@@ -40,4 +40,22 @@ describe('the baked figure assets', () => {
         if (list) expect(list).toHaveLength(FIGURE_W);
     },
   );
+});
+
+const jackets = ids.filter((id) => FIGURE_ASSETS.assets[id]?.kind === 'layer');
+
+describe('a jacket at the neck', () => {
+  it.each(jackets)('%s: its back collar is part of its inside, so a shirt goes in front', (id) => {
+    const { alphaMain, alphaSub } = loadGarment(id);
+    const x = Math.round(FIGURE_W / 2);
+    const at = (plane: Float32Array, y: number) => plane[y * FIGURE_W + x] ?? 0;
+    let top = 0;
+    while (at(alphaMain, top) < 0.99 && top < FIGURE_H) top++;
+    for (let y = top + 4; y < top + 40; y++) expect(at(alphaSub, y), `row ${String(y)}`).toBe(1);
+  });
+
+  it.each(jackets)('%s: a collar taller than its own shows above it', (id) => {
+    const { extra } = loadGarment(id);
+    expect(extra[3 * FIGURE_W + Math.round(FIGURE_W / 2)]).toBe(1);
+  });
 });

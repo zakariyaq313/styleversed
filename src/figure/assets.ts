@@ -53,13 +53,13 @@ export interface GarmentPlanes {
   toneSub: Float32Array;
   alphaMain: Float32Array;
   alphaSub: Float32Array;
-  /** Jackets: the outline a top stays inside. Shoes: how much the floor shadow darkens. */
+  /** Jackets: where a top may show (the outline, and above it at the neck). Shoes: how much the floor shadow darkens. */
   extra: Float32Array;
 }
 
 /**
  * Tone codes are gamma-spaced, so dark folds keep their detail. Code `one` is exactly 1: at most 170, lower
- * where a garment's brightest pixel needs room (a jacket's lit collar can be seven times its lining's median).
+ * where a garment's brightest pixel needs room.
  */
 const TABLES = new Map<number, Float32Array>();
 function toneTable(one: number): Float32Array {
