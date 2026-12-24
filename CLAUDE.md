@@ -39,7 +39,7 @@ The full log, with reasons, is in `docs/decisions.md`.
 12. **Accessibility:** WCAG 2.2 AA; everything in §9 passes, and axe reports no violations.
 13. **Keyboard:** full keyboard operation. The single-key shortcuts and their sheet moved to v2 (D71).
 14. **Responsive:** desktop-first, usable on a 360 px phone.
-15. **Design system:** Storybook documents the foundations and every component in every state, with axe on each story. Published at `/suittheday/storybook/`.
+15. **Design system:** Storybook documents the foundations and every component in every state, with axe on each story. Published at `/storybook/`.
 16. **Shipped:** deployed, with a README case study (architecture, colour maths, ranking, accessibility, how it was built with an agent).
 
 ## 3. Not in v1 (cut list)
@@ -57,7 +57,7 @@ Saved outfits and single-key shortcuts (v2, D71) · See all and the contrast fil
 - **Lint:** ESLint 10 (typescript-eslint strict + stylistic type-checked, jsx-a11y strict, react-hooks) and Prettier. `no-restricted-imports` enforces the React-free cores (§5).
 - **Toolchain:** Node 26 LTS (`.nvmrc`), pnpm 12. **TypeScript stays below 6.1** until typescript-eslint supports TS 7. jsx-a11y 6.10.2 declares ESLint ≤ 9 but was verified on 10; its peer warning is allowed in `pnpm-workspace.yaml`.
 - **Fonts:** Bricolage Grotesque at 800 (display, opsz 12–96) and DM Sans (everything else, with optical sizes), self-hosted from Fontsource with `font-display: swap`; see `src/styles/fonts.css`. The card renderer loads the same fonts through `FontFace` before drawing.
-- **Deploy:** GitHub Pages at `/suittheday/` (Vite `base`). `.github/workflows/ci.yml` runs typecheck, lint, format check, unit tests, and e2e plus axe on every push to `main` and every PR. Every push to `main` deploys. The repo is public again (2026-12-14): a public showcase, as first planned.
+- **Deploy:** GitHub Pages at **suittheday.com** (D86), served from the root. The domain is set in the repo's Pages settings, not in a file. `.github/workflows/ci.yml` runs typecheck, lint, format check, unit tests, and e2e plus axe on every push to `main` and every PR. Every push to `main` deploys. The repo is public again (2026-12-14): a public showcase, as first planned.
 - **Design system:** Storybook **11.0.3, pinned** (React + Vite builder, docs and accessibility add-ons; checked against Vite 8, React 19 and TypeScript 6). MDX pages for the foundations. Built into `dist/storybook`, so it deploys with the app. Axe on every story runs through Playwright (`tests/e2e/storybook.spec.ts`), not a separate runner.
 - **CSS Module types:** `scripts/css-module-types.ts` writes an exact `.module.d.css.ts` per module; `pnpm typecheck` fails if one is stale; `pnpm css-types` refreshes them.
 - **Ask before adding any dependency** not listed here.
@@ -228,7 +228,7 @@ The canvas is the layout spec (desktop, 1440 × 900); the boards are in brackets
 A designed, collectible image of one outfit, the kind people keep. It is not a screenshot.
 - `layout.ts` turns a `RankedOutfit` plus theme into a **draw list** (rects, text runs, positions) at a fixed card size. This is pure and unit-tested: text fits, contrast passes, and nothing overflows with the longest names.
 - `draw.ts` paints the list on a canvas. It gamut-maps every colour with `src/color/` and converts it to sRGB, and places letters one by one, since a canvas's own `letterSpacing` isn't in every browser.
-- **The face (D50, D78, canvas OC11; built in `layout.ts`):** 1080 × 1512 on the outfit's backdrop (the light mode's `stage`, D67). Left: "SuitTheDay" above the name (Bricolage, 108 px on two lines, smaller if it doesn't fit), then the event's phrase and "{effect} · {level name}". The figure stands centred in the 760 px column, 1070 px tall, 44 px off the bottom; the stamp, if the outfit earns one, sits by the figure's shoulder (D85). Right: a 320 px column of one colour block per piece by area weight (a suit is one block), each named with its colour and garment (shoes in the plural), in ink or paper by contrast (black or white if neither reaches 4.5:1). No raw numbers on the face: the level is named. The site's address joins "SuitTheDay" once there is a domain (D78).
+- **The face (D50, D78, canvas OC11; built in `layout.ts`):** 1080 × 1512 on the outfit's backdrop (the light mode's `stage`, D67). Left: "SuitTheDay" with suittheday.com beside it (D86), above the name (Bricolage, 108 px on two lines, smaller if it doesn't fit), then the event's phrase and "{effect} · {level name}". The figure stands centred in the 760 px column, 1070 px tall, 44 px off the bottom; the stamp, if the outfit earns one, sits by the figure's shoulder (D85). Right: a 320 px column of one colour block per piece by area weight (a suit is one block), each named with its colour and garment (shoes in the plural), in ink or paper by contrast (black or white if neither reaches 4.5:1). No raw numbers on the face: the level is named.
 - `ui/Share/paintCard.ts` loads the fonts and the figure, then paints the card on the dialog's canvas; Download saves that canvas as a PNG with `toDataURL` (not `toBlob`, which Chrome puts off until the page is idle). `state/share.ts` makes the link and the file name, which carries the outfit's strategy and colours. On phones `nativeShare.ts` hands the same picture to the Web Share API.
 - Text is measured by a function the caller passes (the canvas's `measureText` in the app), so the layout is tested without a canvas: fit with every strategy name, event and the longest names, and contrast for every library colour and backdrop hue (`layout.test.ts`).
 
@@ -237,7 +237,7 @@ The repo's design documentation is Storybook, not the design export.
 - **Foundations (MDX):** each colour role and where it comes from, with a live outfit control that shows the theme and contrast ratios updating; the type scale (Bricolage Grotesque, DM Sans); corners, lifts and space; the focus ring; the colour library with roles, shopper families and aliases; the accessibility guarantees.
 - **Components:** a story per state from the approved component sheet (default, hover, selected, pressed, disabled, keyboard focus), under at least a light, a dark and a saturated outfit theme. Every component has a generated docs page (`autodocs`): its description, props and stories. Parts drawn for v2 sit under "Coming in v2". The sidebar's order is `storySorts` in `.storybook/main.ts` (D82).
 - **Quality:** the a11y add-on runs axe on every story in CI; stories feed the screenshot review loop.
-- Published from CI next to the app, at `/suittheday/storybook/`.
+- Published from CI next to the app, at `/storybook/`.
 
 ## 9. Accessibility (WCAG 2.2 AA, enforced)
 - **1.4.1:** colour is never the only cue; every swatch and block is named.
@@ -309,7 +309,7 @@ One short-lived branch and PR per item, at about 2 hours a day. The first plan's
 - **Accessibility audit and Storybook polish** (D82), and the owner's screen-reader pass with Orca (22 Dec): everything was read and announced correctly.
 
 **Left for v1**
-1. **Launch:** first-load polish, the domain (and its address on the card), final deploy.
+1. **Launch:** first-load polish, final deploy. The domain is done (D86).
 
 **v2 (D71):** Saved (SV1, SV0) and what the device remembers (§10); single-key shortcuts (ST3).
 
@@ -336,4 +336,4 @@ One short-lived branch and PR per item, at about 2 hours a day. The first plan's
 - **Agentic workflow:** this file, the decision log, test-first cores and the screenshot review loop.
 
 ## 15. Open decisions for the owner
-None open (D42, 2026-12-16). Settled: no backend in v1 (revisit after launch); the domain is chosen at launch (§13), and the card shows no address until then (D78); the owner reads the ten key blocked sources in a browser, and until then they stay "excerpt, unverified".
+None open (D42, 2026-12-16). Settled: no backend in v1 (revisit after launch); the domain is suittheday.com, and the card shows it (D86); the owner reads the ten key blocked sources in a browser, and until then they stay "excerpt, unverified".

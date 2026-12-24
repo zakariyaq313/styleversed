@@ -2,7 +2,7 @@
 
 SuitTheDay suggests outfits for men. You choose where you're going, and it shows a complete outfit on a figure, with five alternatives and a short explanation of why each one works.
 
-**[Open the app](https://zakariyaq313.github.io/suittheday/)** · [Design system (Storybook)](https://zakariyaq313.github.io/suittheday/storybook/)
+**[Open the app](https://suittheday.com/)** · [Design system (Storybook)](https://suittheday.com/storybook/)
 
 ![Three outfit cards: Denim Anchor for a travel day, Balanced Neutrals for dinner out, and Colour Pop for an evening party. Each shows the outfit beside a column of its colours, named.](docs/images/outfit-cards.webp)
 
@@ -107,7 +107,7 @@ You need [Node](https://nodejs.org) 24 or newer, and [pnpm](https://pnpm.io/inst
 
 ```sh
 pnpm install
-pnpm dev       # http://localhost:5173/suittheday/
+pnpm dev       # http://localhost:5173/
 pnpm storybook # the design system
 ```
 
