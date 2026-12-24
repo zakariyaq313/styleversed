@@ -706,4 +706,4 @@ It was called StyleVersed until now. The new name is used everywhere, including 
 **2026-12-24 · D86 The site lives at suittheday.com (owner, session 38).**
 - *Hosting stays on GitHub Pages* (free, and it deploys from CI), with DNS at the registrar. GitHub makes the certificate, so nothing else sits in between.
 - *Served from the root:* Vite's `base` goes back to `/`, and Storybook is at `/storybook/`. GitHub forwards the old github.io address.
-- *The card names the site,* as D78 planned: suittheday.com beside "SuitTheDay", on its line, small and muted. It is 22 px, not the 17 px on the board: at 17 it can't be read once a card is shared on a phone.
+- *No address on the card,* which replaces D78's plan to add it with the domain. The owner saw it drawn beside "SuitTheDay" and preferred the name alone, which already is the address.

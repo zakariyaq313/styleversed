@@ -785,7 +785,8 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Worth understanding:* a signal made for ranking isn't automatically right for a label. The pairing bonus only has to put good outfits first, so it is fine for most of them to have it. A label has to tell outfits apart, so it needs a stricter question of its own.
 
 **Session 38 (24 Dec): suittheday.com (D86).**
-- *Built:* the app is served from the root of its own domain instead of `/suittheday/` on GitHub's, and the card names the site beside "SuitTheDay".
+- *Built:* the app is served from the root of its own domain instead of `/suittheday/` on GitHub's.
+- *From the owner:* the card keeps its old look. The address was tried beside "SuitTheDay" and cut: the name alone looks better.
 - *Outside the code:* the domain's DNS records point at GitHub Pages, GitHub makes the HTTPS certificate, and Pages now publishes only what our own workflow builds. Before, it also published the raw repository after every merge, a blank page until the real build replaced it.
 - *Worth understanding:* a domain does two separate jobs. DNS tells a browser which servers to ask, and the Pages setting tells those servers which site the name belongs to. Both have to be set. The third part is ours: Vite writes the path the site lives at into every file it builds, so moving from a folder to the root needs a new build.
 
