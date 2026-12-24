@@ -166,8 +166,21 @@ test('an engine that didn’t load starts again on Try again', async ({ page }) 
   await expect(heading(page)).toBeFocused();
 });
 
+test('stamps only the outfits that earn it, a casual one with its own word (D85)', async ({
+  page,
+}) => {
+  await open(page, '?s=result&ev=weekend');
+  await expect(page.getByText('Effortless.')).toBeVisible();
+  await open(page, '?s=result&ev=office');
+  await expect(page.getByText(/^(Classic|Effortless)\.$/)).toHaveCount(0);
+});
+
 test('any garment goes on, with what we think of it', async ({ page }) => {
-  await open(page);
+  await open(
+    page,
+    '?s=result&ev=office&o=layer:none~top:ocbd.light-blue~bottom:wool-trousers.mid-grey~footwear:penny-loafer.espresso',
+  );
+  await expect(page.getByText('Classic.')).toBeVisible();
   await pieces(page).last().click();
   await button(page, 'Any shoes, any colour').click();
   await button(page, 'Running shoe').click();

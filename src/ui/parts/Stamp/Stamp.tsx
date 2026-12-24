@@ -10,7 +10,7 @@ export interface StampProps {
   tone?: 'plain' | 'warn';
 }
 
-/** The tilted label by the figure's shoulder: "Classic." (canvas FD4). Text, so it is read in place. */
+/** The tilted label by the figure's shoulder: "Classic." or "Effortless." (canvas FD4, D85). Text, so it is read in place. */
 export function Stamp({ children, size = 'large', tone = 'plain' }: StampProps) {
   return (
     <span className={styles.stamp} data-size={size} data-tone={tone}>

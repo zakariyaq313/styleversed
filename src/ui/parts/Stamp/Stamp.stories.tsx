@@ -20,8 +20,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** By the figure's shoulder on the stage, when the outfit holds a classic pairing. */
+/** By the figure's shoulder on the stage, on the outfits that earn it. */
 export const Large: Story = {};
+
+/** The casual outfits that earn one (D85). */
+export const Effortless: Story = { args: { children: 'Effortless.' } };
 
 /** On cards. */
 export const Small: Story = { args: { size: 'small' } };

@@ -20,8 +20,8 @@ describe('the landing’s example', () => {
     expect(best?.detail).toBe(EXAMPLE.detail);
   });
 
-  it('is stamped Classic only if the engine calls it one', () => {
-    expect(best?.tags.classic).toBe(EXAMPLE.classic);
+  it('has earned no stamp, since the landing shows none', () => {
+    expect(best?.tags.stamp).toBeNull();
   });
 
   it.each(EXAMPLES)('leads the phone’s row to what it shows: $name', ({ event, outfit }) => {

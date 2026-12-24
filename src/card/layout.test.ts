@@ -51,7 +51,7 @@ function input(ids: OutfitIds, over: Partial<CardInput> = {}): CardInput {
     effect: 'Easy contrast',
     event: 'friends',
     level: 3,
-    classic: true,
+    stamp: 'classic',
     ground: deriveTheme(themeItems(outfit), 'light').tokens.stage,
     ...over,
   };
@@ -122,11 +122,12 @@ describe('layoutCard: the approved card (OC11)', () => {
     }
   });
 
-  it('stamps a classic', () => {
+  it('stamps the outfits that earn it, each with its word', () => {
+    const stamped = (stamp: CardInput['stamp']) => layoutCard(input(FRIENDS_0, { stamp }), measure);
     expect(text(card, 'Classic.')).toBeTruthy();
-    expect(
-      text(layoutCard(input(FRIENDS_0, { classic: false }), measure), 'Classic.'),
-    ).toBeUndefined();
+    expect(text(stamped('effortless'), 'Effortless.')).toBeTruthy();
+    expectFits(stamped('effortless'), measure);
+    expect(rects(stamped(null)).some((r) => r.rotate)).toBe(false);
   });
 
   it('describes itself for screen readers', () => {
@@ -180,8 +181,7 @@ function expectFits(card: CardLayout, m: Measure) {
     expect(left + w, t.text).toBeLessThanOrEqual(CARD.width);
     expect(t.y, t.text).toBeLessThanOrEqual(CARD.height);
     // The title block ends above the figure's head (the block texts sit in the right column).
-    if (fig?.kind === 'figure' && t.x < 760 && t.text !== 'Classic.')
-      expect(t.y, t.text).toBeLessThan(fig.y);
+    if (fig?.kind === 'figure' && t.x < 760 && !t.rotate) expect(t.y, t.text).toBeLessThan(fig.y);
   }
 }
 

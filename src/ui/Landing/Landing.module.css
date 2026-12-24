@@ -116,12 +116,6 @@
   bottom: 0;
 }
 
-.stamp {
-  position: absolute;
-  top: 24px;
-  right: 22px;
-}
-
 .caption {
   padding: 12px 16px;
   border-radius: var(--corner-toast);
@@ -138,11 +132,6 @@
   .tools {
     grid-template-columns: 1fr;
     margin-top: var(--space-32);
-  }
-
-  /* A narrow stage has no room beside the figure for the stamp, so it goes above. */
-  .room {
-    margin-top: 72px;
   }
 }
 

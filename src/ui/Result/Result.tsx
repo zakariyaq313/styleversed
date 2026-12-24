@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from 'react';
 import { cssColor } from '../../color/css.ts';
+import { STAMP_WORDS } from '../../data/wording.ts';
 import type { EngineClient } from '../../engine/client.ts';
 import { resolve, type OutfitIds } from '../../engine/resolve.ts';
 import type { EvalContext, SlotRead } from '../../engine/rules.ts';
@@ -344,7 +345,7 @@ function Suggested({
         effect: worn.effect,
         event: ctx.event ?? 'none',
         level: worn.tags.level,
-        classic: worn.tags.classic,
+        stamp: worn.tags.stamp,
         ground: themeFor(themeItems(onStage)).light.tokens.stage,
       },
       link: shareLink(flow, worn.ids, window.location.href),
@@ -500,7 +501,7 @@ function Suggested({
       ))}
     </PieceList>
   );
-  const classic = worn.tags.classic && issues.length === 0;
+  const stamp = worn.tags.stamp && issues.length === 0 ? STAMP_WORDS[worn.tags.stamp] : null;
   const stage = { outfit: onStage, pending: waiting, at, count: picks.length, onFlip: flip };
   const shareDialog = (
     <Share
@@ -532,7 +533,7 @@ function Suggested({
                   if (pulledUp !== raised) raise(pulledUp);
                 }
           }
-          stamp={verdict ?? (classic ? 'Classic.' : null)}
+          stamp={verdict ?? stamp}
           stampTone={verdict ? 'warn' : 'plain'}
         />
         <Sheet
@@ -594,7 +595,7 @@ function Suggested({
 
   return (
     <main className={styles.result} aria-busy={busy}>
-      <Stage {...stage} stamp={classic ? 'Classic.' : null} />
+      <Stage {...stage} stamp={stamp} />
       <section ref={words} className={styles.words} data-moves>
         {status}
         <div className={styles.talk} data-move="talk" data-steady>

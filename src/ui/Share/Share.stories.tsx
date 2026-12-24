@@ -7,7 +7,7 @@ import { Button } from '../parts/Button/Button.tsx';
 import { Share, type Shared, type ShareProps } from './Share.tsx';
 
 const outfit = resolve({
-  layer: ['unstructured-blazer', 'olive'],
+  layer: ['unstructured-blazer', 'navy'],
   top: ['ocbd', 'light-blue'],
   bottom: ['wool-trousers', 'mid-grey'],
   footwear: ['penny-loafer', 'espresso'],
@@ -19,10 +19,10 @@ const shared: Shared = {
     effect: 'Easy contrast',
     event: 'friends',
     level: 3,
-    classic: true,
+    stamp: 'classic',
     ground: themeFor(themeItems(outfit)).light.tokens.stage,
   },
-  link: 'https://example.com/?s=result&ev=friends&o=layer:unstructured-blazer.olive',
+  link: 'https://example.com/?s=result&ev=friends&o=layer:unstructured-blazer.navy',
   file: 'suittheday-balanced-neutrals.png',
 };
 

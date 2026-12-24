@@ -15,7 +15,7 @@ import { SLOTS, coveredSlots } from '../data/garments';
 import { EVENT_BY_ID, OCCASIONS } from '../data/occasions';
 import type { Piece, ResolvedOutfit } from '../engine/resolve';
 import { capital, type SlotRead } from '../engine/rules';
-import { lowerName } from '../data/wording';
+import { lowerName, STAMP_WORDS, type StampId } from '../data/wording';
 
 export const CARD = { width: 1080, height: 1512 } as const;
 
@@ -73,7 +73,7 @@ export interface CardInput {
   event: string;
   /** The outfit's formality level (explain's tags). */
   level: number;
-  classic: boolean;
+  stamp: StampId | null;
   /** What the figure stands on: the outfit's backdrop in light mode (D67), whatever the mode. */
   ground: Oklch;
 }
@@ -283,8 +283,9 @@ export function layoutCard(input: CardInput, m: Measure): CardLayout {
   }
 
   // The stamp, a little turned, beside the figure's shoulder and clear of the blocks.
-  if (input.classic) {
-    const textWidth = m('Classic.', STYLE.stamp);
+  if (input.stamp) {
+    const word = STAMP_WORDS[input.stamp];
+    const textWidth = m(word, STYLE.stamp);
     const w = textWidth + 52;
     const h = STYLE.stamp.size * 1.2 + 28;
     const x = BLOCKS.x - 16 - w;
@@ -305,7 +306,7 @@ export function layoutCard(input: CardInput, m: Measure): CardLayout {
       kind: 'text',
       x: x + 26,
       y: sy + h / 2 + 0.35 * STYLE.stamp.size,
-      text: 'Classic.',
+      text: word,
       style: STYLE.stamp,
       fill: STAMP_INK,
       maxWidth: textWidth,
