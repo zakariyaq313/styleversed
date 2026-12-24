@@ -118,7 +118,7 @@ test('selecting text and letting go outside keeps it open', async ({ page }) => 
 test('when the figure can’t be drawn it says so, and Try again draws the card', async ({
   page,
 }) => {
-  const photos = /\/figure\/[^/]+\.png$/;
+  const photos = /\/figure\/[^/]+\.png\?v=/;
   await page.route(photos, (route) => route.abort());
   await page.goto('./?s=result&ev=friends');
   await expect(pieces(page).first()).toBeVisible({ timeout: 15_000 });

@@ -31,6 +31,8 @@ export interface FigureManifest {
   /** The figure box in the full-size photos: x0, y0, x1, y1. */
   crop: [number, number, number, number];
   gamma: number;
+  /** A hash of the baked pictures, so a new manifest never reads an old copy a browser kept. */
+  version: string;
   assets: Record<string, AssetEntry>;
 }
 
@@ -133,5 +135,6 @@ export function decodeGarment(
 
 /** Where a garment's two images are served from (Vite's public folder, under the app's base path). */
 export function assetUrls(id: string, base: string): { tone: string; mask: string } {
-  return { tone: `${base}figure/${id}.tone.png`, mask: `${base}figure/${id}.mask.png` };
+  const url = (kind: string) => `${base}figure/${id}.${kind}.png?v=${FIGURE_ASSETS.version}`;
+  return { tone: url('tone'), mask: url('mask') };
 }

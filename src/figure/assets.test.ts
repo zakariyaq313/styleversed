@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GARMENTS } from '../data/garments';
-import { FIGURE_ASSETS, FIGURE_H, FIGURE_W } from './assets';
+import { assetUrls, FIGURE_ASSETS, FIGURE_H, FIGURE_W } from './assets';
 import { loadGarment, PUBLIC_FIGURE } from './figure.test-helpers';
 import { figurePlan } from './plan';
 import { readPng } from './png.test-helpers';
@@ -40,6 +42,17 @@ describe('the baked figure assets', () => {
         if (list) expect(list).toHaveLength(FIGURE_W);
     },
   );
+});
+
+it('asks for the pictures this manifest was baked with, never an older copy a browser kept', () => {
+  const hash = createHash('sha256');
+  for (const file of readdirSync(PUBLIC_FIGURE).sort())
+    hash.update(readFileSync(PUBLIC_FIGURE + file));
+  const version = hash.digest('hex').slice(0, 8);
+  expect(assetUrls('polo', '/')).toEqual({
+    tone: `/figure/polo.tone.png?v=${version}`,
+    mask: `/figure/polo.mask.png?v=${version}`,
+  });
 });
 
 const jackets = ids.filter((id) => FIGURE_ASSETS.assets[id]?.kind === 'layer');
