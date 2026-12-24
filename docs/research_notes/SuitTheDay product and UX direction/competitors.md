@@ -60,7 +60,7 @@ Sources for the table:
 
 ### Inferences
 - Funded players compete on **personalisation from your own data** (closet, selfie, calendar, purchases). That is exactly what makes them slow to start. Nobody well-known competes on "general colour knowledge, instantly".
-- The "AI stylist" label is now commodity language (Alta, Cladwell, Acloset, Daydream, Gensmo, dozens of rate-my-fit apps). If StyleVersed leads with "stylist" or "outfit ideas", it becomes invisible in the crowd.
+- The "AI stylist" label is now commodity language (Alta, Cladwell, Acloset, Daydream, Gensmo, dozens of rate-my-fit apps). If SuitTheDay leads with "stylist" or "outfit ideas", it becomes invisible in the crowd.
 - Men are an afterthought for the big closet apps (unisex in name, women in audience and imagery). Menswear-only competition is a small app (Byde) and low-trust SEO colour widgets.
 
 ### Gaps
@@ -90,8 +90,8 @@ Closet apps deliver nothing until you've catalogued clothes (from minutes for a 
 - Instant options: themoderngentle returns "3 instant outfit ideas" in "less than a second", "No sign-up, no app to download" ([Co](https://themoderngentle.com/outfit-color-matcher/)); grabcolors is "Free to use, no account needed" ([Co](https://grabcolors.com/apparel-color-palettes)); ChatGPT, Google AI Mode and Perplexity answer from a typed question ([Google, Co](https://blog.google/products-and-platforms/products/shopping/google-shopping-ai-mode-virtual-try-on-update/); [Tom's Guide](https://www.tomsguide.com/ai/ai-chatbots-can-do-your-black-friday-shopping-in-minutes-and-chatgpt-perplexity-copilot-and-gemini-all-have-them)).
 
 ### Inferences
-- Rough time-to-first-useful-outfit: free colour widgets and StyleVersed take **seconds**; LLM chat/agent stylists **under a minute** (but the result is a shopping list); rate-my-fit apps under a minute plus a paywall; Byde/Put Together **minutes**; Whering/Acloset/Alta/Cladwell from **tens of minutes to hours** of cataloguing; Stitch Fix **days** plus $20.
-- "No sign-up, no photos, no closet" is a real wedge, but the cheap SEO widgets already claim it. StyleVersed has to win on **quality** (photo-real recoloured figure, ranking, explanations, verdict), not on being instant alone.
+- Rough time-to-first-useful-outfit: free colour widgets and SuitTheDay take **seconds**; LLM chat/agent stylists **under a minute** (but the result is a shopping list); rate-my-fit apps under a minute plus a paywall; Byde/Put Together **minutes**; Whering/Acloset/Alta/Cladwell from **tens of minutes to hours** of cataloguing; Stitch Fix **days** plus $20.
+- "No sign-up, no photos, no closet" is a real wedge, but the cheap SEO widgets already claim it. SuitTheDay has to win on **quality** (photo-real recoloured figure, ranking, explanations, verdict), not on being instant alone.
 
 ### Gaps
 - I found no measured onboarding times (minutes) for any closet app from an independent test. Figures like Cladwell "~20 minutes" appeared only in unattributed search summaries, so I've omitted them.
@@ -115,7 +115,7 @@ Explanation is rare and shallow. Visual-first products (Alta, Whering, Pinterest
 
 ### Inferences
 - Users' complaints ("random", "contradicting", "wildly imperfect", "not influenced by accepted styling rules") are exactly the failure modes a **deterministic, rule-cited** engine avoids. "Same input, same answer, and here's the rule" is a defensible claim no funded competitor makes.
-- Rate-my-fit apps prove demand for verdicts, but they score photos (fit, body, trend) and don't hand you a rule-based "smallest change that fixes it". StyleVersed's "Check my outfit" verdict plus smallest fix is a clearer, less judgemental version of that loop.
+- Rate-my-fit apps prove demand for verdicts, but they score photos (fit, body, trend) and don't hand you a rule-based "smallest change that fixes it". SuitTheDay's "Check my outfit" verdict plus smallest fix is a clearer, less judgemental version of that loop.
 
 ### Gaps
 - I didn't inspect the in-app explanation text of Cladwell, Acloset or Byde directly (app-only), so the quality of their explanations is unverified.
@@ -141,7 +141,7 @@ The open space is **"instant menswear colour answers you can trust and understan
   - "Check my outfit, plus the smallest fix" is a sharper, kinder version of the crowded rate-my-fit loop: a verdict with a reason and one change, not a 1–100 score or a roast.
 - **15-second memorability** (inference): on load, show a result rather than a form. A photo-real man in a ranked #1 outfit for a pre-selected common occasion (e.g. "Office, smart casual"), one visible line "Why: navy and grey are both cool and muted, so the white shirt carries the contrast", a swap affordance on each piece, and a prominent "Check my outfit" entry. Every competitor's first screen is either a sign-up, a closet-building step, a camera prompt or a shopping grid. A result in the first view is the differentiator.
 - Being solid-colour-only and Western-menswear-only is a constraint, but it can be framed as focus: "the colour question, answered properly".
-- Risk: free SEO colour widgets already rank for "men's outfit color combination". StyleVersed must look and feel clearly more credible (realistic figure, ranked list, cited rules) to avoid being lumped with them.
+- Risk: free SEO colour widgets already rank for "men's outfit color combination". SuitTheDay must look and feel clearly more credible (realistic figure, ranked list, cited rules) to avoid being lumped with them.
 
 ### Gaps
 - No user research found on what men specifically want from colour tools (Reddit search returned nothing). Testing the 15-second hook with real visitors would be needed.

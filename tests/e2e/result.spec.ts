@@ -49,7 +49,7 @@ test('the answers lead to an outfit, and Change leads back to them', async ({ pa
 
   await expect(pieces(page)).toHaveCount(4);
   await expect(heading(page)).toBeFocused();
-  await expect(page).toHaveTitle('Your outfit · StyleVersed');
+  await expect(page).toHaveTitle('Your outfit · SuitTheDay');
   await expect(page.getByText('for meeting friends:')).toBeVisible();
   const rugged = await pieces(page).allInnerTexts();
 
@@ -197,7 +197,8 @@ test('a suit is one piece, and leaves its trousers behind', async ({ page }) => 
   await open(page, '?s=result&ev=client');
   await pieces(page).first().click();
   await button(page, 'Any jacket, any colour').click();
-  await button(page, 'Suit').click();
+  // Exact: the app's own name starts with it.
+  await page.getByRole('button', { name: 'Suit', exact: true }).click();
   await button(page, 'Back to our picks').click();
   await expect(page.getByRole('heading', { level: 2, name: 'Suit' })).toBeVisible();
   await button(page, 'Back to the pieces').click();

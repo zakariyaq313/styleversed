@@ -80,11 +80,11 @@ describe('layoutCard: the approved card (OC11)', () => {
   it('names the outfit on two lines, the brand above, the event and level below', () => {
     expect(text(card, 'Balanced')?.style).toMatchObject({ font: 'display', size: 108 });
     expect(text(card, 'Neutrals')?.style.size).toBe(108);
-    expect(text(card, 'StyleVersed')?.style.font).toBe('display');
+    expect(text(card, 'SuitTheDay')?.style.font).toBe('display');
     expect(text(card, 'For meeting friends')?.style.weight).toBe(700);
     expect(text(card, 'Easy contrast · Smart casual')).toBeTruthy();
     const y = (s: string) => text(card, s)?.y ?? NaN;
-    expect(y('StyleVersed')).toBeLessThan(y('Balanced'));
+    expect(y('SuitTheDay')).toBeLessThan(y('Balanced'));
     expect(y('Balanced')).toBeLessThan(y('Neutrals'));
     expect(y('Neutrals')).toBeLessThan(y('For meeting friends'));
     expect(y('For meeting friends')).toBeLessThan(y('Easy contrast · Smart casual'));

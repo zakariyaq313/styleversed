@@ -20,17 +20,17 @@ import { Verdict } from './ui/Verdict/Verdict.tsx';
 import { Where } from './ui/Where/Where.tsx';
 
 const TITLES: Record<Screen, string> = {
-  landing: 'StyleVersed',
-  pieces: 'What have you got? · StyleVersed',
-  where: 'Where are you going? · StyleVersed',
-  how: 'How do you like it? · StyleVersed',
-  result: 'Your outfit · StyleVersed',
-  judged: 'How outfits are judged · StyleVersed',
+  landing: 'SuitTheDay',
+  pieces: 'What have you got? · SuitTheDay',
+  where: 'Where are you going? · SuitTheDay',
+  how: 'How do you like it? · SuitTheDay',
+  result: 'Your outfit · SuitTheDay',
+  judged: 'How outfits are judged · SuitTheDay',
 };
 
 const CHECK_TITLES: Partial<Record<Screen, string>> = {
-  pieces: 'What are you wearing? · StyleVersed',
-  result: 'Your outfit, checked · StyleVersed',
+  pieces: 'What are you wearing? · SuitTheDay',
+  result: 'Your outfit, checked · SuitTheDay',
 };
 
 const STEPS: Record<Tool, readonly string[]> = {

@@ -199,7 +199,7 @@ export function layoutCard(input: CardInput, m: Measure): CardLayout {
     kind: 'text',
     x: LEFT.x,
     y: brandBase,
-    text: 'StyleVersed',
+    text: 'SuitTheDay',
     style: STYLE.brand,
     fill: INK,
     maxWidth: textWidth,

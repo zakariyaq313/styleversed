@@ -107,13 +107,13 @@ export function sectionsFor(ruleId: string): string[] {
 const TIER: Record<School, string> = {
   consensus: 'Consensus',
   'one-school': 'One school',
-  heuristic: 'A StyleVersed heuristic',
+  heuristic: 'A SuitTheDay heuristic',
 };
 
 /** One line on the evidence behind a rule: its tier, then its sources. */
 export function sourceLine(ruleId: string, school: School): string {
   if (FORMALITY.has(ruleId)) {
-    return 'From StyleVersed’s formality ranges, a heuristic rather than a published rule.';
+    return 'From SuitTheDay’s formality ranges, a heuristic rather than a published rule.';
   }
   const names = (SOURCES[ruleId] ?? []).map((n) => n.replace("'", '’')).join(', ');
   if (school === 'heuristic') {

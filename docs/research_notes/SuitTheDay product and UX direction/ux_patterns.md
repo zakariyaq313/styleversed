@@ -1,4 +1,4 @@
-# UX patterns for recommendation and configuration tools (input to the StyleVersed redesign)
+# UX patterns for recommendation and configuration tools (input to the SuitTheDay redesign)
 
 Researched 17 Dec 2026. Each finding is tagged:
 **[Evidence]** = a study, experiment, A/B test or measured data;
@@ -33,9 +33,9 @@ Wizards suit novices, rare tasks and steps that don't depend on each other; they
 - [Evidence, scope only] Baymard's 2024 product-finding study logged 1,000+ medium-to-severe product-finding usability issues; the detailed guidelines (including any on product-finder quizzes) are behind Baymard Premium. — [Baymard, Product Finding 2024 launch](https://baymard.com/blog/product-finding-2024-launch)
 
 ### Inferences
-- StyleVersed's current wizard fails NN/g's own test for wizards: outfit choices are interdependent (picking a navy blazer changes which trousers and shoes fit), users will come back repeatedly, and the questions are not *required* to produce a result, because the engine can rank outfits without any input.
-- Stitch Fix-style quizzes are justified because the company must ship physical clothes and needs sizes and preferences before it can deliver anything. StyleVersed has no such dependency; it can show a good outfit with zero input. The "need information to get started" exception does not apply.
-- The strongest available signal (Duolingo) points the same way: let people do the core activity first, and ask for input once they understand why. For StyleVersed, "occasion" can be a filter on a visible result rather than a gate in front of it.
+- SuitTheDay's current wizard fails NN/g's own test for wizards: outfit choices are interdependent (picking a navy blazer changes which trousers and shoes fit), users will come back repeatedly, and the questions are not *required* to produce a result, because the engine can rank outfits without any input.
+- Stitch Fix-style quizzes are justified because the company must ship physical clothes and needs sizes and preferences before it can deliver anything. SuitTheDay has no such dependency; it can show a good outfit with zero input. The "need information to get started" exception does not apply.
+- The strongest available signal (Duolingo) points the same way: let people do the core activity first, and ask for input once they understand why. For SuitTheDay, "occasion" can be a filter on a visible result rather than a gate in front of it.
 - If any question stays up front, make it one tap, show the outfit change immediately, and remember it as the default for next time (NN/g recommendation 8).
 
 ### Gaps
@@ -48,7 +48,7 @@ Wizards suit novices, rare tasks and steps that don't depend on each other; they
 ## 2. Which interaction model suits a tool that can instantly produce a good default, where users arrive to either build an outfit or check one they own?
 
 ### Takeaway
-A results-first generator with an inline editor fits best: open on a strong outfit, let users lock pieces and shuffle the rest (the "build" job), and give a single, obvious way to enter the pieces they own and get a verdict (the "check" job). Wizards, chat and swipe each solve a problem StyleVersed doesn't have: missing input, a hard-to-explain domain, or the need to collect preference data at scale.
+A results-first generator with an inline editor fits best: open on a strong outfit, let users lock pieces and shuffle the rest (the "build" job), and give a single, obvious way to enter the pieces they own and get a verdict (the "check" job). Wizards, chat and swipe each solve a problem SuitTheDay doesn't have: missing input, a hard-to-explain domain, or the need to collect preference data at scale.
 
 ### Cited Findings
 - [Practitioner] Progressive disclosure: show a few important options first and put specialised ones on a second level; "the very fact that something appears on the initial display tells users that it's important." More than two levels "typically have low usability." — [NN/g, Progressive Disclosure](https://www.nngroup.com/articles/progressive-disclosure/)
@@ -61,7 +61,7 @@ A results-first generator with an inline editor fits best: open on a strong outf
 
 **Comparison of interaction models (synthesis of the sources above; see Inferences for reasoning)**
 
-| Model | Best when | Cost to user | Fit for StyleVersed |
+| Model | Best when | Cost to user | Fit for SuitTheDay |
 |---|---|---|---|
 | Wizard / quiz first | Output impossible without input; novice, one-off task; independent steps ([NN/g](https://www.nngroup.com/articles/wizards/)) | Many taps before any value; hard to compare | Poor: engine needs no input, steps interact, repeat use |
 | Results-first (good default, adjust) | Good default can be computed instantly; "people usually stick with defaults" ([NN/g](https://www.nngroup.com/articles/mobile-app-onboarding/)) | Near zero to first value | Strong: matches the <100 ms engine |
@@ -73,7 +73,7 @@ A results-first generator with an inline editor fits best: open on a strong outf
 ### Inferences
 - **Two jobs, one screen.** "Build an outfit" maps to the generator: land on a complete outfit, press a shuffle control, lock pieces you like. "Check mine" maps to the configurator: tap a slot, pick the piece you own, see the verdict update live. Both are views of the same outfit plus an editor, so a separate path-choice step is not needed. A visible "Check my outfit" entry point (for example, a mode toggle or a "Set my pieces" action) keeps the second job discoverable.
 - Nielsen's hotel-booking example supports keeping exploration on one screen (outfit, alternatives, editor) and pushing anything that feels like commitment (saving, sharing) to a separate step.
-- Swipe is a data-collection device for learned models. StyleVersed's engine is rule-based, so swipes would add little unless they feed visible preferences (for example, "fewer loafers").
+- Swipe is a data-collection device for learned models. SuitTheDay's engine is rule-based, so swipes would add little unless they feed visible preferences (for example, "fewer loafers").
 - Conversational UI and Duolingo-style single questions keep the wizard's main cost (no value until done), so they don't fix "feels like a form."
 
 ### Gaps
@@ -96,14 +96,14 @@ Coolors' loop is: you get a full result immediately, one key (spacebar) makes a 
 
 ### Inferences
 - **Why it feels playful (design reading, not measured):** (a) no empty state, since there is always a complete result; (b) each action is cheap and reversible; (c) lock turns randomness into steering, so the user gradually narrows towards something they like; (d) a single key keeps hands off menus.
-- **"Lock this piece, shuffle the rest" for StyleVersed:**
+- **"Lock this piece, shuffle the rest" for SuitTheDay:**
   - Each slot (jacket, top, bottom, shoes) gets a lock toggle on the figure and in the editor. The engine already has this concept: `Pin` in the domain model (CLAUDE.md §6) is a lock that today is derived from step 3, with no UI toggle.
   - Shuffle (spacebar on desktop, large button on mobile) moves to the next outfit in the ranked, diversified list that keeps every locked piece and differs visibly in the unlocked slots. This keeps the project's "deterministic, never random" decision (CLAUDE.md §1): "shuffle" is a step down a ranked list, not a dice roll, and the same locks always give the same sequence. The ranking and variety rules (`rank.ts`, `diversify.ts`, `swaps.ts`) already exist.
   - "Check mine" is simply "lock everything I own": lock all your pieces and the verdict and reason appear; lock some and shuffle to fill the gaps. That joins the two jobs into one mechanic.
   - Seeding (Coolors' "type a HEX") equals "set this slot to a piece I own", then lock it.
   - Undo/history (back through recent shuffles) protects against losing an outfit you liked; Coolors-style tools treat this as expected, but its presence in Coolors was not verified here.
   - Determinism: shuffle should still be explainable. Each new outfit shows its reason, so shuffle reads as "show me another good one", not as random.
-- Stepping through the ranked list (rather than a random draw) keeps quality high and stays explainable; randomness would surface weak outfits, erode trust in the engine and break the project's determinism decision. Coolors' generator is random; StyleVersed only needs to borrow the *feel* (one key, instant, lockable), not the randomness.
+- Stepping through the ranked list (rather than a random draw) keeps quality high and stays explainable; randomness would surface weak outfits, erode trust in the engine and break the project's determinism decision. Coolors' generator is random; SuitTheDay only needs to borrow the *feel* (one key, instant, lockable), not the randomness.
 
 ### Gaps
 - Full Coolors documentation (shortcut list, undo/history, adjust panel, "explore" feed) could not be fetched (403). Undo/redo and URL-encoded palettes are widely known features but are not cited here.
@@ -130,9 +130,9 @@ Research supports explanations as a driver of trust and perceived quality, but n
 ### Inferences
 - **Layering:** Level 1 is one specific sentence always visible under the outfit ("Navy and grey keep it calm; brown shoes warm it up"). Level 2, on tap, is the rule list with pass/fail marks. No third level.
 - **Badges vs sentences:** badges (for example "Smart casual", "Tonal") scan quickly and suit the six alternatives in a grid; the main outfit gets a sentence, since Kunkel et al. tie trust to explanation *quality*, which a short tag can't carry. This is an inference; no study comparing badges against sentences was found.
-- **Scrutability is StyleVersed's edge.** Because rules are deterministic, the "check mine" job can show *which* rule a combination breaks and offer a one-tap fix ("Swap to black shoes"), which serves the scrutability and effectiveness aims directly.
+- **Scrutability is SuitTheDay's edge.** Because rules are deterministic, the "check mine" job can show *which* rule a combination breaks and offer a one-tap fix ("Swap to black shoes"), which serves the scrutability and effectiveness aims directly.
 - **Balance:** for "check mine", show what works *and* what doesn't (reasons for and against) rather than only praise, in line with arXiv 2009.01953.
-- Personal-sounding wording matters: Kunkel et al. found human-written explanations rated higher in quality; StyleVersed's plain-English reasons should read like a knowledgeable friend, not a rule dump.
+- Personal-sounding wording matters: Kunkel et al. found human-written explanations rated higher in quality; SuitTheDay's plain-English reasons should read like a knowledgeable friend, not a rule dump.
 
 ### Gaps
 - Netflix and Spotify "Because you watched / listened to…" patterns were named but no first-party design write-up or test data was retrieved.
@@ -155,7 +155,7 @@ Outputs spread when they say something about the sharer (identity), are visually
 - [Practitioner] Coolors palettes are shareable artefacts by default (each palette is a distinct, compact visual of a few swatches); the specific URL-sharing mechanics were not verified because the help pages returned 403. — [MakeUseOf, how to use Coolors](https://www.makeuseof.com/how-to-use-coolors-palette-inspiration/)
 
 ### Inferences
-- Shareable traits for StyleVersed: (1) a compact, recognisable card (outfit figure + colour swatches + the one-line reason) sized for stories and chats; (2) a URL that reopens the exact outfit (deterministic engine makes this cheap: encode piece IDs in the URL, like a palette URL); (3) an identity hook ("my Friday outfit", "rated 9/10 for smart casual"); (4) no private data needed.
+- Shareable traits for SuitTheDay: (1) a compact, recognisable card (outfit figure + colour swatches + the one-line reason) sized for stories and chats; (2) a URL that reopens the exact outfit (deterministic engine makes this cheap: encode piece IDs in the URL, like a palette URL); (3) an identity hook ("my Friday outfit", "rated 9/10 for smart casual"); (4) no private data needed.
 - Wordle's lesson is comparability: a small score or verdict for "check mine" (for example, a rating with rules passed) gives people something to compare and argue about, as long as it stays honest.
 - The share step belongs after exploration (Nielsen's "commit on a separate step"), as a single button, not a gate.
 

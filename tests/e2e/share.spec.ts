@@ -37,7 +37,7 @@ test('the card is the outfit on screen, in words too, and downloads as a picture
   const downloading = page.waitForEvent('download');
   await button(page, 'Download the card').click();
   const file = await downloading;
-  expect(file.suggestedFilename()).toMatch(/^styleversed-[a-z-]+\.png$/);
+  expect(file.suggestedFilename()).toMatch(/^suittheday-[a-z-]+\.png$/);
   const png = readFileSync(await file.path());
   expect(png.subarray(1, 4).toString()).toBe('PNG');
   // The size is in the file's first chunk.

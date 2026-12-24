@@ -1,4 +1,4 @@
-# StyleVersed
+# SuitTheDay
 
 Outfit colour matching for Western menswear, built on researched styling conventions instead of colour-wheel maths.
 
@@ -9,7 +9,7 @@ Work in progress. The full case study arrives with v1.
 ```sh
 nvm use        # Node 26 LTS
 pnpm install
-pnpm dev       # http://localhost:5173/styleversed/
+pnpm dev       # http://localhost:5173/suittheday/
 pnpm check     # typecheck, lint, format, unit tests, e2e + axe
 ```
 

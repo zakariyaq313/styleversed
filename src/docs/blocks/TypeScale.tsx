@@ -30,7 +30,7 @@ const SCALE: readonly TypeStep[] = [
     token: 'd3',
     spec: 'Bricolage · 26 / 1 · 800',
     use: 'The name in the header',
-    sample: 'StyleVersed',
+    sample: 'SuitTheDay',
     tracking: 'd3',
   },
   {

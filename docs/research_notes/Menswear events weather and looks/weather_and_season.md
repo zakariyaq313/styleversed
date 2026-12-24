@@ -1,4 +1,4 @@
-# Weather and season in men's outfit choice (for StyleVersed tags)
+# Weather and season in men's outfit choice (for SuitTheDay tags)
 
 Evidence tiers used throughout:
 - **consensus**: several independent menswear authorities, makers or retailers say the same thing.
@@ -88,7 +88,7 @@ There is broad **consensus** on the direction: lighter, brighter and pastel colo
 - Allen Edmonds sells a dedicated "Weatherproof" collection (sealed leathers, rubber soles), which shows that makers treat wet-weather readiness as a property of the shoe build, not the style. — [Allen Edmonds, Weatherproof collection](https://allenedmonds.com/the-journal/made-here/weatherproof)
 
 ### Inferences
-- For StyleVersed, sole and treatment are unknown (the catalogue has "suede-loafer", not "Dainite suede loafer"). So a wet answer should **softly** penalise suede-loafer, suede-chelsea and canvas-sneaker, and leather-soled dress shoes (oxford, derby, penny-loafer), with a short explanation. It should not remove them. Chelsea boots and leather sneakers (rubber soles, closed construction) are the best wet picks. (heuristic built on the consensus about soles and the split view on suede)
+- For SuitTheDay, sole and treatment are unknown (the catalogue has "suede-loafer", not "Dainite suede loafer"). So a wet answer should **softly** penalise suede-loafer, suede-chelsea and canvas-sneaker, and leather-soled dress shoes (oxford, derby, penny-loafer), with a short explanation. It should not remove them. Chelsea boots and leather sneakers (rubber soles, closed construction) are the best wet picks. (heuristic built on the consensus about soles and the split view on suede)
 - Canvas sneakers soak through and show dirt. Running sneakers are mesh. Both are poor in rain (heuristic, no source found).
 - Light trousers (stone, cream, ecru, light denim) and white sneakers show mud splash. This is common sense with no authority source. A **weak** nudge only.
 
