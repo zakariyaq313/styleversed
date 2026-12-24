@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Oklch } from '../../color/convert.ts';
 import { cssColor } from '../../color/css.ts';
+import { STAMP_WORDS } from '../../data/wording.ts';
 import type { Fix } from '../../engine/check.ts';
 import type { EngineClient } from '../../engine/client.ts';
 import { resolve, type OutfitIds } from '../../engine/resolve.ts';
@@ -148,8 +149,8 @@ export function Verdict({
       label={mineLabel(flow.pieces, 'check')}
       stamp={
         works
-          ? worn.tags.classic
-            ? { text: 'Classic.', warn: false }
+          ? worn.tags.stamp
+            ? { text: STAMP_WORDS[worn.tags.stamp], warn: false }
             : null
           : phone
             ? null // The verdict is right above it.

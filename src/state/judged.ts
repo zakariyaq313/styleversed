@@ -87,6 +87,23 @@ export const PAIRINGS: readonly Pairing[] = [
   },
 ];
 
+/** Whole outfits, not pairs: the two that are stamped "Effortless." (D85). */
+export const CASUAL: readonly (Omit<Pairing, 'pair'> & { outfit: string })[] = [
+  {
+    outfit: 'white-tee-with-blue-jeans',
+    title: 'White T-shirt, blue jeans',
+    text: 'The casual classic. Ecru and cream count as white here, which is our own call.',
+    sources: [GG],
+    tier: 'heuristic',
+  },
+  {
+    outfit: 'casual-shirt-with-chinos-and-loafers',
+    title: 'Casual shirt, light chinos, brown loafers',
+    text: 'A white or light blue shirt, with chinos in khaki, stone or sand.',
+    sources: ['Art of Manliness', 'Real Men Real Style', 'Opumo'],
+  },
+];
+
 export const RULE_GROUPS: readonly { id: string; label: string; entries: readonly Entry[] }[] = [
   {
     id: 'colours',
@@ -383,7 +400,7 @@ export const JUDGED: readonly { id: string; label: string; entries: readonly Jud
   {
     id: 'pairings',
     label: 'Classic pairings',
-    entries: PAIRINGS.map(({ title, text, sources, tier = 'consensus' }) => ({
+    entries: [...PAIRINGS, ...CASUAL].map(({ title, text, sources, tier = 'consensus' }) => ({
       title,
       text,
       tier,

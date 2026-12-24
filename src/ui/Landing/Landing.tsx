@@ -1,12 +1,11 @@
 import { cssColor } from '../../color/css.ts';
-import { EXAMPLE, EXAMPLE_OUTFIT, EXAMPLES, exampleCaption } from '../../state/landing.ts';
+import { EXAMPLE_OUTFIT, EXAMPLES, exampleCaption } from '../../state/landing.ts';
 import { themeFor, themeItems } from '../../theme/deriveTheme.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { figureLabel } from '../OutfitView/figure.ts';
 import { OutfitView } from '../OutfitView/OutfitView.tsx';
 import { Button } from '../parts/Button/Button.tsx';
 import { Dock } from '../parts/Dock/Dock.tsx';
-import { Stamp } from '../parts/Stamp/Stamp.tsx';
 import { useBoxHeight } from '../useBoxHeight.ts';
 import type { ColorMode } from '../useColorMode.ts';
 import { usePhone } from '../usePhone.ts';
@@ -129,11 +128,6 @@ function WideLanding({ onSuggest, onComplete, onCheck }: LandingProps) {
             <OutfitView outfit={EXAMPLE_OUTFIT} height={Math.min(height, TALLEST)} />
           ) : null}
         </div>
-        {EXAMPLE.classic ? (
-          <span className={styles.stamp} data-enter="stamp">
-            <Stamp size="small">Classic.</Stamp>
-          </span>
-        ) : null}
         <figcaption className={styles.caption}>
           <b>{caption.event}</b> {caption.reason}
         </figcaption>

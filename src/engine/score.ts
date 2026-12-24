@@ -178,6 +178,8 @@ interface CanonDef {
   pairFold?: PairFold;
   everyPiece?: EveryPiece;
   test(o: ResolvedOutfit, f: Facts): boolean;
+  /** The pieces that make the pair, once `test` passes. Omitted: every piece in `reads`. */
+  pieces?(o: ResolvedOutfit, ctx: EvalContext): readonly (Piece | null)[];
 }
 
 /** A canon pair over the three clothing slots, defined by its pair fold. */
@@ -220,6 +222,7 @@ const isNavyOrGreyTailoring = (p: Piece, ctx: EvalContext): boolean =>
 
 export interface CanonPair extends CanonDef {
   holds(o: ResolvedOutfit, ctx: EvalContext): boolean;
+  pieces(o: ResolvedOutfit, ctx: EvalContext): readonly Piece[];
 }
 
 const CANON_DEFS: readonly CanonDef[] = [
@@ -234,6 +237,10 @@ const CANON_DEFS: readonly CanonDef[] = [
     {
       id: 'white-shirt-with-navy-or-grey-tailoring',
       label: 'a white or light-blue shirt with navy or grey tailoring',
+      pieces: (o, ctx) => [
+        o.top,
+        ...[o.layer, o.bottom].filter((p) => p && isNavyOrGreyTailoring(p, ctx)),
+      ],
     },
     {
       width: 1,
@@ -317,6 +324,7 @@ const CANON_DEFS: readonly CanonDef[] = [
       const pieces = garmentPieces(o).filter((p) => belongs(p, ctx));
       return WHITELIST.some((w) => w.all.every((ref) => matches(ref, pieces)));
     },
+    pieces: (o) => [o.layer, o.bottom, o.footwear],
   },
 ];
 
@@ -328,6 +336,10 @@ const facts = (o: ResolvedOutfit, ctx: EvalContext): Facts => {
 export const CANON: readonly CanonPair[] = CANON_DEFS.map((def) => ({
   ...def,
   holds: (o, ctx) => def.test(o, facts(o, ctx)),
+  pieces: (o, ctx) =>
+    (
+      def.pieces?.(o, ctx) ?? ALL_SLOTS.filter((s) => def.reads.includes(s)).map((s) => o[s])
+    ).filter((p) => p !== null),
 }));
 
 /** The ids of the canon pairs the outfit holds, in CANON order. */
@@ -989,7 +1001,7 @@ export interface Scored {
   score: number;
   /** The terms that moved the score, in SCORE_TERMS order. */
   terms: RuleResult[];
-  /** Canon pair ids held: the outfit can be "The Classic Choice". */
+  /** Canon pair ids held. Stamping the outfit takes more than one pair (stamp.ts). */
   canon: readonly string[];
 }
 

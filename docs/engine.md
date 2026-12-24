@@ -104,5 +104,6 @@ The engine has no special cases for particular outfits. The judgement is in the 
 | `diversify.ts` | Chooses the six |
 | `swaps.ts` | The options for one piece |
 | `strategies.ts`, `explain.ts` | Names and reasons |
+| `stamp.ts` | Which outfits are stamped "Classic." or "Effortless." |
 | `check.ts`, `odds.ts`, `stuck.ts` | Check my outfit, and Nothing fits |
 | `service.ts`, `worker.ts`, `client.ts` | The worker, and the page's side of it |

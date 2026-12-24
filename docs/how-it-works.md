@@ -143,6 +143,7 @@ A differential test proves the fast result equals the slow one-by-one ranking ex
 
 ### After ranking
 - **Strategies and explanations** (`strategies.ts`, `explain.ts`): each outfit gets a name such as Business Classic, Colour Pop, Denim Anchor or Tonal Navy, a one-sentence reason and rule tags. Specific names are checked before the general contrast bands (High, Balanced, Soft). The reason comes in two parts (D39): what the outfit does ("Easy contrast") and the pieces that do it ("an optic white casual shirt a step lighter than the khaki chinos, under a navy structured blazer"). The screen puts the event between them: "Easy contrast for dinner out: …". The explanation also carries every reason in the outfit's favour, strongest first, which the screen shows under "Why this works".
+- **The stamp** (`stamp.ts`, D85): a few outfits carry a word by the figure's shoulder. "Classic." needs every piece of clothing to be in a classic pairing, not just two of them. "Effortless." is for two casual classics without a jacket: a white T-shirt with blue jeans, and a casual shirt with light chinos and brown loafers. It changes no score and no rank.
 - **The first screen** (`diversify.ts`): the top pick, then five alternatives in rank order. Each must differ from everything already shown in what you see (D40): the jacket's colour, or the trousers' when the jacket is the same colour; without a jacket, the top or the trousers. A jacket against no jacket always differs. A different cut in the same colour (linen trousers for chinos, a loafer for a lace-up) doesn't count: it barely shows. No jacket colour appears more than twice, and neither does a trouser colour among outfits without a jacket. The mix of jackets follows the event: an interview shows five or six suits and blazers, the office two or three, home none. Where the event welcomes both, at least two outfits have a jacket and two don't. The kind that is short can rank far down, so the search for it goes five times deeper than the 2,000 ranks it scans for the rest. If a list can't give all that (your own jacket is fixed), the rules relax one at a time, and in the end the screen fills by rank.
 - **Swaps** (`swaps.ts`): for one piece of the outfit on screen, the ranked alternatives with everything else held. The list leads with the best option in each colour, then the rest (D38), so the first five are five colours, not five cuts of one.
 - **Nothing fits** (`stuck.ts`, D75): when nothing goes with your own pieces, the fewest of them to blame, what is wrong with each, and up to three events that would take them all.
@@ -776,6 +777,12 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *From the owner:* the README should be plain and specific, and in the first person. The name and the domain are settled before launch.
 - *How we know only the name changed:* every screen's tests passed again, and the header and the card were photographed before and after.
 - *Worth understanding:* GitHub Pages serves a project at `/<repository>/`, and Vite writes that path into every file the page asks for. So the repository's name and `base` in `vite.config.ts` have to change together, or the page loads and none of its scripts do.
+
+**Session 37 (24 Dec): a stamp that is earned (D85).**
+- *Built, test-first:* `stamp.ts`, which decides who gets a stamp, and a second word, "Effortless.", for casual outfits.
+- *From the owner:* "Classic." reads well on a suit and oddly on a T-shirt and jeans. The casual word should be a single one that wouldn't fit a suit.
+- *Found by counting:* the word was only part of it. 70 of the 78 outfits suggested first were stamped, because the check was "does it hold a classic pairing?", and nearly every good suggestion holds one: that is why it ranks high. 23 are stamped now.
+- *Worth understanding:* a signal made for ranking isn't automatically right for a label. The pairing bonus only has to put good outfits first, so it is fine for most of them to have it. A label has to tell outfits apart, so it needs a stricter question of its own.
 
 **Still to come:**
 1. Launch polish and the domain.

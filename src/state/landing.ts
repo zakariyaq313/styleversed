@@ -2,7 +2,7 @@
  * The outfits on the landing: what the engine really suggests for an event. The first is the one on
  * a wide screen (canvas L4), and phones have the row (D81). They ship as data so the first paint
  * doesn't wait for a ranking; landing.test.ts asks the engine the same questions and fails if its
- * answers, its reason or the Classic stamp ever differ.
+ * answers or its reason ever differ.
  */
 import { EVENT_BY_ID } from '../data/occasions';
 import { resolve, type OutfitIds, type ResolvedOutfit } from '../engine/resolve';
@@ -11,7 +11,6 @@ export const EXAMPLE: {
   readonly event: string;
   readonly ids: OutfitIds;
   readonly detail: string;
-  readonly classic: boolean;
 } = {
   event: 'office',
   ids: {
@@ -22,7 +21,6 @@ export const EXAMPLE: {
   },
   detail:
     'a light blue casual shirt a step lighter than the mid grey formal trousers, under an olive soft blazer',
-  classic: true,
 };
 
 export const EXAMPLE_OUTFIT: ResolvedOutfit = resolve(EXAMPLE.ids);

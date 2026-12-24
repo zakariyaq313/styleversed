@@ -129,15 +129,3 @@ test('on a large monitor the words stay near an outfit that grows with the windo
   expect(stage.x - words.x).toBeLessThan(1100);
   expect(figure.height).toBeGreaterThan(780);
 });
-
-for (const [width, height] of [[1024, 768]] as const) {
-  test(`at ${String(width)} × ${String(height)} the stamp covers none of the outfit`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height });
-    await openLanding(page);
-    const stamp = await boxOf(page.getByText('Classic.'));
-    const figure = await boxOf(page.locator('canvas'));
-    expect(stamp.y + stamp.height).toBeLessThanOrEqual(figure.y);
-  });
-}

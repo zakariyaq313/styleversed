@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GATES } from '../engine/gates';
 import { CANON, SCORE_TERMS } from '../engine/score';
-import { JUDGED, PAIRINGS, RULE_GROUPS, TIERS } from './judged';
+import { CASUAL_CLASSICS } from '../engine/stamp';
+import { CASUAL, JUDGED, PAIRINGS, RULE_GROUPS, TIERS } from './judged';
 
 const RULES = [...GATES, ...SCORE_TERMS];
 const entries = RULE_GROUPS.flatMap((group) => group.entries);
@@ -14,6 +15,7 @@ describe('How outfits are judged', () => {
     // The bonus for a classic pairing is the pairings themselves.
     expect([...listed, 'canon'].sort()).toEqual(RULES.map((r) => r.id).sort());
     expect(PAIRINGS.map((p) => p.pair)).toEqual(CANON.map((p) => p.id));
+    expect(CASUAL.map((c) => c.outfit)).toEqual(CASUAL_CLASSICS.map((c) => c.id));
   });
 
   it('puts rules in one entry only when they are equally agreed on', () => {
@@ -25,14 +27,21 @@ describe('How outfits are judged', () => {
 
   it('cites only names in the pairing’s own row of styling-rules.md', () => {
     const doc = readFileSync(new URL('../../docs/styling-rules.md', import.meta.url), 'utf8');
-    const rows = doc
-      .replaceAll("'", '’')
-      .slice(doc.indexOf('| Canon pair | Basis |'))
-      .split('\n')
-      .slice(2, 2 + PAIRINGS.length);
-    PAIRINGS.forEach(({ title, sources }, i) => {
-      for (const name of sources) expect(rows[i], title).toContain(name);
-    });
+    const cites = (
+      header: string,
+      entries: readonly { title: string; sources: readonly string[] }[],
+    ) => {
+      const rows = doc
+        .slice(doc.indexOf(header))
+        .replaceAll("'", '’')
+        .split('\n')
+        .slice(2, 2 + entries.length);
+      entries.forEach(({ title, sources }, i) => {
+        for (const name of sources) expect(rows[i], title).toContain(name);
+      });
+    };
+    cites('| Canon pair | Basis |', PAIRINGS);
+    cites('| Casual classic | Basis |', CASUAL);
   });
 
   it('counts the entries of each tier', () => {

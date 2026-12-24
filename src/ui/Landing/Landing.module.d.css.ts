@@ -11,7 +11,6 @@ declare const styles: {
   readonly room: string;
   readonly row: string;
   readonly stage: string;
-  readonly stamp: string;
   readonly tool: string;
   readonly toolLine: string;
   readonly toolName: string;

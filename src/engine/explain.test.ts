@@ -62,7 +62,7 @@ describe('explain', () => {
     expect(reason(e)).toBe(
       'The business-formal uniform: a charcoal suit with a light blue formal shirt and black closed formal lace-ups.',
     );
-    expect(e.tags).toEqual({ level: 5, classic: true });
+    expect(e.tags).toEqual({ level: 5, stamp: 'classic' });
   });
 
   it('names the one colour in a Colour Pop and everything around it', () => {
@@ -91,7 +91,7 @@ describe('explain', () => {
       'Easy contrast: an optic white casual shirt a step lighter than the khaki chinos.',
     );
     expect(e.notes[0]).toBe('Classic pairing: light trousers with tan or mid-brown shoes.');
-    expect(e.tags.classic).toBe(true);
+    expect(e.tags.stamp).toBe('effortless');
   });
 
   it('uses "an" before a vowel sound', () => {
