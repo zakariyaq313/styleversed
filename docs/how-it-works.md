@@ -801,6 +801,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Worth understanding:* the photos were right all along. Every shirt had its whole collar, round the back of the neck, but the jacket was painted over it. A flat picture of clothes is really a set of layers, and a jacket is on two of them: its back goes behind the neck and its front over the chest.
 - *Found in review:* a browser keeps pictures for ten minutes, so new code could have met an old picture just after a release and drawn it far too dark. The pictures' addresses now carry a version (`?v=…`), a hash of the files, which changes whenever they do.
 - *How we know nothing else moved:* the bake was first run unchanged and gave exactly the same files. Afterwards only the seven jackets' files differ, and every top was looked at under every jacket.
+- *The pictures in the README and the guides* that show a jacket were retaken: seven of them. Compared with the old ones, only the necks changed, and the light map's inside. [`figure.md`](figure.md) has two lines corrected to match.
 
 **Still to come:**
 1. Launch polish.
