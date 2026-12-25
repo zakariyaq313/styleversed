@@ -833,6 +833,11 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Worth understanding:* the slide needs no JavaScript to work out where the figure goes. It is one CSS `max()` and `min()`: put the middle of the piece in the middle of the space, but never drop the shoulders below the top of the screen or lift the feet clear of the sheet. The stage says only which piece is open and how tall the figure is.
 - *The pictures in the README and these guides, and the link preview,* are drawn again with every change to the clothes so far.
 
+**Session 45 (26 Dec): the logo (D94).**
+- *Built, test-first:* the owner's pick from three rounds, a navy jacket over a white shirt, as one small drawing (`public/favicon.svg`) and the icons made from it. The test follows every link in the page's head and in the manifest, and checks that each picture loads at the size it claims.
+- *Worth understanding:* one icon isn't enough. Most browsers take the SVG, which is sharp at any size. The `.ico` is for whatever can't read one, iPhones want their own 180 px picture and round its corners themselves, and Android reads a list (`site.webmanifest`). One of Android's has no rounded corners either (`maskable`), because each phone cuts icons to its own shape.
+- *Worth understanding:* at 16 px, a line that falls between two pixels turns into a grey blur. The drawing is 64 units wide, so one pixel is four units, and the trousers start at 48: exactly on the edge of the twelfth pixel.
+
 **Still to come:**
 1. Launch polish.
 
