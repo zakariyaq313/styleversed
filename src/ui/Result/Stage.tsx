@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { ResolvedOutfit } from '../../engine/resolve.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { OutfitView } from '../OutfitView/OutfitView.tsx';
@@ -8,13 +8,14 @@ import { Stamp } from '../parts/Stamp/Stamp.tsx';
 import { useLinger } from '../motion.ts';
 import { useSwipe } from '../swipe.ts';
 import { useBoxHeight } from '../useBoxHeight.ts';
+import type { SlotRead } from '../../engine/rules.ts';
 import styles from './Stage.module.css';
 
 /**
  * What the stage is on a phone (D81): a card on the page, the whole screen behind a sheet (`full`,
- * `covered` while the sheet is over part of it, and `short` while a piece is chosen and the whole
- * figure stays in view above the sheet), a small card (`low`), or a card with room beside the figure
- * (`aside`). Wider windows have one stage for all of them.
+ * `covered` while the sheet is over part of it, and `short` while a piece is chosen: the figure keeps
+ * its size and slides until that piece is above the sheet, D92), a small card (`low`), or a card with
+ * room beside the figure (`aside`). Wider windows have one stage for all of them.
  */
 export type StageShape = 'card' | 'full' | 'covered' | 'short' | 'low' | 'aside';
 
@@ -37,6 +38,8 @@ export interface StageProps {
   /** Swiped up or down, where a sheet lies over it. */
   onPull?: ((up: boolean) => void) | undefined;
   shape?: StageShape;
+  /** The piece being chosen, which a `short` stage keeps in view. */
+  piece?: SlotRead | undefined;
   /** Beside the figure, in an `aside`. */
   children?: ReactNode;
 }
@@ -60,6 +63,7 @@ export function Stage({
   onFlip,
   onPull,
   shape = 'card',
+  piece,
   children,
 }: StageProps) {
   const [room, height] = useBoxHeight<HTMLDivElement>();
@@ -79,6 +83,7 @@ export function Stage({
       data-on-stage
       data-move="stage"
       data-shape={shape}
+      data-piece={piece}
       aria-label="The outfit on the figure"
       {...swipe}
     >
@@ -87,6 +92,7 @@ export function Stage({
         className={styles.room}
         data-room
         data-dimmed={outfit && pending ? true : undefined}
+        style={height > 0 ? ({ '--figure': `${String(height)}px` } as CSSProperties) : undefined}
       >
         {height === 0 ? null : outfit ? (
           <OutfitView outfit={outfit} label={label} height={Math.min(height, TALLEST)} />

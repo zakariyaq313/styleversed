@@ -258,7 +258,41 @@ test('the details come up over the figure, which stays as it is', async ({ page 
   await expect(heading(page)).toBeFocused();
 });
 
-test('changing a piece shows the whole outfit above its options', async ({ page }) => {
+/** Where each piece is on the figure, from its top to its foot (the baked photos). */
+const ON_FIGURE = [
+  { name: 'Jacket', from: 0.02, to: 0.44 },
+  { name: 'Top', from: 0.02, to: 0.44 },
+  { name: 'Bottom', from: 0.4, to: 0.9 },
+  { name: 'Shoes', from: 0.88, to: 0.97 },
+];
+
+for (const size of [OWNERS, SMALL, TALL]) {
+  test(`the figure keeps its size and slides to the piece being changed at ${String(size.width)} × ${String(size.height)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await open(page, '?s=result&ev=office');
+    const large = await boxOf(figure(page));
+    await raise(page);
+    const sheet = page.getByRole('region', { name: 'Details' });
+    for (const [i, { name, from, to }] of ON_FIGURE.entries()) {
+      await pieces(page).nth(i).tap();
+      await expect(page.getByRole('heading', { name, exact: true })).toBeFocused();
+      const on = await boxOf(figure(page));
+      expect([on.width, on.height]).toEqual([large.width, large.height]);
+      expect(on.y + from * on.height, `${name}, its top`).toBeGreaterThanOrEqual(0);
+      const above = (await boxOf(sheet)).y;
+      expect(on.y + to * on.height, `${name}, its foot`).toBeLessThanOrEqual(above);
+      await button(page, 'Done').tap();
+    }
+    await button(page, 'Hide the details').tap();
+    await expect.poll(() => boxOf(figure(page))).toEqual(large);
+  });
+}
+
+test('a piece changed on a phone goes on, and the figure goes back to its place', async ({
+  page,
+}) => {
   await open(page, '?s=result&ev=office');
   const large = await boxOf(figure(page));
   await raise(page);
@@ -266,14 +300,6 @@ test('changing a piece shows the whole outfit above its options', async ({ page 
   await expect(page.getByRole('heading', { name: 'Shoes' })).toBeFocused();
   const options = page.getByRole('list', { name: /^Options for/ }).getByRole('button');
   await expect(options).toHaveCount(5);
-  const sheet = page.getByRole('region', { name: 'Details' });
-  await expect
-    .poll(async () => {
-      const [on, over] = [await boxOf(figure(page)), await boxOf(sheet)];
-      return on.height < large.height && on.y >= 0 && on.y + on.height <= over.y;
-    })
-    .toBe(true);
-
   await options.nth(3).tap();
   await expect(options.nth(3)).toContainText('On now');
   const chosen = ((await options.nth(3).textContent()) ?? '').replace('On now', '');
@@ -281,7 +307,7 @@ test('changing a piece shows the whole outfit above its options', async ({ page 
   await expect(pieces(page).last()).toBeFocused();
   await expect(pieces(page).last()).toContainText(chosen);
   await button(page, 'Hide the details').tap();
-  await expect.poll(async () => (await boxOf(figure(page))).height).toBe(large.height);
+  await expect.poll(() => boxOf(figure(page))).toEqual(large);
 });
 
 test('a piece opened on a wide screen can be closed after the phone is turned', async ({
@@ -321,8 +347,15 @@ test('your pieces are tags beside the figure, chosen in a sheet', async ({ page 
   await page.setViewportSize(SMALL);
   await open(page, '?s=pieces');
   await expect(button(page, 'Next: where you’re going')).toHaveAttribute('aria-disabled', 'true');
+  const standing = await boxOf(figure(page));
   await button(page, /^Shoes/).tap();
   await expect(page.getByRole('heading', { name: 'Shoes' })).toBeFocused();
+  // As tall as it was, with its feet above the sheet.
+  const on = await boxOf(figure(page));
+  expect(on.height).toBe(standing.height);
+  expect(on.y + on.height).toBeLessThanOrEqual(
+    (await boxOf(page.getByRole('region', { name: 'Details' }))).y,
+  );
   await button(page, 'Leather loafer').tap();
   await page.getByRole('radio', { name: 'Tobacco' }).tap();
   await button(page, 'Done').tap();

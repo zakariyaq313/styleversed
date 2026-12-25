@@ -32,8 +32,8 @@
   view-transition-class: part fold;
 }
 
-/* On a phone the sheet slides over the stage as one piece, and the figure grows or shrinks to the
- * room left above it (D81). */
+/* On a phone the sheet slides over the stage as one piece, and the figure slides until the
+ * piece being changed is in view above it (D81, D92). */
 :root[data-moving='sheet'] [data-move='stage'] {
   view-transition-name: stage;
 }

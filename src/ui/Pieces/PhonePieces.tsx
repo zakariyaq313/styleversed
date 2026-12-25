@@ -89,7 +89,12 @@ export function PhonePieces({
           </div>
         </div>
       )}
-      <Stage outfit={outfit} label={mineLabel(pieces, tool)} shape={opened ? 'short' : 'aside'}>
+      <Stage
+        outfit={outfit}
+        label={mineLabel(pieces, tool)}
+        shape={opened ? 'short' : 'aside'}
+        piece={opened?.slot}
+      >
         {opened ? null : (
           <ul className={styles.tags} aria-label="Your pieces">
             {rows.map((row) => (

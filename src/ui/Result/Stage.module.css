@@ -170,8 +170,32 @@
     padding: 62px 16px 62px;
   }
 
-  .stage[data-shape='short'] {
-    padding: 14px 16px 44px;
+  /* As tall as it last was, which the stage keeps in --figure, and moved so that the middle of the
+   * piece is in the middle of what shows above the sheet. Never lower than 14px from the top, nor with
+   * its feet more than 10px clear of the sheet (D92). Opened with nothing measured yet, or on a phone
+   * just turned upright, it takes about the room it would have at rest. */
+  .stage[data-shape='short'] .room {
+    --above: calc(100% - var(--corner-dialog));
+    --rest: calc(max(100dvh, 480px) - 260px);
+    --tall: min(var(--figure, var(--rest)), var(--rest));
+    --middle: 0.24;
+
+    position: absolute;
+    top: max(
+      var(--above) - 10px - var(--tall),
+      min(14px, var(--above) / 2 - var(--middle) * var(--tall))
+    );
+    right: 16px;
+    left: 16px;
+    height: var(--tall);
+  }
+
+  .stage[data-piece='bottom'] .room {
+    --middle: 0.67;
+  }
+
+  .stage[data-piece='footwear'] .room {
+    --middle: 1;
   }
 
   .stamp {
