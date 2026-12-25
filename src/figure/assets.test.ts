@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GARMENTS } from '../data/garments';
-import { assetUrls, FIGURE_ASSETS, FIGURE_H, FIGURE_W } from './assets';
+import { appPx, assetUrls, FIGURE_ASSETS, FIGURE_H, FIGURE_W } from './assets';
 import { loadGarment, PUBLIC_FIGURE } from './figure.test-helpers';
 import { figurePlan } from './plan';
 import { readWebp } from './webp.test-helpers';
@@ -71,4 +71,18 @@ describe('a jacket at the neck', () => {
     const { extra } = loadGarment(id);
     expect(extra[3 * FIGURE_W + Math.round(FIGURE_W / 2)]).toBe(1);
   });
+});
+
+describe('a shirt’s collar (D93)', () => {
+  it.each(['ocbd', 'ocbd-untucked', 'dress-shirt', 'polo', 'polo-shorter'])(
+    '%s: its fold stays light up to the top on the lit side, not as dark as the inside of the neck',
+    (id) => {
+      const { alphaMain, toneMain } = loadGarment(id);
+      const row = Math.round(appPx(200 - FIGURE_ASSETS.crop[1]));
+      const from = row * FIGURE_W;
+      const edge = alphaMain.subarray(from, from + FIGURE_W).findIndex((a) => a > 0.8) + 1;
+      const fold = toneMain.subarray(from + edge, from + edge + 3);
+      expect(fold.reduce((sum, t) => sum + t, 0) / 3).toBeGreaterThan(1.1);
+    },
+  );
 });

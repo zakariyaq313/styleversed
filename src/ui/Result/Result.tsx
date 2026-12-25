@@ -529,6 +529,7 @@ function Suggested({
         <Stage
           {...stage}
           shape={change ? 'short' : raised ? 'covered' : 'full'}
+          piece={change ? open?.slot : undefined}
           onPull={
             change
               ? undefined
