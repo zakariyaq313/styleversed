@@ -3,7 +3,7 @@ import { srgbToLinear } from '../color/convert';
 import { decodeGarment, type GarmentPlanes } from './assets';
 import type { LinearRgb } from './compose';
 import type { FigurePlan } from './plan';
-import { readPng } from './png.test-helpers';
+import { readWebp } from './webp.test-helpers';
 
 export const PUBLIC_FIGURE = new URL('../../public/figure/', import.meta.url).pathname;
 
@@ -14,8 +14,8 @@ export function loadGarment(id: string): GarmentPlanes {
   if (!g) {
     g = decodeGarment(
       id,
-      readPng(`${PUBLIC_FIGURE}${id}.tone.png`).rgba,
-      readPng(`${PUBLIC_FIGURE}${id}.mask.png`).rgba,
+      readWebp(`${PUBLIC_FIGURE}${id}.tone.webp`).rgba,
+      readWebp(`${PUBLIC_FIGURE}${id}.mask.webp`).rgba,
     );
     cache.set(id, g);
   }

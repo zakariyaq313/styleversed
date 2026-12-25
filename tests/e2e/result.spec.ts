@@ -264,7 +264,7 @@ test('Share is at the top, above the outfit’s name', async ({ page }) => {
 });
 
 test('a skeleton stands in until the outfit is drawn', async ({ page }) => {
-  const photos = /\/figure\/[^/]+\.png\?v=/;
+  const photos = /\/figure\/[^/]+\.webp\?v=/;
   let answer = (): void => undefined;
   const held = new Promise<void>((resolve) => {
     answer = resolve;
@@ -310,7 +310,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 }
 
 test('photos that fail leave the skeleton, and are asked for again', async ({ page }) => {
-  const photos = /\/figure\/[^/]+\.png\?v=/;
+  const photos = /\/figure\/[^/]+\.webp\?v=/;
   await page.route(photos, (route) => route.abort());
   await open(page);
   const stage = page.getByRole('region', { name: 'The outfit on the figure' });

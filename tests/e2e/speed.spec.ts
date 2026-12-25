@@ -4,7 +4,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 
-const PHOTOS = /\/figure\/[^/]+\.png\?v=/;
+const PHOTOS = /\/figure\/[^/]+\.webp\?v=/;
 const OFFICE = ['unstructured-blazer', 'ocbd', 'wool-trousers', 'penny-loafer'];
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
 const drawn = (page: Page) => page.locator('canvas[data-drawn]');
@@ -14,7 +14,7 @@ const skeleton = (page: Page) => page.locator('[data-skeleton]');
 function photosOf(page: Page): string[] {
   const asked: string[] = [];
   page.on('request', (request) => {
-    const id = /\/figure\/([^/.]+)\.tone\.png/.exec(request.url())?.[1];
+    const id = /\/figure\/([^/.]+)\.tone\.webp/.exec(request.url())?.[1];
     if (id) asked.push(id);
   });
   return asked;
