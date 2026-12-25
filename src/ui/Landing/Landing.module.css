@@ -153,98 +153,117 @@
   }
 }
 
-/* The phone's own (D81): the row of outfits takes the height that's left. */
+/* The phone's own (D91): a cover, as tall as the screen, with the header lying on it. */
 .phone {
+  display: flex;
+  height: 100dvh;
+  min-height: 560px;
+}
+
+.cover {
+  /* What the main button writes with, which is dark on the page's own dark ground. */
+  --surface: var(--surface-raised);
+
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 14px;
-  padding: 6px var(--space-20) 0;
-  color: var(--ink);
+  min-width: 0;
+  padding-top: 58px;
+  background: var(--stage);
+  transition: background-color var(--fade);
 }
 
-.phone .promise {
-  /* Sized by the room between the margins, so each line fits down to 320 px. */
-  font-size: min(32px, calc((100vw - 2 * var(--space-20)) * 0.0903));
-  line-height: 1;
+.line {
+  padding-inline: var(--space-20);
+  font: 600 17px/1.3 var(--font-ui);
 }
 
-.promise > span {
+.line > span {
   display: block;
 }
 
-.row {
+.show {
   position: relative;
   display: flex;
-  flex: 1 0 300px;
-  gap: 10px;
-  max-height: 560px;
-  margin: 0 calc(-1 * var(--space-20)) 6px;
-  padding: 0 var(--space-20);
-  overflow: auto hidden;
-  list-style: none;
-  overscroll-behavior-x: contain;
-  scroll-padding-inline: var(--space-20);
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-
-.row > li {
-  flex: none;
-  height: 100%;
-  min-width: 168px;
-  aspect-ratio: 218 / 520;
-  scroll-snap-align: start;
-}
-
-.example {
-  position: relative;
-  display: flex;
+  flex: 1;
   flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  height: 100%;
-  padding: 16px;
-  border-radius: 26px;
-  font: var(--type-interface);
-  line-height: 1;
+  min-height: 0;
+  touch-action: pan-y pinch-zoom;
 }
 
-.example > span:first-child {
-  align-self: flex-start;
+/* Always as tall as the largest word, and every word stands on the same line. */
+.word {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  height: max(94px, 17.6vw);
+  margin: 6px 14px 0;
+  font: 800 88px/0.8 var(--font-heading);
+  letter-spacing: -0.045em;
+  white-space: nowrap;
 }
 
-/* The row clips what sticks out, so the ring goes inside. */
-.example:focus-visible {
-  box-shadow:
-    inset 0 0 0 2px var(--focus-outer),
-    inset 0 0 0 4px var(--focus-inner);
+/* The tight spacing leaves off the last letter's share, which would push the word off centre. */
+.word > span {
+  padding-inline-end: 0.045em;
 }
 
-.pair {
+/* In front of the word, over the lower part of its letters. */
+.outfit {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-self: center;
+  min-height: 0;
+  margin-top: -30px;
+  border-radius: var(--corner-card);
+}
+
+.stand {
+  display: flex;
+  align-items: flex-end;
+}
+
+.previous,
+.next {
+  position: absolute;
+  top: 54%;
+}
+
+.previous {
+  left: 16px;
+}
+
+.next {
+  right: 16px;
+}
+
+.ways {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
+  flex: none;
+  padding: 8px var(--space-20) 6px;
 }
 
-/* The bar is the quiet button's own colour, so here it has an edge. A name wraps when it has to. */
-.pair > button {
-  min-height: 50px;
-  padding-inline: 8px;
-  line-height: 1.2;
-  text-align: center;
-  white-space: normal;
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ink) 14%, transparent);
+.ways > button {
+  min-height: 52px;
 }
 
-.pair > button:focus-visible {
-  box-shadow: var(--focus-ring);
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-12);
 }
 
-@media (max-width: 374px) {
-  .pair > button {
-    font-size: 14px;
+.links > button {
+  min-height: var(--target);
+}
+
+/* The page doesn't scroll, so every swipe is the cover's. A phone on its side scrolls. */
+@media (max-width: 767px) and (min-height: 560px) {
+  .show {
+    touch-action: pinch-zoom;
   }
 }
 

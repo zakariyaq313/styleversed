@@ -735,3 +735,10 @@ It was called StyleVersed until now. The new name is used everywhere, including 
 - *The landing's first outfit starts as soon as the app's code has arrived,* before React draws the page, and the other two wait for it. *Tried and dropped:* starting it together with the code. The outfit came sooner still, but the words came 1.5 s later.
 - *The photos are lossless WebP instead of PNG:* the same pixels, 1.4 MB for all of them instead of 2.2. The tests read them with `@jsquash/webp`, a new dev-only dependency (owner's yes).
 - *Result:* on the slow connection the landing's first outfit takes 3.1 s, from 4.7, and the words are as quick as before. Flipping to the next outfit used to take up to 0.34 s when photos were missing; now it's always under 0.08 s.
+
+**2026-12-25 · D91 The phone landing is a cover (owner, session 43).** On the owner's own phone, the row of three outfits looked smaller than expected. Chrome leaves 384 × 636 px there, less than the 390 × 844 it was drawn at. This replaces the landing in D81.
+- *Picked from four live drawings:* the others were the outfit card filling the phone, full-height bars of colour, and a hand of outfit cards.
+- *One day at a time.* The day is one large word (Office, Weekend, Wedding, Dinner, Travel) with our outfit for it standing in front, on that outfit's own backdrop, edge to edge. A swipe or an arrow turns to the next, round and round. The outfit itself opens that event's result, as before.
+- *The clothes are about 30% larger:* 353 px tall on that phone instead of 267. The two tools are now text links under the main button instead of buttons in a bar, which gives the figure most of that room.
+- *The big word is hidden from screen readers.* The outfit's button already says the event by its full name, with the pieces, and each turn is announced.
+- *Back returns to the same day.*

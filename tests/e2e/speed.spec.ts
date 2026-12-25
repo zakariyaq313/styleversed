@@ -139,7 +139,15 @@ test.describe('on a phone', () => {
     await quiet(asked);
     expect([...new Set(asked)].sort()).toEqual([...OFFICE].sort());
     answer();
-    await expect(drawn(page)).toHaveCount(3, { timeout: 15_000 });
+    await expect(drawn(page)).toBeVisible({ timeout: 15_000 });
+    // Then they come on their own, so turning the cover waits for nothing.
+    await expect.poll(() => asked.some((photo) => photo.includes('bomber'))).toBe(true);
+    await quiet(asked);
+    await page.context().setOffline(true);
+    for (let i = 0; i < 4; i++) {
+      await button(page, 'Next outfit').tap();
+      await expect(drawn(page)).toBeVisible();
+    }
   });
 
   test('the landing’s first outfit starts loading without waiting for the worker', async ({
