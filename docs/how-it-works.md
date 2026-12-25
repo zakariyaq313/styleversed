@@ -207,7 +207,7 @@ The card you download is drawn on a canvas, not screenshotted (screenshot tools 
 
 **On phones** (under 768 px, D81) every screen has a layout of its own. `usePhone` tells a component which one to draw, only where the parts differ; where just the sizes do, it's CSS.
 - `Dock` is the bar at the bottom with the screen's main button. `SwipeRow` turns wrapping chips into one line to swipe, and keeps the chosen chip in view.
-- `Sheet` is the panel that comes up from the bottom, on the result and on your pieces. The stage takes the room that's left, and since the figure follows the stage's height (`useBoxHeight`), it shrinks by itself. For reading the details it shouldn't, so the stage is told to go on leaving only the room the resting sheet had (`--resting`), and the sheet lies over it.
+- `Sheet` is the panel that comes up from the bottom, on the result and on your pieces. The stage takes the room that's left, but the figure never shrinks to fit it. For reading the details, the stage goes on leaving only the room the resting sheet had (`--resting`), and the sheet lies over it. While a piece is being changed, the stage gets shorter, the figure keeps the height it last had (`--figure`), and `Stage.module.css` slides it until that piece is in the middle of what shows (D92).
 - `StageShape` names what the stage is on a phone: a card, the whole screen, partly covered, and so on. The header reads it from the page (`:has`) to know when it lies on the stage.
 - `useSwipe` (`ui/swipe.ts`) turns a finger's movement into left, right, up or down. The stylesheet's `touch-action` decides which movements reach it.
 - `nativeShare.ts` hands the card and the link to the phone's own share menu.
@@ -237,7 +237,7 @@ A jacket's inside is measured against its outer cloth, so the back of its collar
 
 **Dark clothes (D70).** Black leather reflects light off its surface, whatever its dye. That is how you see a black shoe at all. So a dark piece gets a little extra light where the photo is bright, more on leather than on cloth. A jacket also casts a soft shadow on what it is worn over, or a suit's jacket and trousers would run together.
 
-**Compositing** (`figure/compose.ts`) paints in order, on nothing: the floor shadow, the shoes and a cream sole; a jacket's inside, which is its lining and the back of its collar; then either the back of the waistband, the tucked top and the trousers, or the trousers, a soft shadow under the untucked hem, and the top; then the jacket. It works on plain arrays of numbers. The floor shadow is made from the shoes' own outline, laid flat and blurred twice: close and dark under the soles, then wide and faint. The picture is transparent around the outfit, so the page's colour shows behind it and switching between light and dark redraws nothing.
+**Compositing** (`figure/compose.ts`) paints in order, on nothing: the floor shadow, the shoes and their soles; a jacket's inside, which is its lining and the back of its collar; then either the back of the waistband, the tucked top and the trousers, or the trousers, a soft shadow under the untucked hem, and the top; then the jacket. It works on plain arrays of numbers. The floor shadow is made from the shoes' own outline, laid flat and blurred twice: close and dark under the soles, then wide and faint. The picture is transparent around the outfit, so the page's colour shows behind it and switching between light and dark redraws nothing.
 
 **The figure worker.** A results screen draws seven figures (See all twenty), so 55 ms each would freeze the page for a moment. They are composed in a second Web Worker, separate from the engine's:
 - `figure/service.ts` loads each garment's two pictures once and keeps them (forgetting a failed load, so it can try again), then composes. It also keeps the queue: a figure marked `later` waits until everything on screen has its photos, then takes its turn, one outfit at a time (D90).
@@ -825,6 +825,13 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Built, test-first:* the cover the owner picked from four live drawings. The tests now also run at that phone's real size.
 - *Worth understanding:* the theme had to move. `App` used to colour the page from one fixed outfit; now the landing does it, since only the landing knows which day is showing. The rule is to keep a decision next to what it depends on.
 - *Worth understanding:* "Wedding" is wider than "Office", so one font size can't suit both. CSS can size text by the screen but not by the word, so `useFit` measures it before the browser paints. It measures again when the font arrives or a reader widens the letters.
+
+**Session 44 (25 Dec): the figure keeps its size on phones (D92), and a clean fold on every collar (D93).**
+- *Built, test-first:* changing a piece no longer shrinks the outfit. It slides up at full size until that piece is above the options. The test opens all four pieces at three phone sizes, and checks that the piece shows from top to bottom each time.
+- *From the owner:* the left side of a shirt's collar looked wrong. The first fix was in the wrong place: it added an edge lower down, which the collar didn't need, and it was taken out. The owner then circled the spot: the top of the fold, which ended in a dark smudge.
+- *Worth understanding:* the photo was right, and our own cleaning step spoiled it. To remove a faint white glow, the step matched each garment's edge to the cloth beside it. On a narrow fold, the cloth beside it is the dark inside of the neck. Comparing the original photo with what the app loads showed it straight away. A test now checks that the fold stays light to the top.
+- *Worth understanding:* the slide needs no JavaScript to work out where the figure goes. It is one CSS `max()` and `min()`: put the middle of the piece in the middle of the space, but never drop the shoulders below the top of the screen or lift the feet clear of the sheet. The stage says only which piece is open and how tall the figure is.
+- *The pictures in the README and these guides, and the link preview,* are drawn again with every change to the clothes so far.
 
 **Still to come:**
 1. Launch polish.

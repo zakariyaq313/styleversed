@@ -742,3 +742,12 @@ It was called StyleVersed until now. The new name is used everywhere, including 
 - *The clothes are about 30% larger:* 353 px tall on that phone instead of 267. The two tools are now text links under the main button instead of buttons in a bar, which gives the figure most of that room.
 - *The big word is hidden from screen readers.* The outfit's button already says the event by its full name, with the pieces, and each turn is announced.
 - *Back returns to the same day.*
+
+**2026-12-25 · D92 On phones the figure never shrinks (owner, session 44).** Changing a piece used to shrink the outfit to about half its height, so that all of it stayed above the options (D81). That made the piece being changed the hardest to see. This replaces that part of D81.
+- *It keeps its size and slides* until the middle of the piece is in the middle of what shows above the options. For a jacket or a top, the shoulders stay near the top of the screen; for shoes, the feet stand above the sheet.
+- *Approved from a live drawing* beside the old way, at the size of the owner's phone.
+- *The same on Your pieces,* where adding a piece used to shrink the figure too.
+
+**2026-12-25 · D93 A collar's fold stays light to the top (owner, session 44).** The owner noticed that the left side of a shirt's collar looked wrong near the neck: the fold ended in a dark smudge. The photos were fine; preparing them for the app caused it.
+- *Why:* the photos have a faint white glow at the garments' edges. The step that removes it limited the outer 14 pixels to the brightness of the cloth beside them. A collar's fold is narrower than that, so it was matched to the dark inside of the neck.
+- *The fix:* around the neck, only the outermost pixels are treated as glow. It applies to every top and jacket. No outline or mask changed.

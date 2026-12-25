@@ -39,7 +39,7 @@ A script run once, whenever a photo changes, turns each photo into two small ima
 
 ![A grey soft blazer, its light map in red and yellow on black, and the same blazer recoloured navy, olive and cream in a full outfit.](images/figure-recolour.webp)
 
-Both are 332 × 880 pixels, and a whole outfit comes to about 250–300 KB. Two details keep them accurate:
+Both are 332 × 880 pixels, and a whole outfit comes to about 150–200 KB. Two details keep them accurate:
 
 - The brightest part of a garment can be about three times its typical brightness, so each light map has its own scale. That keeps the detail where most of the pixels are.
 - The images have no transparency. Browsers multiply colour by transparency when they load an image, and that would round away detail.
@@ -50,7 +50,7 @@ Screens store brightness on a curve that matches how eyes see, so doubling a sto
 
 Each pixel is then the chosen colour multiplied by how lit the cloth is there. On its own, that made bright areas too bright: the lit side of a cream blazer went past white. So the light map is adjusted first:
 
-- **The well-lit cloth shows the chosen colour exactly.** "Well-lit" is the brightness that three quarters of the garment sits below. Tests check this over the colour library.
+- **The well-lit cloth shows the chosen colour exactly,** or a touch under it when the colour is pale, so the seams still show. "Well-lit" is the brightness that three quarters of the garment sits below. Tests check this over the colour library.
 - **Folds fall away from it,** and keep their shape.
 - **Highlights level off below white,** so no colour clips and a cream jacket stays cream.
 - **Dark pieces get a little sheen.** We see the shape of black leather by the light its surface reflects. Without that, a black shoe is a flat silhouette. So dark pieces get some extra light where the photo is bright, more on leather than on cloth, and slightly stronger folds.
@@ -60,7 +60,7 @@ Each pixel is then the chosen colour multiplied by how lit the cloth is there. O
 The garments are painted in the order a body wears them, on a transparent background:
 
 1. the floor's shadow, drawn from the outline of the shoes: close and dark under the soles, then wide and faint;
-2. the shoes, with a cream sole on sneakers;
+2. the shoes, with an off-white sole on sneakers and a tan one on desert boots;
 3. a jacket's lining and the back of its collar, so a shirt's own collar stands in front of it;
 4. either the back of the waistband, the tucked top and the trousers, or the trousers, a soft shadow under the untucked hem, and the top;
 5. the jacket, over the soft shadow it casts on what's beneath. Without that shadow, a suit's jacket and trousers run together.
@@ -86,7 +86,7 @@ The compositor itself is plain TypeScript over arrays of numbers. It uses no Web
 
 ### Checked against a reference
 
-A slower reference compositor works on the full-size photos. Its output, shrunk to app size, is the reference for eight outfits that between them cover every rule. The app's compositor, working from the small light maps, must match it: the average difference is under 0.4 of a level out of 255, and 99% of pixels are within 6. Separately, tests check that the lit cloth shows the exact colour for random library colours, and that no library colour reaches pure white.
+A slower reference compositor works on the full-size photos. Its output, shrunk to app size, is the reference for eight outfits that between them cover every rule. The app's compositor, working from the small light maps, must match it: the average difference is under 0.4 of a level out of 255, and 99% of pixels are within 6. Separately, tests check that the lit cloth shows the chosen colour for random library colours (a touch under it for the pale ones), and that no library colour reaches pure white.
 
 ## Choices worth knowing
 
