@@ -727,3 +727,11 @@ It was called StyleVersed until now. The new name is used everywhere, including 
 - **The blazers', the suit's and the overcoat's cuffs lose a small tooth** left by the sleeve's vent, which looked like a torn edge.
 - *Not chosen:* keeping the exact colour on pale cloth and bringing back only its seams. The lit side still looked flat.
 - **The Derby has a new photo.** It is leather, but the old photo had a suede surface and a sole in the shoe's colour. The owner made the new one: smooth leather and a dark sole, in the same place and size. Its mask was fitted to it.
+
+**2026-12-25 · D90 What's on screen loads first, and what's likely next is ready (owner's list; Claude, session 42).** Measured first, on a phone-sized window with a slow connection (1.6 Mbps) and a slowed-down processor.
+- *One queue for figures.* A figure nobody is looking at yet waits until everything on screen has its photos. Then those go one outfit at a time.
+- *Drawn ahead:* the other five outfits once the first is up, the five options of an opened piece, and the first outfit while How is still being answered. Not when the visitor has asked their browser to save data.
+- *Slow photos never leave the old outfit under the new name.* After 0.3 s the silver skeleton takes its place (D79), then the new outfit fades in.
+- *The landing's first outfit starts as soon as the app's code has arrived,* before React draws the page, and the other two wait for it. *Tried and dropped:* starting it together with the code. The outfit came sooner still, but the words came 1.5 s later.
+- *The photos are lossless WebP instead of PNG:* the same pixels, 1.4 MB for all of them instead of 2.2. The tests read them with `@jsquash/webp`, a new dev-only dependency (owner's yes).
+- *Result:* on the slow connection the landing's first outfit takes 3.1 s, from 4.7, and the words are as quick as before. Flipping to the next outfit used to take up to 0.34 s when photos were missing; now it's always under 0.08 s.
