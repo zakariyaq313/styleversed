@@ -310,6 +310,21 @@ test('a piece changed on a phone goes on, and the figure goes back to its place'
   await expect.poll(() => boxOf(figure(page))).toEqual(large);
 });
 
+test('a phone turned on its side and back leaves the figure as tall as it was', async ({
+  page,
+}) => {
+  await page.setViewportSize(OWNERS);
+  await open(page, '?s=result&ev=office');
+  const large = await boxOf(figure(page));
+  await raise(page);
+  await pieces(page).last().tap();
+  await expect(page.getByRole('heading', { name: 'Shoes' })).toBeFocused();
+  await page.setViewportSize({ width: OWNERS.height, height: OWNERS.width });
+  await expect.poll(async () => (await boxOf(figure(page))).height).toBeLessThan(large.height);
+  await page.setViewportSize(OWNERS);
+  await expect.poll(async () => (await boxOf(figure(page))).height).toBe(large.height);
+});
+
 test('a piece opened on a wide screen can be closed after the phone is turned', async ({
   page,
 }) => {

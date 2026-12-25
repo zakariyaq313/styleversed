@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { ResolvedOutfit } from '../../engine/resolve.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { OutfitView } from '../OutfitView/OutfitView.tsx';
@@ -67,6 +67,9 @@ export function Stage({
   children,
 }: StageProps) {
   const [room, height] = useBoxHeight<HTMLDivElement>();
+  // How tall the figure stands when no piece is open, for a `short` stage to keep.
+  const [standing, setStanding] = useState(0);
+  if (shape !== 'short' && height > 0 && height !== standing) setStanding(height);
   const stamped = useLinger(pending ? null : stamp);
   const waiting = useLinger(pending);
   const swipe = useSwipe((way) => {
@@ -92,7 +95,9 @@ export function Stage({
         className={styles.room}
         data-room
         data-dimmed={outfit && pending ? true : undefined}
-        style={height > 0 ? ({ '--figure': `${String(height)}px` } as CSSProperties) : undefined}
+        style={
+          standing > 0 ? ({ '--figure': `${String(standing)}px` } as CSSProperties) : undefined
+        }
       >
         {height === 0 ? null : outfit ? (
           <OutfitView outfit={outfit} label={label} height={Math.min(height, TALLEST)} />

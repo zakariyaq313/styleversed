@@ -170,7 +170,7 @@
     padding: 62px 16px 62px;
   }
 
-  /* As tall as it last was, which the stage keeps in --figure, and moved so that the middle of the
+  /* As tall as it stood before, which the stage keeps in --figure, and moved so that the middle of the
    * piece is in the middle of what shows above the sheet. Never lower than 14px from the top, nor with
    * its feet more than 10px clear of the sheet (D92). Opened with nothing measured yet, or on a phone
    * just turned upright, it takes about the room it would have at rest. */
