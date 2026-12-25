@@ -74,8 +74,10 @@ export function figurePlan({ layer, top, bottom, footwear }: FigureGarments): Fi
   };
 }
 
-/** The torso's columns in the photos: below a short jacket the top shows here, never under the sleeves. */
-const TORSO: readonly [number, number] = [582, 1082];
+/** The body's columns in the photos, out to the hips: below a short jacket the top shows here, never under the sleeves. */
+const TORSO: readonly [number, number] = [556, 1108];
+/** The columns no jacket's arm hangs over: past them, its lowest point can be the sleeve's instead of its hem. */
+const CLEAR_OF_ARMS: readonly [number, number] = [582, 1082];
 /** A top that would hang less than this below a short jacket's sides stays hidden there (photo pixels). */
 const SLIVER = 20;
 
@@ -97,6 +99,24 @@ const median = (values: number[]): number => {
 };
 
 /**
+ * The row of a jacket's hem in each column. Beside the body it carries on level from the last column the
+ * arms leave clear, so a top starts below the hem there too, never in the gap between arm and body.
+ */
+export function jacketHem(layer: AssetEntry): number[] {
+  const low = layer.low ?? [];
+  const clear = low.flatMap((_, j) => {
+    const x = photoColumn(j);
+    return x >= CLEAR_OF_ARMS[0] && x < CLEAR_OF_ARMS[1] ? [j] : [];
+  });
+  const first = clear[0] ?? 0;
+  const last = clear.at(-1) ?? 0;
+  return low.map((row, j) => {
+    if (!TORSO_COLUMNS[j] || (j >= first && j <= last)) return row;
+    return Math.max(row, low[j < first ? first : last] ?? -1);
+  });
+}
+
+/**
  * Under a short jacket, the columns where the top shows below the jacket's lower edge. Always in the
  * front opening, down to the top's own hem. At the sides only if the top hangs clearly below the
  * jacket there: a knit that ends at the bomber's band would otherwise peek out as a stray line.
@@ -104,7 +124,7 @@ const median = (values: number[]): number => {
 export function showsBelow(top: AssetEntry, layer: AssetEntry): boolean[] {
   const { hem, low, opening } = {
     hem: top.hem ?? [],
-    low: layer.low ?? [],
+    low: jacketHem(layer),
     opening: layer.opening ?? [],
   };
   const overhang: number[] = [];
