@@ -719,11 +719,11 @@ It was called StyleVersed until now. The new name is used everywhere, including 
 - *A jacket's inside takes its light from the outer cloth,* not from the lining, so the collar seen above a T-shirt keeps its folds and shade.
 - *The hanging loop is smoothed away* on the suit and the structured blazer. It is real, but it read as a label.
 
-**2026-12-25 · D89 Pale clothes keep their detail, and four faults of the figure are fixed (owner's choice of the drawings; Claude, session 41).** Every garment was looked at in its lightest, middle and darkest suggested colours, beside its photo.
+**2026-12-25 · D89 Pale clothes keep their detail, and five faults of the figure are fixed (owner's choice of the drawings; Claude, session 41).** Every garment was looked at in its lightest, middle and darkest suggested colours, beside its photo.
 - **Pale clothes.** White and cream are nearly as bright as the screen goes, so everything on their lit side came out as one flat colour, and a cream blazer had no lapel. Their lit cloth now sits a touch under its colour (7% less light for white), and the photo's brighter tones share the room above it. This amends D66 for pale colours only, as D70 did for dark ones. The less room a colour has, the more of this it gets; camel and darker get none.
 - **A sole runs on under the upper,** so the backdrop no longer shows as a thin line between a sneaker and its sole.
 - **A desert boot's crepe sole is tan in every colour of boot.** It used to take the boot's colour. It was found in the photo by its warm tint, so no new mask was needed.
 - **Below a short jacket, a T-shirt or a polo reaches the hips.** It was cut in a straight line a little short of them, with a strip of trousers beside it (D37's columns were too narrow). Beside the body it starts at the jacket's own hem, so a long sleeve never shows in the gap under the jacket's arm.
 - **The blazers', the suit's and the overcoat's cuffs lose a small tooth** left by the sleeve's vent, which looked like a torn edge.
 - *Not chosen:* keeping the exact colour on pale cloth and bringing back only its seams. The lit side still looked flat.
-- *Still to come:* the Derby is leather, but its photo has a suede surface and a sole in the shoe's colour. It needs a new photo.
+- **The Derby has a new photo.** It is leather, but the old photo had a suede surface and a sole in the shoe's colour. The owner made the new one: smooth leather and a dark sole, in the same place and size. Its mask was fitted to it.

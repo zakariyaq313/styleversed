@@ -810,7 +810,7 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Worth understanding:* a screen can't go brighter than white. A colour close to it has no room for highlights, so the detail has to come from below: the cloth starts slightly darker, and the seams and folds have somewhere to go. Photographers do the same when they expose for a white shirt.
 - *Worth understanding:* two soft edges that meet never quite cover what's behind them. Half of a half still lets a quarter through. So one of the two has to carry on under the other. It was the collar's fold last time and the sneaker's sole this time.
 - *Caught in review:* widening the T-shirts' columns let a sweatshirt's own sleeve show under a denim jacket's arm. There the jacket's lowest point is its sleeve, not its hem. The top now starts at the hem (`jacketHem` in `plan.ts`), with a test for every long-sleeved top.
-- *Not fixed yet:* the Derby should be smooth leather, but its photo looks like suede. It needs a new photo.
+- *A new Derby photo:* it should be smooth leather, but it looked like suede. The owner made a new photo from the old one, with a dark sole like the Oxford's. Only the Derby's two files changed in the bake.
 
 **Still to come:**
 1. Launch polish.
