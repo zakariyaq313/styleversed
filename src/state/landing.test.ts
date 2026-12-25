@@ -24,7 +24,18 @@ describe('the landing’s example', () => {
     expect(best?.tags.stamp).toBeNull();
   });
 
-  it.each(EXAMPLES)('leads the phone’s row to what it shows: $name', ({ event, outfit }) => {
+  it('is the first of five, each a different day', () => {
+    expect(EXAMPLES.map(({ word }) => word)).toEqual([
+      'Office',
+      'Weekend',
+      'Wedding',
+      'Dinner',
+      'Travel',
+    ]);
+    expect(EXAMPLES[0].outfit).toEqual(EXAMPLE_OUTFIT);
+  });
+
+  it.each(EXAMPLES)('leads the phone’s cover to what it shows: $name', ({ event, outfit }) => {
     const flow = flowReducer(START, { type: 'example', event });
     expect(flow).toMatchObject({ screen: 'result', tool: 'suggest', event, outfit: null });
     const its = askOf(flow);

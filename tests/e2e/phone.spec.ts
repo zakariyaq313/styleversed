@@ -9,6 +9,8 @@ const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const TALL = { width: 390, height: 844 };
 /** What an older phone's browser leaves for the page. */
 const SMALL = { width: 360, height: 640 };
+/** The owner's phone, as Chrome leaves it. */
+const OWNERS = { width: 384, height: 636 };
 const WORN = 'c=top:crew-tee.ecru~bottom:chinos.khaki~footwear:penny-loafer.black';
 
 test.use({ viewport: TALL, hasTouch: true, isMobile: true });
@@ -113,24 +115,89 @@ for (const [name, [address, then]] of Object.entries(SCREENS)) {
   });
 }
 
-test('the landing fits a phone, and an outfit in the row leads to its event’s result', async ({
+/** The big word on the landing's cover. */
+const word = (page: Page) => page.locator('[data-word]');
+const cover = (page: Page) => page.getByRole('region', { name: 'Outfits we’d pick' });
+
+test('the landing is one screen: a word, an outfit in front of it, and the three ways in', async ({
   page,
 }) => {
-  for (const size of [TALL, SMALL]) {
+  for (const size of [TALL, OWNERS, SMALL]) {
     await page.setViewportSize(size);
     await open(page, '');
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(size.height);
-    await expect(button(page, 'Check my outfit')).toBeInViewport({ ratio: 1 });
+    await expect(word(page)).toHaveText('Office');
+    await expect(button(page, 'Suggest an outfit')).toBeInViewport({ ratio: 1 });
+    for (const tool of ['Complete my outfit', 'Check my outfit']) {
+      await expect(button(page, tool)).toBeInViewport({ ratio: 1 });
+      expect((await boxOf(button(page, tool))).height).toBeGreaterThanOrEqual(44);
+    }
+    // Clear of the button below, and larger than the row's figures were (267 px on the owner's phone).
+    const clothes = await boxOf(page.locator('canvas'));
+    const main = await boxOf(button(page, 'Suggest an outfit'));
+    expect(clothes.y + clothes.height).toBeLessThanOrEqual(main.y);
+    expect(clothes.height).toBeGreaterThan(320);
   }
-  const row = page.getByRole('list', { name: 'Outfits we’d pick' }).getByRole('button');
-  await expect(row).toHaveCount(3);
-  await row.last().scrollIntoViewIfNeeded();
-  await row.last().tap();
-  await expect(button(page, /^Wedding guest/)).toBeVisible({ timeout: 15_000 });
-  await expect(dots(page)).toHaveAccessibleName('Outfit 1 of 6');
+});
+
+test('a swipe or an arrow turns the cover to the next outfit, in its own colour', async ({
+  page,
+}) => {
+  await page.setViewportSize(OWNERS);
+  await open(page, '');
+  const backdrop = () => cover(page).evaluate((el) => getComputedStyle(el).backgroundColor);
+  const office = await backdrop();
+  const before = await boxOf(page.locator('canvas'));
+  await swipe(page, page.locator('canvas'), -120, 6);
+  await expect(word(page)).toHaveText('Weekend');
+  await expect.poll(backdrop).not.toBe(office);
+  await swipe(page, page.locator('canvas'), 120, 6);
+  await expect(word(page)).toHaveText('Office');
+  // Round in both directions, and every word fits between the edges.
+  for (const next of ['Weekend', 'Wedding', 'Dinner', 'Travel', 'Office']) {
+    await button(page, 'Next outfit').tap();
+    await expect(word(page)).toHaveText(next);
+    await expect
+      .poll(async () => {
+        const { x, width } = await boxOf(word(page));
+        return x >= 8 && x + width <= OWNERS.width - 8 && width > OWNERS.width * 0.7;
+      })
+      .toBe(true);
+    // The figure stays where it is, whatever the word.
+    expect(await boxOf(page.locator('canvas'))).toEqual(before);
+  }
+  await button(page, 'Previous outfit').tap();
+  await expect(word(page)).toHaveText('Travel');
+  await expect(cover(page).getByRole('status')).toHaveText(/^Travel day: olive bomber jacket, /i);
+});
+
+test('the outfit on the cover leads to its event’s result, and Back returns to it', async ({
+  page,
+}) => {
+  await open(page, '');
+  await button(page, 'Next outfit').tap();
+  await button(page, 'Next outfit').tap();
+  await button(page, /^Wedding guest: navy suit/i).tap();
+  await expect(dots(page)).toHaveAccessibleName('Outfit 1 of 6', { timeout: 15_000 });
   await expect(figure(page)).toHaveAccessibleName(/^Navy suit, /);
   await page.goBack();
   await expect(heading(page)).toHaveText(/^Say where you’re going/);
+  await expect(word(page)).toHaveText('Wedding');
+});
+
+test('light and dark change the cover it’s turned to', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await open(page, '');
+  await button(page, 'Next outfit').tap();
+  await button(page, 'Next outfit').tap();
+  const hue = () =>
+    page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--stage').split(' ').at(-1),
+    );
+  await expect.poll(hue).toBe('83.5)');
+  await button(page, 'Switch to dark theme').tap();
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
+  expect(await hue()).toBe('83.5)');
 });
 
 test('choosing an event brings up what it means, clear of the event itself', async ({ page }) => {
