@@ -129,3 +129,24 @@ test('on a large monitor the words stay near an outfit that grows with the windo
   expect(stage.x - words.x).toBeLessThan(1100);
   expect(figure.height).toBeGreaterThan(780);
 });
+
+test('a pasted link shows the preview picture, its words and what is in it', async ({ page }) => {
+  await page.goto('./');
+  const meta = (name: string) =>
+    page.locator(`meta[property="${name}"], meta[name="${name}"]`).getAttribute('content');
+  expect(await meta('og:title')).toBe('SuitTheDay');
+  expect(await meta('og:description')).toBe(await meta('description'));
+  expect(await meta('og:image:alt')).toContain('olive soft blazer');
+  expect(await meta('twitter:card')).toBe('summary_large_image');
+
+  // The address is absolute, since the apps that read it aren't on the site; here the build serves it.
+  const image = new URL((await meta('og:image')) ?? '');
+  expect(image.origin).toBe('https://suittheday.com');
+  const size = await page.evaluate(async (path) => {
+    const img = new Image();
+    img.src = path;
+    await img.decode();
+    return [img.naturalWidth, img.naturalHeight].map(String);
+  }, image.pathname);
+  expect(size).toEqual([await meta('og:image:width'), await meta('og:image:height')]);
+});

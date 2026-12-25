@@ -790,6 +790,11 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Outside the code:* the domain's DNS records point at GitHub Pages, GitHub makes the HTTPS certificate, and Pages now publishes only what our own workflow builds. Before, it also published the raw repository after every merge, a blank page until the real build replaced it.
 - *Worth understanding:* a domain does two separate jobs. DNS tells a browser which servers to ask, and the Pages setting tells those servers which site the name belongs to. Both have to be set. The third part is ours: Vite writes the path the site lives at into every file it builds, so moving from a folder to the root needs a new build.
 
+**Session 39 (25 Dec): the link preview (D87).**
+- *Built:* the picture and words that WhatsApp, LinkedIn and others show for a pasted link, as tags in `index.html`.
+- *Owner's call:* one outfit, large, picked from four drawings that were also compared at the size of a chat.
+- *Worth understanding:* these apps read the page's HTML without running its scripts. So the tags have to be in `index.html` itself, with the picture's full address, and every link to the app shows the same preview, whichever outfit it opens.
+
 **Still to come:**
 1. Launch polish.
 
