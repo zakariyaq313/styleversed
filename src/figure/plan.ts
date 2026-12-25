@@ -74,6 +74,10 @@ export function figurePlan({ layer, top, bottom, footwear }: FigureGarments): Fi
   };
 }
 
+/** The photos a plan needs. */
+export const figureAssetIds = ({ layer, top, bottom, footwear }: FigurePlan): string[] =>
+  [layer, top, bottom, footwear].filter((id): id is string => id !== null);
+
 /** The body's columns in the photos, out to the hips: below a short jacket the top shows here, never under the sleeves. */
 const TORSO: readonly [number, number] = [556, 1108];
 /** The columns no jacket's arm hangs over: past them, its lowest point can be the sleeve's instead of its hem. */

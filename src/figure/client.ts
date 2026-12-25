@@ -10,6 +10,8 @@ export interface FigureMessage {
   /** The app's base path, where `figure/` is served from. */
   base: string;
   ask: FigureAsk;
+  /** Nobody is looking at it yet, so it waits for the ones on screen. */
+  later: boolean;
 }
 
 export type FigureReply = { id: number; bitmap: ImageBitmap } | { id: number; error: string };
@@ -23,7 +25,8 @@ export interface FigureWorkerLike {
 }
 
 export interface FigureClient {
-  draw(ask: FigureAsk): Promise<ImageBitmap>;
+  /** `later`: drawn ahead, once nothing on screen is waiting for photos. */
+  draw(ask: FigureAsk, options?: { later?: boolean }): Promise<ImageBitmap>;
 }
 
 /** Enough for the stage, the six in the rail and the ones looked at before. */
@@ -38,6 +41,8 @@ export function createFigureClient(
   const pending = new Map<number, { resolve(b: ImageBitmap): void; reject(e: Error): void }>();
   /** Recent pictures by key, oldest first (a Map keeps insertion order). */
   const recent = new Map<string, Promise<ImageBitmap>>();
+  /** The ones still waiting their turn, which are asked for again if they're wanted at once. */
+  const queued = new Set<string>();
 
   let running: FigureWorkerLike | null = null;
   /** The worker, started on first use and again after one that failed or never loaded. */
@@ -58,16 +63,17 @@ export function createFigureClient(
         waiting.reject(new Error('The figure worker failed.'));
       pending.clear();
       recent.clear();
+      queued.clear();
     };
     running = started;
     return started;
   };
 
   return {
-    draw(ask) {
+    draw(ask, { later = false } = {}) {
       const key = figureKey(ask);
       const kept = recent.get(key);
-      if (kept) {
+      if (kept && (later || !queued.has(key))) {
         recent.delete(key);
         recent.set(key, kept);
         return kept;
@@ -76,16 +82,27 @@ export function createFigureClient(
       const picture = new Promise<ImageBitmap>((resolve, reject) => {
         pending.set(id, { resolve, reject });
       });
+      recent.delete(key);
       recent.set(key, picture);
-      picture.catch(() => {
-        if (recent.get(key) === picture) recent.delete(key);
-      });
+      if (later) queued.add(key);
+      else queued.delete(key);
+      picture.then(
+        () => {
+          if (recent.get(key) === picture) queued.delete(key);
+        },
+        () => {
+          if (recent.get(key) !== picture) return;
+          recent.delete(key);
+          queued.delete(key);
+        },
+      );
       while (recent.size > keep) {
         const oldest = recent.keys().next().value;
         if (oldest === undefined) break;
         recent.delete(oldest);
+        queued.delete(oldest);
       }
-      worker().postMessage({ id, base, ask });
+      worker().postMessage({ id, base, ask, later });
       return picture;
     },
   };

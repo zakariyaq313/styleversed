@@ -39,6 +39,7 @@ import { Summary } from '../parts/Summary/Summary.tsx';
 import { move } from '../motion.ts';
 import { Share, type Shared } from '../Share/Share.tsx';
 import type { ColorMode } from '../useColorMode.ts';
+import { useDrawnAhead } from '../useDrawnAhead.ts';
 import { useOutfitTheme } from '../useOutfitTheme.ts';
 import { usePhone } from '../usePhone.ts';
 import type { Ranking, Results } from '../useRanking.ts';
@@ -275,6 +276,8 @@ function Suggested({
   const worn = staged?.worn;
   const onStage = useMemo(() => (worn ? resolve(worn.ids) : null), [worn]);
   useOutfitTheme(onStage, mode);
+  const six = useMemo(() => picks.map((pick) => resolve(pick.ids)), [picks]);
+  useDrawnAhead(six, onStage);
 
   if (!worn || !onStage) {
     return (

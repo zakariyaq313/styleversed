@@ -40,7 +40,7 @@ function PhoneLanding({ mode, onSuggest, onExample, onComplete, onCheck }: Landi
         Say where you’re going. <span>We’ll pick the outfit.</span>
       </h1>
       <ul ref={row} className={styles.row} aria-label="Outfits we’d pick">
-        {EXAMPLES.map(({ event, name, outfit }) => (
+        {EXAMPLES.map(({ event, name, outfit }, i) => (
           <li key={event}>
             <button
               type="button"
@@ -56,7 +56,7 @@ function PhoneLanding({ mode, onSuggest, onExample, onComplete, onCheck }: Landi
                 <span className="visually-hidden">: {figureLabel(outfit)}</span>
               </span>
               {height > ROW_EXTRA ? (
-                <OutfitView outfit={outfit} height={height - ROW_EXTRA} decorative />
+                <OutfitView outfit={outfit} height={height - ROW_EXTRA} decorative later={i > 0} />
               ) : null}
             </button>
           </li>

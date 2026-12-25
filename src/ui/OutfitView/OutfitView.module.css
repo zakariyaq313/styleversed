@@ -8,3 +8,15 @@
   position: absolute;
   inset: 0;
 }
+
+/* The last outfit, while the next one's photos are slow. It comes back at once, already empty. */
+.figure > canvas[data-away] {
+  opacity: 0;
+  transition: opacity var(--quick) ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .figure > canvas[data-away] {
+    transition: none;
+  }
+}
