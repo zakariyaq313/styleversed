@@ -7,7 +7,13 @@
       name="description"
       content="Say where you’re going and we’ll pick the outfit, with the reason in plain English."
     />
-    <title>SuitTheDay</title>
+    <!-- The landing's title in App.tsx is the same. -->
+    <title>SuitTheDay: men’s outfits for any occasion</title>
+    <!-- The logo (D94). `sizes` keeps browsers that can read the drawing from taking the .ico. -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <!-- What a pasted link shows. No og:url: a shared outfit's link has to stay its own. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="SuitTheDay" />
@@ -25,6 +31,17 @@
       content="“Say where you’re going. We’ll pick the outfit.” beside an olive soft blazer, a light blue casual shirt and mid grey formal trousers."
     />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- The name Google shows above the result. No rel=canonical: a phone's own Share button sends
+         people to that address, and a shared outfit's link has to stay its own. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "SuitTheDay",
+        "alternateName": "Suit The Day",
+        "url": "https://suittheday.com/"
+      }
+    </script>
     <script>
       // Pick light or dark before the first paint, so the page never flashes the wrong ground.
       document.documentElement.dataset.mode = matchMedia('(prefers-color-scheme: dark)').matches
@@ -34,6 +51,11 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <p style="margin: 24px">
+        SuitTheDay needs JavaScript. Please turn it on and reload the page.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

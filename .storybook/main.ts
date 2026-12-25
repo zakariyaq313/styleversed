@@ -28,7 +28,11 @@ const config: StorybookConfig = {
     },
   ],
   // The photo figure's baked garments, fetched by the figure worker from <base>figure/.
-  staticDirs: [{ from: '../public/figure', to: 'figure' }],
+  // Storybook takes favicon.svg from here for its own tab.
+  staticDirs: [
+    { from: '../public/figure', to: 'figure' },
+    { from: '../public/favicon.svg', to: 'favicon.svg' },
+  ],
   // The app is served from the root of suittheday.com. Storybook is published one level below it,
   // at /storybook/, and its files refer to each other relatively.
   // Storybook's own bundles (the docs blocks, axe) are large; that is not the app's budget.

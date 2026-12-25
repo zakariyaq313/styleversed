@@ -20,7 +20,7 @@ import { Verdict } from './ui/Verdict/Verdict.tsx';
 import { Where } from './ui/Where/Where.tsx';
 
 const TITLES: Record<Screen, string> = {
-  landing: 'SuitTheDay',
+  landing: 'SuitTheDay: men’s outfits for any occasion', // index.html's title, too
   pieces: 'What have you got? · SuitTheDay',
   where: 'Where are you going? · SuitTheDay',
   how: 'How do you like it? · SuitTheDay',

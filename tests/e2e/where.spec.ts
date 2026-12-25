@@ -38,7 +38,7 @@ test('the landing’s main button opens it, and Back returns', async ({ page }) 
   await expect(page).toHaveTitle('Where are you going? · SuitTheDay');
   await page.goBack();
   await expect(heading(page)).toHaveText(/^Say where you’re going/);
-  await expect(page).toHaveTitle('SuitTheDay');
+  await expect(page).toHaveTitle('SuitTheDay: men’s outfits for any occasion');
   await page.goForward();
   await expect(heading(page)).toHaveText('Where are you going?');
   await page.getByRole('button', { name: 'SuitTheDay, home' }).click();

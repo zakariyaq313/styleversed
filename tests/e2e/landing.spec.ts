@@ -150,3 +150,33 @@ test('a pasted link shows the preview picture, its words and what is in it', asy
   }, image.pathname);
   expect(size).toEqual([await meta('og:image:width'), await meta('og:image:height')]);
 });
+
+test('the logo is there for browser tabs, Google and phone home screens', async ({ page }) => {
+  await page.goto('./');
+  const link = (selector: string) => page.locator(`head link${selector}`).getAttribute('href');
+  const sizeOf = (path: string) =>
+    page.evaluate(async (src) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      return `${String(img.naturalWidth)}x${String(img.naturalHeight)}`;
+    }, path);
+
+  // The drawing for tabs, a plain icon for whatever can't read one, and iOS's own size.
+  expect(await link('[rel="icon"][type="image/svg+xml"]')).toBe('/favicon.svg');
+  expect(await sizeOf('/favicon.svg')).toBe('64x64');
+  expect(await link('[rel="icon"][sizes]')).toBe('/favicon.ico');
+  expect(await sizeOf('/favicon.ico')).toBe('48x48');
+  expect(await link('[rel="apple-touch-icon"]')).toBe('/apple-touch-icon.png');
+  expect(await sizeOf('/apple-touch-icon.png')).toBe('180x180');
+
+  // Android reads its icons from the manifest.
+  const manifest = await page.request.get((await link('[rel="manifest"]')) ?? 'missing');
+  const { name, icons } = (await manifest.json()) as {
+    name: string;
+    icons: { src: string; sizes: string; purpose: string }[];
+  };
+  expect(name).toBe('SuitTheDay');
+  expect(icons.map((icon) => icon.purpose)).toEqual(['any', 'any', 'maskable']);
+  for (const icon of icons) expect(await sizeOf(icon.src)).toBe(icon.sizes);
+});

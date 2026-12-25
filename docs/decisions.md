@@ -751,3 +751,16 @@ It was called StyleVersed until now. The new name is used everywhere, including 
 **2026-12-25 · D93 A collar's fold stays light to the top (owner, session 44).** The owner noticed that the left side of a shirt's collar looked wrong near the neck: the fold ended in a dark smudge. The photos were fine; preparing them for the app caused it.
 - *Why:* the photos have a faint white glow at the garments' edges. The step that removes it limited the outer 14 pixels to the brightness of the cloth beside them. A collar's fold is narrower than that, so it was matched to the dark inside of the neck.
 - *The fix:* around the neck, only the outermost pixels are treated as glow. It applies to every top and jacket. No outline or mask changed.
+
+**2026-12-26 · D94 The logo is a jacket (owner, session 45).** A navy jacket over a white shirt, with khaki trousers below it, cropped close and drawn in flat colours (`public/favicon.svg`). Until now the browser tab had no icon at all.
+- *Picked over three rounds on the canvas:* the others were a sun behind a jacket, a sun drawn as a button, the letter S (plain, and dressed in two colours), and three other drawings of the jacket. The owner chose the simplest jacket, which is also the clearest at the size of a browser tab.
+- *Where it shows:* browser tabs, search results, phone home screens and Storybook's tab. The site's header, the outfit card and the link preview keep the name alone, so the outfit stays the only colour on the page.
+- *Fixed colours:* it doesn't follow the outfit, so people can learn it.
+
+**2026-12-26 · D95 What search engines read, and wrong addresses (owner chose the title; Claude, session 45).**
+- *The home page's title* is "SuitTheDay: men’s outfits for any occasion", in the page itself and once the app runs. The other screens keep theirs. The description stays for now: the owner wants that sentence rewritten in the wording pass, together with the landing's headline.
+- *The site's name* is given to Google as data (`WebSite`), so it can show "SuitTheDay" above a result instead of the address.
+- *`robots.txt` allows everything, and `sitemap.xml` lists one page.* The screens and the shared outfits are the same page with different answers, so they aren't listed.
+- *No `rel=canonical`,* for the same reason as no `og:url` (D87): the Share button in some phone browsers sends that address, so a shared outfit would open the home page.
+- *A wrong address opens the home page* (`404.html`), keeps any outfit it held, and leaves nothing for Back to return to. It showed GitHub's own error page before.
+- *Without JavaScript* the page says that it needs it. It was blank.
