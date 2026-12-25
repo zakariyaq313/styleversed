@@ -712,3 +712,9 @@ It was called StyleVersed until now. The new name is used everywhere, including 
 - *Picked from four:* the others were five events side by side, three outfit cards, and the promise with three outfits.
 - *Every link shows the same picture,* a shared outfit's too. A picture per outfit needs a server to draw it when the link is read (D78).
 - *No `og:url`:* some sites send people to that address instead of the one that was pasted, and a shared link has to open its own outfit.
+
+**2026-12-25 · D88 A shirt's collar goes in front of the jacket's (owner, session 40).** The owner noticed that shirts and T-shirts were cut off in a straight line under a suit or a blazer.
+- *The back of the collar is part of a jacket's inside,* behind the shirt. Four of the seven jackets already worked this way; the suit and the two blazers now do too.
+- *A shirt's or polo's collar may stand above the jacket's,* as it does when worn. It is no longer trimmed to the jacket's outline at the neck.
+- *A jacket's inside takes its light from the outer cloth,* not from the lining, so the collar seen above a T-shirt keeps its folds and shade.
+- *The hanging loop is smoothed away* on the suit and the structured blazer. It is real, but it read as a label.

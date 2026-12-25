@@ -215,7 +215,7 @@ export function floorShadow(shoe: GarmentPlanes): Float32Array {
   return shadow;
 }
 
-/** Where a top may show under a jacket: inside the jacket's outline, plus below a short jacket. */
+/** Where a top may show with a jacket: inside its outline, above it at the neck, and below a short one. */
 function topKeep(layer: GarmentPlanes, top: GarmentPlanes, short: boolean): Float32Array {
   const keep = Float32Array.from(layer.extra);
   if (!short) return keep;
@@ -268,8 +268,11 @@ export function composeFigure(
   const layer = plan.layer ? get(plan.layer) : null;
   const layerColor = colors.layer;
   if (layer && !layerColor) throw new Error('A jacket needs its colour.');
-  if (layer && layerColor)
-    paint(cv, layer.toneSub, layer.alphaSub, layerColor, response(layerColor, 1), INSIDE_SHADE);
+  if (layer && layerColor) {
+    // It runs on under the front of the jacket, so nothing shows between the two along the collar's fold.
+    const inside = layer.alphaSub.map((a, i) => (a > 0 ? Math.max(a, layer.alphaMain[i] ?? 0) : 0));
+    paint(cv, layer.toneSub, inside, layerColor, response(layerColor, 1), INSIDE_SHADE);
+  }
 
   const top = get(plan.top);
   const bottom = get(plan.bottom);
@@ -316,9 +319,9 @@ export function composeFigure(
 
   // The jacket's outside last, sharing one edge with its inside, over the shadow it casts.
   if (layer && layerColor) {
+    // The outside alone: the back of the jacket, collar and all, hangs behind the clothes.
+    const outside = layer.alphaMain.map((a, i) => Math.max(0, a - (layer.alphaSub[i] ?? 0)));
     if (shadows) {
-      // The outside alone: the back of the jacket, seen through its opening, hangs behind the clothes.
-      const outside = layer.alphaMain.map((a, i) => a * (1 - (layer.alphaSub[i] ?? 0)));
       const cast = gaussianBlur(
         shiftDown(outside, FIGURE_W, appPx(JACKET_SHADOW.drop)),
         FIGURE_W,
@@ -331,15 +334,7 @@ export function composeFigure(
       }
       darken(cv, cast, JACKET_SHADOW.amount);
     }
-    paint(
-      cv,
-      layer.toneMain,
-      layer.alphaMain,
-      layerColor,
-      lightOn(layer, layerColor),
-      1,
-      (i) => 1 - (layer.alphaSub[i] ?? 0),
-    );
+    paint(cv, layer.toneMain, outside, layerColor, lightOn(layer, layerColor));
   }
 
   const out = new Uint8ClampedArray(n * 4);

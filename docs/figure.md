@@ -41,7 +41,7 @@ A script run once, whenever a photo changes, turns each photo into two small ima
 
 Both are 332 × 880 pixels, and a whole outfit comes to about 250–300 KB. Two details keep them accurate:
 
-- The brightest part of a garment can be seven times its typical brightness, so each light map has its own scale. That keeps the detail where most of the pixels are.
+- The brightest part of a garment can be about three times its typical brightness, so each light map has its own scale. That keeps the detail where most of the pixels are.
 - The images have no transparency. Browsers multiply colour by transparency when they load an image, and that would round away detail.
 
 ### Recolouring in linear light
@@ -61,7 +61,7 @@ The garments are painted in the order a body wears them, on a transparent backgr
 
 1. the floor's shadow, drawn from the outline of the shoes: close and dark under the soles, then wide and faint;
 2. the shoes, with a cream sole on sneakers;
-3. a jacket's lining;
+3. a jacket's lining and the back of its collar, so a shirt's own collar stands in front of it;
 4. either the back of the waistband, the tucked top and the trousers, or the trousers, a soft shadow under the untucked hem, and the top;
 5. the jacket, over the soft shadow it casts on what's beneath. Without that shadow, a suit's jacket and trousers run together.
 

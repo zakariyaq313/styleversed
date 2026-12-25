@@ -228,7 +228,7 @@ Every outfit is drawn as real-looking garments: photos of grey clothes, recolour
 - the *tone*: the brightness ratio above for the main region (red channel) and a second region such as a lining or a sole (green);
 - the *mask*: how much of each pixel is the garment (red), the second region (green), and a third layer (blue): for clothes, the outline a top must stay inside; for shoes, the photo's own floor shadow, which the app no longer uses.
 
-The ratio can reach 7 (a jacket's lining is far brighter than its dark-grey cloth), so it is stored gamma-coded with a scale chosen per garment and channel, keeping detail where most pixels are. The images have no alpha channel on purpose: browsers premultiply alpha, which would round away detail in the tone. `src/figure/assets.json` holds the sizes, each garment's scale, and per-column lines the rules need (where a top's hem and a jacket's lower edge fall). About 250–300 KB per outfit.
+A jacket's inside is measured against its outer cloth, so the back of its collar matches the front. The ratio can reach 3, so it is stored gamma-coded with a scale chosen per garment and channel, keeping detail where most pixels are. The images have no alpha channel on purpose: browsers premultiply alpha, which would round away detail in the tone. `src/figure/assets.json` holds the sizes, each garment's scale, and per-column lines the rules need (where a top's hem and a jacket's lower edge fall). About 250–300 KB per outfit.
 
 **The rules** (`figure/plan.ts`, decisions D35–D37):
 - *Tucking.* The formal shirt is always tucked. The casual shirt is tucked into tailored trousers and chinos, and under a hip-length jacket; otherwise it is worn out, and the figure uses its untucked photo. T-shirts, polos and knits are never tucked.
@@ -237,7 +237,7 @@ The ratio can reach 7 (a jacket's lining is far brighter than its dark-grey clot
 
 **Dark clothes (D70).** Black leather reflects light off its surface, whatever its dye. That is how you see a black shoe at all. So a dark piece gets a little extra light where the photo is bright, more on leather than on cloth. A jacket also casts a soft shadow on what it is worn over, or a suit's jacket and trousers would run together.
 
-**Compositing** (`figure/compose.ts`) paints in order, on nothing: the floor shadow, the shoes and a cream sole; a jacket's lining; then either the back of the waistband, the tucked top and the trousers, or the trousers, a soft shadow under the untucked hem, and the top; then the jacket. It works on plain arrays of numbers. The floor shadow is made from the shoes' own outline, laid flat and blurred twice: close and dark under the soles, then wide and faint. The picture is transparent around the outfit, so the page's colour shows behind it and switching between light and dark redraws nothing.
+**Compositing** (`figure/compose.ts`) paints in order, on nothing: the floor shadow, the shoes and a cream sole; a jacket's inside, which is its lining and the back of its collar; then either the back of the waistband, the tucked top and the trousers, or the trousers, a soft shadow under the untucked hem, and the top; then the jacket. It works on plain arrays of numbers. The floor shadow is made from the shoes' own outline, laid flat and blurred twice: close and dark under the soles, then wide and faint. The picture is transparent around the outfit, so the page's colour shows behind it and switching between light and dark redraws nothing.
 
 **The figure worker.** A results screen draws seven figures (See all twenty), so 55 ms each would freeze the page for a moment. They are composed in a second Web Worker, separate from the engine's:
 - `figure/service.ts` loads each garment's two PNGs once and keeps them (forgetting a failed load, so it can try again), then composes.
@@ -794,6 +794,14 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *Built:* the picture and words that WhatsApp, LinkedIn and others show for a pasted link, as tags in `index.html`.
 - *Owner's call:* one outfit, large, picked from four drawings that were also compared at the size of a chat.
 - *Worth understanding:* these apps read the page's HTML without running its scripts. So the tags have to be in `index.html` itself, with the picture's full address, and every link to the app shows the same preview, whichever outfit it opens.
+
+**Session 40 (25 Dec): collars (D88).**
+- *Built, test-first:* the back of a jacket's collar now goes behind the shirt. On the suit and both blazers it lay in front.
+- *From the owner:* a strip at the back of the suit's collar looked like a label. It was the photo's hanging loop, cut out by mistake, so the shirt showed through. Two repairs of the loop were turned down for a better reason: the shirt was still cut off in a straight line, which no real collar is.
+- *Worth understanding:* the photos were right all along. Every shirt had its whole collar, round the back of the neck, but the jacket was painted over it. A flat picture of clothes is really a set of layers, and a jacket is on two of them: its back goes behind the neck and its front over the chest.
+- *Found in review:* a browser keeps pictures for ten minutes, so new code could have met an old picture just after a release and drawn it far too dark. The pictures' addresses now carry a version (`?v=…`), a hash of the files, which changes whenever they do.
+- *How we know nothing else moved:* the bake was first run unchanged and gave exactly the same files. Afterwards only the seven jackets' files differ, and every top was looked at under every jacket.
+- *The pictures in the README and the guides* that show a jacket were retaken: seven of them. Compared with the old ones, only the necks changed, and the light map's inside. [`figure.md`](figure.md) has two lines corrected to match.
 
 **Still to come:**
 1. Launch polish.

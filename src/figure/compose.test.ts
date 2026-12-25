@@ -144,6 +144,26 @@ describe('the canvas', () => {
     expect(out[chest + 3]).toBe(255);
   });
 
+  it('leaves no gap where a jacket’s back collar meets the front of it', () => {
+    for (const layer of ['suit', 'sport-coat', 'unstructured-blazer', 'denim-jacket', 'overcoat']) {
+      const plan = figurePlan({ layer, top: 'crew-tee', bottom: 'jeans', footwear: 'derby' });
+      const garments = loadFromDisk(plan);
+      const jacket = garments.get(plan.layer ?? '');
+      const color = pieceLinear([0.5, 0.05, 60]);
+      const out = composeFigure(plan, garments, {
+        layer: color,
+        top: color,
+        bottom: color,
+        footwear: color,
+      });
+      let gaps = 0;
+      jacket?.alphaMain.forEach((a, i) => {
+        if (a === 1 && out[i * 4 + 3] !== 255) gaps++;
+      });
+      expect(gaps, layer).toBe(0);
+    }
+  });
+
   it('refuses a plan whose assets are not loaded', () => {
     const plan = figurePlan({ layer: null, top: 'crew-tee', bottom: 'jeans', footwear: 'derby' });
     expect(() =>

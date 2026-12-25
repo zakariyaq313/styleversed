@@ -31,6 +31,8 @@ export interface FigureManifest {
   /** The figure box in the full-size photos: x0, y0, x1, y1. */
   crop: [number, number, number, number];
   gamma: number;
+  /** A hash of the baked pictures, so a new manifest never reads an old copy a browser kept. */
+  version: string;
   assets: Record<string, AssetEntry>;
 }
 
@@ -53,13 +55,13 @@ export interface GarmentPlanes {
   toneSub: Float32Array;
   alphaMain: Float32Array;
   alphaSub: Float32Array;
-  /** Jackets: the outline a top stays inside. Shoes: how much the floor shadow darkens. */
+  /** Jackets: where a top may show (the outline, and above it at the neck). Shoes: how much the floor shadow darkens. */
   extra: Float32Array;
 }
 
 /**
  * Tone codes are gamma-spaced, so dark folds keep their detail. Code `one` is exactly 1: at most 170, lower
- * where a garment's brightest pixel needs room (a jacket's lit collar can be seven times its lining's median).
+ * where a garment's brightest pixel needs room.
  */
 const TABLES = new Map<number, Float32Array>();
 function toneTable(one: number): Float32Array {
@@ -133,5 +135,6 @@ export function decodeGarment(
 
 /** Where a garment's two images are served from (Vite's public folder, under the app's base path). */
 export function assetUrls(id: string, base: string): { tone: string; mask: string } {
-  return { tone: `${base}figure/${id}.tone.png`, mask: `${base}figure/${id}.mask.png` };
+  const url = (kind: string) => `${base}figure/${id}.${kind}.png?v=${FIGURE_ASSETS.version}`;
+  return { tone: url('tone'), mask: url('mask') };
 }
