@@ -228,6 +228,18 @@ describe('soles', () => {
     return sum.map((v) => v / n);
   };
 
+  it('gives the leather lace-ups a sole darker than their leather', () => {
+    for (const footwear of ['oxford', 'derby']) {
+      const { toneMain, alphaMain } = loadGarment(footwear);
+      // The front of the sole: the last rows of the shoe.
+      const rows = [...alphaMain.keys()].filter((i) => (alphaMain[i] ?? 0) === 1);
+      const bottom = Math.floor((rows.at(-1) ?? 0) / FIGURE_W);
+      const sole = rows.filter((i) => Math.floor(i / FIGURE_W) >= bottom - 4);
+      const tone = sole.reduce((sum, i) => sum + (toneMain[i] ?? 0), 0) / sole.length;
+      expect([footwear, tone < 0.4]).toEqual([footwear, true]);
+    }
+  });
+
   it('keeps a desert boot’s crepe sole tan, whatever colour the boot is', () => {
     const olive = soleOf('chukka', pieceLinear([0.51, 0.08, 120]));
     expect(olive).toEqual(soleOf('chukka', pieceLinear([0.22, 0, 0])));
