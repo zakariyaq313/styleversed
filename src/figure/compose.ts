@@ -16,7 +16,7 @@ import {
 import { toSrgbGamut } from '../color/gamut';
 import { appPx, FIGURE_H, FIGURE_W, type GarmentPlanes } from './assets';
 import { gaussianBlur, shiftDown } from './blur';
-import { showsBelow, type FigurePlan } from './plan';
+import { jacketHem, showsBelow, type FigurePlan } from './plan';
 
 /** Linear-light sRGB, 0 to 1. */
 export type LinearRgb = readonly [r: number, g: number, b: number];
@@ -32,8 +32,10 @@ export interface FigureColors {
   footwear: LinearRgb;
 }
 
-/** A sneaker's sole keeps its own off-white whatever the upper's colour. */
+/** A sole keeps its own colour whatever the upper's: a sneaker's off-white, and a desert boot's tan crepe rubber. */
 const SOLE: LinearRgb = srgbToLinear([238 / 255, 234 / 255, 224 / 255]);
+const CREPE: LinearRgb = srgbToLinear([205 / 255, 183 / 255, 150 / 255]);
+const CREPE_SOLED: ReadonlySet<string> = new Set(['chukka']);
 /** The inside of a jacket and the back of a waistband sit in shade. */
 const INSIDE_SHADE = 0.8;
 const HOLLOW_SHADE = 0.75;
@@ -99,22 +101,41 @@ export function darkness([r, g, b]: LinearRgb): number {
   return Math.min(1, Math.max(0, (DARK.from - lightness) / (DARK.from - DARK.full)));
 }
 
+/** How much brighter than its own colour a piece may get before it reaches the ceiling. */
+const headroom = ([r, g, b]: LinearRgb): number =>
+  Math.min(SHEEN, Math.max(0.02, CEILING / Math.max(r, g, b, 1e-3) - 1));
+
+/**
+ * White and cream are nearly at the ceiling already, so on their lit side a lapel or a seam had no
+ * light left to be drawn with (D89). Their lit cloth sits a touch under its colour instead, and the
+ * photo's brighter tones share the room above it evenly.
+ */
+const PALE = { lit: 0.93, top: 1.02, brightest: 1.28 } as const;
+
+/** 0 for a piece with all the room its highlights need, 1 for white. */
+export const paleness = (color: LinearRgb): number => 1 - headroom(color) / SHEEN;
+
 /**
  * The cloth's response to light. `lit` is the photo's tone on the garment's lit cloth, where the
- * chosen colour shows exactly; folds fall away from it and highlights roll off towards a ceiling
+ * chosen colour shows exactly (a touch under it when it is pale); folds fall away from it and highlights roll off towards a ceiling
  * instead of clipping, so a cream jacket is cream in the light, not white.
  */
 export function toneResponse(color: LinearRgb, lit: number, surface: Surface = 'cloth'): Light {
-  const [r, g, b] = color;
   const dark = darkness(color);
-  const room = Math.min(SHEEN, Math.max(0.02, CEILING / Math.max(r, g, b, 1e-3) - 1));
+  const pale = paleness(color);
+  const room = headroom(color);
+  const top = Math.min(PALE.top, 1 + room);
   const contrast = CONTRAST.pale + (CONTRAST.dark - CONTRAST.pale) * dark;
   const { amount, from, power } = GLOSS[surface];
   const gloss = amount * dark;
   return {
     shade: (tone) => {
       const t = Math.pow(tone / lit, contrast);
-      return t <= 1 ? t : 1 + room * (1 - Math.exp((1 - t) / room));
+      const full = t <= 1 ? t : 1 + room * (1 - Math.exp((1 - t) / room));
+      if (pale === 0) return full;
+      const above = Math.min(1, (tone / lit - 1) / (PALE.brightest - 1));
+      const eased = t <= 1 ? t * PALE.lit : PALE.lit + (top - PALE.lit) * above;
+      return full + (eased - full) * pale;
     },
     gloss: gloss > 0 ? (tone) => gloss * Math.max(0, tone / lit - from) ** power : null,
   };
@@ -220,7 +241,7 @@ function topKeep(layer: GarmentPlanes, top: GarmentPlanes, short: boolean): Floa
   const keep = Float32Array.from(layer.extra);
   if (!short) return keep;
   const show = showsBelow(top.entry, layer.entry);
-  const low = layer.entry.low ?? [];
+  const low = jacketHem(layer.entry);
   const overlap = appPx(OVERLAP);
   for (let x = 0; x < FIGURE_W; x++) {
     const edge = low[x] ?? -1;
@@ -256,13 +277,15 @@ export function composeFigure(
   const lightOn = (g: GarmentPlanes, color: LinearRgb) =>
     response(color, g.lit, LEATHER.has(g.id) ? 'leather' : 'cloth');
 
-  // Shoes stand on the floor: their shadow, then the shoe (and a sneaker's sole).
+  // Shoes stand on the floor: their shadow, then the sole if it has a colour of its own, then the shoe.
   const shoe = get(plan.footwear);
   floorShadow(shoe).forEach((w, i) => (cv[i * 4 + 3] = w));
-  paint(cv, shoe.toneMain, shoe.alphaMain, colors.footwear, lightOn(shoe, colors.footwear));
   if (shoe.entry.sole) {
-    paint(cv, shoe.toneSub, shoe.alphaSub, SOLE, response(SOLE, 1));
+    // It runs on a little way under the upper, so the backdrop never shows along the join.
+    const sole = CREPE_SOLED.has(shoe.id) ? CREPE : SOLE;
+    paint(cv, shoe.toneSub, shoe.alphaSub, sole, response(sole, 1));
   }
+  paint(cv, shoe.toneMain, shoe.alphaMain, colors.footwear, lightOn(shoe, colors.footwear));
 
   // A jacket's inside goes behind everything else it holds.
   const layer = plan.layer ? get(plan.layer) : null;

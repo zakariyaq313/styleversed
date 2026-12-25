@@ -803,6 +803,15 @@ Each entry: what was built, the owner's calls, and what is worth understanding. 
 - *How we know nothing else moved:* the bake was first run unchanged and gave exactly the same files. Afterwards only the seven jackets' files differ, and every top was looked at under every jacket.
 - *The pictures in the README and the guides* that show a jacket were retaken: seven of them. Compared with the old ones, only the necks changed, and the light map's inside. [`figure.md`](figure.md) has two lines corrected to match.
 
+**Session 41 (25 Dec): a close look at every garment (D89).**
+- *How:* all 29 garments, each in its lightest, middle and darkest suggested colour, on the backdrop the app gives it, beside the original photo.
+- *Fixed, test-first:* a thin line of backdrop between a sneaker and its sole; desert boots whose crepe sole took the boot's colour; T-shirts cut straight below short jackets; a torn-looking cuff on the blazers.
+- *The owner's call:* white and cream clothes were flat on their lit side, so a cream blazer had no lapel. Of two repairs, they chose the softer light over the whole garment.
+- *Worth understanding:* a screen can't go brighter than white. A colour close to it has no room for highlights, so the detail has to come from below: the cloth starts slightly darker, and the seams and folds have somewhere to go. Photographers do the same when they expose for a white shirt.
+- *Worth understanding:* two soft edges that meet never quite cover what's behind them. Half of a half still lets a quarter through. So one of the two has to carry on under the other. It was the collar's fold last time and the sneaker's sole this time.
+- *Caught in review:* widening the T-shirts' columns let a sweatshirt's own sleeve show under a denim jacket's arm. There the jacket's lowest point is its sleeve, not its hem. The top now starts at the hem (`jacketHem` in `plan.ts`), with a test for every long-sleeved top.
+- *A new Derby photo:* it should be smooth leather, but it looked like suede. The owner made a new photo from the old one, with a dark sole like the Oxford's. Only the Derby's two files changed in the bake.
+
 **Still to come:**
 1. Launch polish.
 
