@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ResolvedOutfit } from '../../engine/resolve.ts';
 import { FIGURE_H, FIGURE_W } from '../../figure/assets.ts';
 import { figureKey, type FigureAsk } from '../../figure/service.ts';
-import { figureClient } from '../figures.ts';
+import { figureClient, RETRIES } from '../figures.ts';
 import { useLinger } from '../motion.ts';
 import { crossfade } from './crossfade.ts';
 import { figureAsk, figureLabel } from './figure.ts';
@@ -20,9 +20,6 @@ export interface OutfitViewProps {
   /** Not the first thing to look at, so its photos wait for the figures that are. */
   later?: boolean;
 }
-
-/** When to ask again for photos that didn't load, in milliseconds after each failure. */
-const RETRIES = [1500, 4000, 10_000];
 
 /**
  * The outfit as the photo figure (CLAUDE.md §8.3): garment photos recoloured to each piece's exact

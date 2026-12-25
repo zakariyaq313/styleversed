@@ -49,6 +49,25 @@ test('the other five outfits are drawn before they are asked for', async ({ page
   }
 });
 
+test('the others are still drawn ahead when the first outfit’s photos fail at first', async ({
+  page,
+}) => {
+  await page.route(PHOTOS, (route) => route.abort());
+  const failed = page.waitForEvent('requestfailed', (request) => PHOTOS.test(request.url()));
+  await page.goto('./?s=result&ev=dinner');
+  await failed;
+  await expect(skeleton(page)).toHaveCSS('opacity', '1');
+  await page.unroute(PHOTOS);
+  const asked = photosOf(page);
+  await expect(drawn(page)).toBeVisible({ timeout: 10_000 });
+  await quiet(asked);
+  await page.route(PHOTOS, (route) => route.abort());
+  for (let i = 0; i < 5; i++) {
+    await button(page, 'Next outfit').click();
+    await expect(drawn(page)).toBeVisible();
+  }
+});
+
 test('the first outfit is drawn while How is still being answered', async ({ page }) => {
   const asked = photosOf(page);
   await page.goto('./?s=how&ev=office');
