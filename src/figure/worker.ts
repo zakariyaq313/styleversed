@@ -37,7 +37,7 @@ const service = createFigureService(async (id) => {
 scope.onmessage = ({ data }) => {
   base = data.base;
   service
-    .draw(data.ask)
+    .draw(data.ask, data.later)
     .then((rgba) => createImageBitmap(new ImageData(rgba as ImageDataArray, FIGURE_W, FIGURE_H)))
     .then((bitmap) => {
       scope.postMessage({ id: data.id, bitmap }, [bitmap]);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SlotRead } from './engine/rules.ts';
+import { resolve } from './engine/resolve.ts';
 import { askOf, contextOf, type Screen, type Tool } from './state/flow.ts';
 import { EXAMPLE_OUTFIT } from './state/landing.ts';
 import { wornIds } from './state/pieces.ts';
@@ -13,6 +14,7 @@ import { Pieces } from './ui/Pieces/Pieces.tsx';
 import { Result } from './ui/Result/Result.tsx';
 import { SiteHeader } from './ui/SiteHeader/SiteHeader.tsx';
 import { useColorMode } from './ui/useColorMode.ts';
+import { useDrawnAhead } from './ui/useDrawnAhead.ts';
 import { useFlow } from './ui/useFlow.ts';
 import { useOutfitTheme } from './ui/useOutfitTheme.ts';
 import { useRanking } from './ui/useRanking.ts';
@@ -60,6 +62,9 @@ export function App() {
     onRetry: dropStoppedEngine,
     onScreen: screen === 'result',
   });
+  // The outfit that comes up if nothing else is answered, so its photos are here when it does.
+  const best = screen === 'how' && !ranking.busy ? ranking.latest?.reply.picks[0] : undefined;
+  useDrawnAhead(best ? [resolve(best.ids)] : [], null);
   // Neutral until there is an outfit on screen to take the colours from; the result sets its own.
   useOutfitTheme(screen === 'landing' ? EXAMPLE_OUTFIT : null, mode);
 

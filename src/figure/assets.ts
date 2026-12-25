@@ -135,6 +135,6 @@ export function decodeGarment(
 
 /** Where a garment's two images are served from (Vite's public folder, under the app's base path). */
 export function assetUrls(id: string, base: string): { tone: string; mask: string } {
-  const url = (kind: string) => `${base}figure/${id}.${kind}.png?v=${FIGURE_ASSETS.version}`;
+  const url = (kind: string) => `${base}figure/${id}.${kind}.webp?v=${FIGURE_ASSETS.version}`;
   return { tone: url('tone'), mask: url('mask') };
 }

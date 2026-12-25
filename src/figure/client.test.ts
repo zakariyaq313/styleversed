@@ -97,4 +97,24 @@ describe('the figure client', () => {
     await expect(client.draw(ask(0.9))).resolves.toEqual({ top: 0.9 });
     await expect(client.draw(ask(0.8))).resolves.toEqual({ top: 0.8 });
   });
+
+  it('says which figures can wait, and draws each of those once too', async () => {
+    const { worker, sent } = fakeWorker();
+    const client = createFigureClient(() => worker, '/');
+    await client.draw(ask(0.9), { later: true });
+    await client.draw(ask(0.9), { later: true });
+    await client.draw(ask(0.9));
+    await client.draw(ask(0.8));
+    expect(sent.map((m) => m.later)).toEqual([true, false]);
+  });
+
+  it('asks again at once when a figure that could wait is wanted now', async () => {
+    const { worker, sent } = fakeWorker();
+    const client = createFigureClient(() => worker, '/');
+    const waiting = client.draw(ask(0.9), { later: true });
+    const now = client.draw(ask(0.9));
+    const again = client.draw(ask(0.9), { later: true });
+    await expect(Promise.all([waiting, now, again])).resolves.toHaveLength(3);
+    expect(sent.map((m) => m.later)).toEqual([true, false]);
+  });
 });

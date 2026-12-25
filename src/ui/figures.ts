@@ -1,5 +1,8 @@
 import { startFigures, type FigureClient } from '../figure/client.ts';
 
+/** When to ask again for photos that didn't load, in milliseconds after each failure. */
+export const RETRIES: readonly number[] = [1500, 4000, 10_000];
+
 let figures: FigureClient | null = null;
 
 /**

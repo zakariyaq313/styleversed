@@ -64,3 +64,91 @@ describe('the figure service', () => {
     expect([...loads].sort()).toEqual(['dress-shirt', 'oxford', 'suit-jacket', 'suit-trousers']);
   });
 });
+
+describe('what loads first', () => {
+  /** Loads that finish when told to, in the order they were asked for. */
+  function byHand() {
+    const asked: string[] = [];
+    const arrive = new Map<string, () => void>();
+    const fail = new Map<string, () => void>();
+    const service = createFigureService((id) => {
+      asked.push(id);
+      return new Promise((resolve, reject) => {
+        arrive.set(id, () => {
+          resolve(loadGarment(id));
+        });
+        fail.set(id, () => {
+          reject(new Error('offline'));
+        });
+      });
+    });
+    return { asked, arrive, fail, service };
+  }
+  const wearing = (footwear: string, top = 'ocbd'): FigureAsk => ({
+    garments: { layer: null, top, bottom: 'chinos', footwear },
+    colors: { ...ASK.colors, layer: null },
+  });
+  /** Long enough for anything that was going to start to have started. */
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+  it('leaves the figures for later until the ones on screen have their photos', async () => {
+    const { asked, arrive, service } = byHand();
+    const now = service.draw(wearing('derby'));
+    const later = service.draw(wearing('oxford', 'polo'), true);
+    await settle();
+    expect(asked).toEqual(['ocbd', 'chinos', 'derby']);
+    for (const id of ['ocbd', 'chinos', 'derby']) arrive.get(id)?.();
+    await now;
+    await settle();
+    expect(asked.slice(3)).toEqual(['polo', 'oxford']);
+    for (const id of ['polo', 'oxford']) arrive.get(id)?.();
+    await expect(later).resolves.toHaveLength(332 * 880 * 4);
+  });
+
+  it('draws the ones for later one at a time, in order', async () => {
+    const { asked, arrive, service } = byHand();
+    const first = service.draw(wearing('derby'), true);
+    const second = service.draw(wearing('oxford'), true);
+    await settle();
+    expect(asked).toEqual(['ocbd', 'chinos', 'derby']);
+    for (const id of asked) arrive.get(id)?.();
+    await first;
+    await settle();
+    expect(asked.slice(3)).toEqual(['oxford']);
+    arrive.get('oxford')?.();
+    await second;
+  });
+
+  it('never makes a figure on screen wait for the ones for later', async () => {
+    const { asked, arrive, service } = byHand();
+    void service.draw(wearing('derby'), true);
+    void service.draw(wearing('oxford'), true);
+    await settle();
+    const now = service.draw(wearing('chukka'));
+    await settle();
+    expect(asked).toEqual(['ocbd', 'chinos', 'derby', 'chukka']);
+    for (const id of ['ocbd', 'chinos', 'chukka']) arrive.get(id)?.();
+    await expect(now).resolves.toHaveLength(332 * 880 * 4);
+  });
+
+  it('carries on after photos that fail, on screen or for later', async () => {
+    const { arrive, fail, service } = byHand();
+    const now = service.draw(wearing('derby'));
+    const later = service.draw(wearing('oxford'), true);
+    const last = service.draw(wearing('chukka'), true);
+    const failed = Promise.all([
+      expect(now).rejects.toThrow('offline'),
+      expect(later).rejects.toThrow('offline'),
+    ]);
+    await settle();
+    arrive.get('ocbd')?.();
+    arrive.get('chinos')?.();
+    fail.get('derby')?.();
+    await settle();
+    fail.get('oxford')?.();
+    await failed;
+    await settle();
+    arrive.get('chukka')?.();
+    await expect(last).resolves.toHaveLength(332 * 880 * 4);
+  });
+});

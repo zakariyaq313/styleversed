@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cssColor } from '../../color/css.ts';
 import { Superseded, type EngineClient } from '../../engine/client.ts';
-import type { OutfitIds } from '../../engine/resolve.ts';
+import { resolve, type OutfitIds } from '../../engine/resolve.ts';
 import type { SlotRead } from '../../engine/rules.ts';
 import type { Worn } from '../../engine/service.ts';
 import { optionsOf, SLOT_NAME } from '../../state/suggestion.ts';
 import { Icon } from '../icons/Icon.tsx';
 import { move } from '../motion.ts';
 import { LinkButton } from '../parts/LinkButton/LinkButton.tsx';
+import { useDrawnAhead } from '../useDrawnAhead.ts';
 import { usePhone } from '../usePhone.ts';
 import { Panel } from './Panel.tsx';
 import styles from './PieceOptions.module.css';
@@ -90,6 +91,10 @@ export function PieceOptions({
   const first = optionsOf(opened, [], slot, opened)[0]?.key;
   const all = !!list && list.rows.length >= list.size;
   const shown = showAll && all ? options : options.slice(0, FIRST);
+  useDrawnAhead(
+    options.slice(0, FIRST).map((option) => resolve(option.ids)),
+    resolve(outfit),
+  );
   const more = list ? Math.max(list.size, options.length) - shown.length : 0;
   const any = label === 'Suit' ? 'jacket' : SLOT_NAME[slot].toLowerCase();
 
