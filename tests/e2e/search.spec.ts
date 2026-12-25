@@ -63,5 +63,5 @@ test('without JavaScript the page says what it needs instead of staying blank', 
 }) => {
   // Read from the source: Playwright's own switch turns scripts off but still hides <noscript>.
   const html = await (await page.request.get('./')).text();
-  expect(html).toMatch(/<noscript>\s*<p[^>]*>SuitTheDay needs JavaScript\./);
+  expect(html).toMatch(/<noscript>\s*<p[^>]*>\s*SuitTheDay needs JavaScript\./);
 });
